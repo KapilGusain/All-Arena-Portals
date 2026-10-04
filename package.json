@@ -1,0 +1,21 @@
+{
+  "name": "turf",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@turf/web",
+    "dev:owner": "npm run dev --workspace=@turf/owner",
+    "dev:admin": "npm run dev --workspace=@turf/admin",
+    "dev:api": "npm run dev --workspace=@turf/api",
+    "db:generate": "npm run db:generate --workspace=@turf/db",
+    "db:push": "npm run db:push --workspace=@turf/db",
+    "build": "npm run build --workspaces"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

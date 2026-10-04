@@ -1,0 +1,95 @@
+import Link from 'next/link';
+import Image from 'next/image';
+import type { Turf } from '@/lib/data/turfs';
+import { formatCurrency } from '@/lib/utils';
+
+interface TurfCardProps {
+  turf: Turf;
+  delay?: number;
+}
+
+const SPORT_ICONS: Record<string, string> = {
+  Football: '⚽',
+  Cricket: '🏏',
+  Hockey: '🏑',
+  Volleyball: '🏐',
+  Badminton: '🏸',
+  Futsal: '🏟️',
+  Rugby: '🏉',
+  Kabaddi: '🤼',
+};
+
+export default function TurfCard({ turf, delay = 0 }: TurfCardProps) {
+  return (
+    <Link
+      href={`/turfs/${turf.id}`}
+      className="group block bg-card border border-border rounded-sm overflow-hidden cursor-pointer transition-all duration-250 ease-in-out hover:border-accent/20 hover:-translate-y-0.5 hover:shadow-[0_8px_32px_rgba(0,0,0,0.3)] animate-fade-in-up"
+      id={`turf-card-${turf.id}`}
+      style={{ animationDelay: `${delay * 0.07}s` }}
+      aria-label={`${turf.name} in ${turf.location} — ${formatCurrency(turf.pricePerHour)} per hour`}
+    >
+      {/* Image */}
+      <div className="relative h-45 overflow-hidden">
+        <Image
+          src={turf.images[0]}
+          alt={`${turf.name} turf`}
+          fill
+          sizes="(max-width: 430px) 100vw, 430px"
+          className="w-full h-full object-cover transition-transform duration-400 ease-in-out group-hover:scale-[1.04]"
+          priority={delay === 0}
+        />
+        {/* Badge */}
+        {turf.badge && (
+          <div className="absolute top-2.5 left-2.5 bg-black/65 backdrop-blur-sm rounded-full py-1 px-2.5 text-[11px] font-bold text-white border border-white/10">
+            {turf.badge}
+          </div>
+        )}
+        {/* Sports overlay */}
+        <div className="absolute bottom-2.5 right-2.5 flex gap-1">
+          {turf.sports.slice(0, 2).map((s) => (
+            <span
+              key={s}
+              title={s}
+              className="bg-black/60 backdrop-blur-[6px] rounded-full py-1 px-2 text-xs"
+            >
+              {SPORT_ICONS[s] ?? '🎯'}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="p-2.5">
+        <div className="font-display text-gray-300 font-bold pl-1">{turf.name}</div>
+        <div className="text-xs text-text-secondary flex items-center py-1 gap-1">
+          <span aria-hidden="true">📍</span>
+          {turf.location}
+        </div>
+
+        {/* Chips row */}
+        <div className="flex gap-1.5 mb-2.5 flex-wrap">
+          <span className="inline-flex items-center gap-1 py-1 px-3 rounded-full text-xs font-semibold tracking-[0.02em] bg-accent-subtle text-accent border border-[rgba(0,230,118,0.2)]">
+            {turf.surface}
+          </span>
+          <span className="inline-flex items-center gap-1 py-1 px-3 rounded-full text-xs font-semibold tracking-[0.02em] bg-elevated text-text-secondary border border-border">
+            {turf.size}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1 text-[13px]">
+            <span className="text-warning text-xs tracking-[1px]" aria-hidden="true">★</span>
+            <span className="font-bold text-[13px]">{turf.rating}</span>
+            <span className="text-text-muted text-xs">
+              ({turf.reviewCount})
+            </span>
+          </div>
+          <div className="font-display text-[15px] font-bold text-accent">
+            {formatCurrency(turf.pricePerHour)}
+            <span className="text-[11px] font-normal text-text-muted">/hr</span>
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+}

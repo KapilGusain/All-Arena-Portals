@@ -1,0 +1,138 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+import { FaObjectGroup } from "react-icons/fa";
+
+const NAV_ITEMS = [
+  { href: '/dashboard', icon: '📊', label: 'Dashboard' },
+  { href: '/my-turf', icon: '🏟️', label: 'My Turf' },
+  { href: '/slots', icon: '🗓️', label: 'Slot Management' },
+  { href: '/bookings', icon: '📋', label: 'Bookings' },
+  { href: '/earnings', icon: '💰', label: 'Earnings' },
+];
+
+export default function Sidebar() {
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const NavLinks = () => (
+    <>
+      {/* Logo */}
+      <div className="flex items-center gap-3 px-5 py-5 border-b border-[rgba(255,255,255,0.06)]">
+        <div className="w-9 h-9 rounded-xl bg-accent flex items-center justify-center text-black font-display font-black text-[25px] shadow-[0_0_20px_rgba(0,230,118,0.3)]">
+          <FaObjectGroup />
+        </div>
+        <div>
+          <div className="font-display font-bold text-text-primary text-sm leading-none">TURF</div>
+          <div className="text-[10px] text-text-secondary tracking-wider uppercase mt-0.5">Owner Portal</div>
+        </div>
+      </div>
+
+      {/* Nav items */}
+      <nav className="flex-1 p-3 space-y-1">
+        {NAV_ITEMS.map((item) => {
+          const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => setMobileOpen(false)}
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 group no-underline ${isActive
+                ? 'bg-accent-subtle text-accent border border-border-accent shadow-[0_0_12px_rgba(0,230,118,0.1)]'
+                : 'text-text-secondary hover:bg-elevated hover:text-text-primary border border-transparent'
+                }`}
+            >
+              <span className={`text-lg transition-transform duration-200 ${isActive ? '' : 'group-hover:scale-110'}`}>
+                {item.icon}
+              </span>
+              <span>{item.label}</span>
+              {isActive && (
+                <div className="ml-auto w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_6px_rgba(0,230,118,0.8)]" />
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Bottom: Profile */}
+      <div className="p-4 border-t border-[rgba(255,255,255,0.06)]">
+        <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-elevated border border-border">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent to-purple-500 flex items-center justify-center text-black font-bold text-sm shrink-0">
+            R
+          </div>
+          <div className="flex-1 overflow-hidden">
+            <div className="text-sm font-semibold text-text-primary truncate">Rajan Gupta</div>
+            <div className="text-[11px] text-text-muted truncate">Owner</div>
+          </div>
+          <button className="text-text-muted hover:text-text-primary text-sm p-1">⚙️</button>
+        </div>
+      </div>
+    </>
+  );
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside className="hidden md:flex flex-col w-[240px] shrink-0 bg-surface border-r border-[rgba(255,255,255,0.06)] min-h-screen sticky top-0">
+        <NavLinks />
+      </aside>
+
+      {/* Mobile Top Bar */}
+      <div className="md:hidden sticky top-0 z-50 flex items-center justify-between px-4 py-3 bg-[rgba(22,27,34,0.95)] backdrop-blur-md border-b border-[rgba(255,255,255,0.06)]">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center text-black font-display font-black text-base shadow-[0_0_16px_rgba(0,230,118,0.3)]">
+            T
+          </div>
+          <div>
+            <div className="font-display font-bold text-text-primary text-sm leading-none">TURF</div>
+            <div className="text-[9px] text-text-muted tracking-wider uppercase mt-0.5">Owner Portal</div>
+          </div>
+        </div>
+        <button
+          onClick={() => setMobileOpen(!mobileOpen)}
+          className="w-9 h-9 flex items-center justify-center rounded-lg bg-elevated border border-border text-text-primary"
+          aria-label="Toggle menu"
+        >
+          {mobileOpen ? '✕' : '☰'}
+        </button>
+      </div>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <>
+          <div
+            className="md:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40 animate-fade-in"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="md:hidden fixed top-0 left-0 h-full w-[260px] bg-surface border-r border-[rgba(255,255,255,0.06)] z-50 flex flex-col animate-slide-in-left">
+            <NavLinks />
+          </aside>
+        </>
+      )}
+
+      {/* Mobile Bottom Nav */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[rgba(22,27,34,0.95)] backdrop-blur-md border-t border-[rgba(255,255,255,0.06)] flex items-center justify-around px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 z-40">
+        {NAV_ITEMS.map((item) => {
+          const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex flex-col items-center gap-0.5 p-2 rounded-lg transition-all duration-200 no-underline ${isActive ? 'text-accent' : 'text-text-muted hover:text-text-secondary'
+                }`}
+            >
+              <span className={`text-xl transition-transform duration-200 ${isActive ? 'scale-110' : ''}`}>
+                {item.icon}
+              </span>
+              <span className={`text-[9px] font-semibold tracking-wide uppercase ${isActive ? 'text-accent' : 'text-text-muted'}`}>
+                {item.label.split(' ')[0]}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
+    </>
+  );
+}

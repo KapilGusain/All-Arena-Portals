@@ -1,0 +1,72 @@
+import { NextRequest, NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+
+// GET /api/slots?turfId=&date= — returns booked + blocked hours for a date
+export async function GET(request: NextRequest) {
+  const { searchParams } = new URL(request.url);
+  const turfId = searchParams.get('turfId');
+  const date = searchParams.get('date');
+
+  if (!turfId || !date) {
+    return NextResponse.json({ error: 'turfId and date are required' }, { status: 400 });
+  }
+
+  try {
+    const [bookings, blocked] = await Promise.all([
+      prisma.booking.findMany({
+        where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
+        select: { slots: true },
+      }),
+      prisma.blockedSlot.findMany({
+        where: { turfId, date },
+        select: { hour: true },
+      }),
+    ]);
+
+    const bookedHours = bookings.flatMap((b: { slots: string }) => JSON.parse(b.slots) as number[]);
+    const blockedHours = blocked.map((b: { hour: number }) => b.hour);
+
+    return NextResponse.json({ bookedHours, blockedHours });
+  } catch (err) {
+    console.error('[GET /api/slots]', err);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+// POST /api/slots — block a slot
+// DELETE /api/slots — unblock a slot
+export async function POST(request: NextRequest) {
+  try {
+    const { turfId, date, hour, reason } = await request.json();
+    if (!turfId || !date || hour === undefined) {
+      return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
+    }
+
+    await prisma.blockedSlot.upsert({
+      where: { turfId_date_hour: { turfId, date, hour } },
+      create: { turfId, date, hour, reason },
+      update: { reason },
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error('[POST /api/slots]', err);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const { turfId, date, hour } = await request.json();
+    if (!turfId || !date || hour === undefined) {
+      return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
+    }
+
+    await prisma.blockedSlot.deleteMany({ where: { turfId, date, hour } });
+
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error('[DELETE /api/slots]', err);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
