@@ -68,7 +68,7 @@ export default function DashboardPage() {
     <div className="p-4 md:p-6 max-w-5xl mx-auto">
       {/* Header */}
       <div className="mb-6 animate-fade-in-up">
-        <div className="text-[13px] text-text-muted mb-1">Welcome back 👋</div>
+        <div className="text-[13px] text-text-secondary mb-1">Welcome back 👋</div>
         <h1 className="font-display text-2xl md:text-3xl font-extrabold text-text-primary">Dashboard</h1>
         <div className="text-sm text-text-secondary mt-1">Real-time data from your Aiven MySQL database</div>
       </div>
@@ -137,7 +137,7 @@ export default function DashboardPage() {
       </div>
 
       {/* DB Status Banner */}
-      <div className="mt-5 bg-[rgba(255,215,64,0.06)] border border-[rgba(255,215,64,0.2)] rounded-xl px-4 py-3 flex items-start gap-3 animate-fade-in-up delay-3">
+      {/* <div className="mt-5 bg-[rgba(255,215,64,0.06)] border border-[rgba(255,215,64,0.2)] rounded-xl px-4 py-3 flex items-start gap-3 animate-fade-in-up delay-3">
         <span className="text-xl shrink-0">💡</span>
         <div className="text-[13px] text-warning">
           <span className="font-bold">Database not connected yet.</span> Add your Aiven MySQL credentials to{' '}
@@ -147,7 +147,7 @@ export default function DashboardPage() {
           <code className="text-[11px] bg-elevated rounded px-1">npm run db:push</code> and{' '}
           <code className="text-[11px] bg-elevated rounded px-1">npm run db:seed</code> from the user app.
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }

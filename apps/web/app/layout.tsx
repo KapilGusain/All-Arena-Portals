@@ -25,7 +25,9 @@ export const viewport = {
   themeColor: "#0D0F14",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+import { AuthProvider } from '@/lib/auth-context';
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <head>
@@ -35,9 +37,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
       </head>
       <body className="bg-base text-text-primary font-body leading-[1.6] min-h-dvh overscroll-y-none min-[600px]:bg-[#08090D]">
-        <div id="app-root" className="max-w-[430px] md:max-w-[1024px] mx-auto min-h-dvh relative bg-base overflow-x-hidden min-[600px]:shadow-[0_0_60px_rgba(0,0,0,0.8),0_0_0_1px_var(--border)]">
-          {children}
-        </div>
+        <AuthProvider>
+          <div id="app-root" className="max-w-[430px] md:max-w-[1024px] mx-auto min-h-dvh relative bg-base overflow-x-hidden min-[600px]:shadow-[0_0_60px_rgba(0,0,0,0.8),0_0_0_1px_var(--border)]">
+            {children}
+          </div>
+        </AuthProvider>
       </body>
     </html>
   );

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Turf } from '@/lib/data/turfs';
 import { formatCurrency, formatDate, formatHour } from '@/lib/utils';
+import { useAuth } from '@/lib/auth-context';
 
 interface BookingModalProps {
   turf: Turf;
@@ -19,8 +20,9 @@ export default function BookingModal({
   onClose,
 }: BookingModalProps) {
   const router = useRouter();
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const { user, login } = useAuth();
+  const [name, setName] = useState(user?.name || '');
+  const [phone, setPhone] = useState(user?.phone || '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -54,6 +56,13 @@ export default function BookingModal({
 
       if (!res.ok) throw new Error('Booking failed');
       const data = await res.json();
+
+      // Automatically set user session
+      try {
+        await login(phone.trim(), name.trim());
+      } catch (err) {
+        console.warn('Auto-login on booking warning:', err);
+      }
 
       // Navigate to confirmation
       router.push(

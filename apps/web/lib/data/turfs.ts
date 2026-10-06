@@ -9,24 +9,24 @@ export interface Amenity {
 export interface Turf {
   id: string;
   name: string;
-  tagline: string;
+  tagline?: string | null;
   location: string;
   city: string;
-  mapUrl: string;
+  mapUrl?: string | null;
   rating: number;
   reviewCount: number;
   pricePerHour: number;
-  surface: Surface;
-  size: TurfSize;
-  dimensions: string;
-  capacity: string;
+  surface: Surface | string;
+  size: TurfSize | string;
+  dimensions?: string | null;
+  capacity?: string | null;
   images: string[];
-  amenities: Amenity[];
-  operatingHours: { open: string; close: string };
+  amenities: Amenity[] | string[];
+  operatingHours?: { open: string; close: string };
   sports: string[];
-  description: string;
+  description?: string | null;
   featured: boolean;
-  badge?: string;
+  badge?: string | null;
 }
 
 export const TURFS: Turf[] = [

@@ -13,9 +13,19 @@ const NAV_ITEMS = [
   { href: '/earnings', icon: '💰', label: 'Earnings' },
 ];
 
+import { useOwnerAuth } from '@/lib/auth-context';
+import { useRouter } from 'next/navigation';
+
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { owner, logout } = useOwnerAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const handleLogout = () => {
+    logout();
+    router.push('/login');
+  };
 
   const NavLinks = () => (
     <>
@@ -58,16 +68,31 @@ export default function Sidebar() {
 
       {/* Bottom: Profile */}
       <div className="p-4 border-t border-[rgba(255,255,255,0.06)]">
-        <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-elevated border border-border">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent to-purple-500 flex items-center justify-center text-black font-bold text-sm shrink-0">
-            R
+        {owner ? (
+          <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-elevated border border-border">
+            <div className="w-8 h-8 rounded-full bg-accent/20 text-accent font-bold text-sm flex items-center justify-center shrink-0">
+              {owner.name ? owner.name[0].toUpperCase() : 'O'}
+            </div>
+            <div className="flex-1 overflow-hidden">
+              <div className="text-xs font-semibold text-text-primary truncate">{owner.name}</div>
+              <div className="text-[10px] text-text-muted truncate">{owner.phone}</div>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="text-text-muted hover:text-red-400 text-xs p-1 transition-colors cursor-pointer"
+              title="Logout"
+            >
+              🚪
+            </button>
           </div>
-          <div className="flex-1 overflow-hidden">
-            <div className="text-sm font-semibold text-text-primary truncate">Rajan Gupta</div>
-            <div className="text-[11px] text-text-muted truncate">Owner</div>
-          </div>
-          <button className="text-text-muted hover:text-text-primary text-sm p-1">⚙️</button>
-        </div>
+        ) : (
+          <Link
+            href="/login"
+            className="flex items-center justify-center w-full py-2 bg-accent/10 border border-accent/30 text-accent rounded-lg text-xs font-bold"
+          >
+            Login as Owner
+          </Link>
+        )}
       </div>
     </>
   );

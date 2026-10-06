@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
-// GET /api/bookings — all bookings for turfs owned by this owner
-// In production this would be filtered by authenticated owner ID.
+// GET /api/bookings — all bookings for owner's turfs, ordered newest first
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const turfId = searchParams.get('turfId');
-  const status = searchParams.get('status'); // CONFIRMED | COMPLETED | CANCELLED | all
+  const status = searchParams.get('status');
 
   try {
     const whereClause: Record<string, unknown> = {};
@@ -24,8 +23,7 @@ export async function GET(request: NextRequest) {
       take: 200,
     });
 
-    // Parse slots JSON back to number[]
-    const parsed = bookings.map((b: { slots: string; [key: string]: unknown }) => ({
+    const parsed = bookings.map((b) => ({
       ...b,
       slots: JSON.parse(b.slots) as number[],
     }));

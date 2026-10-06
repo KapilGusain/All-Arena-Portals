@@ -1,20 +1,20 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
-// GET /api/turfs — list all active turfs from database
+// GET /api/turfs — list all active turfs from database (cached via Accelerate)
 export async function GET() {
   try {
     const turfs = await prisma.turf.findMany({
       where: { isActive: true },
       orderBy: [{ featured: 'desc' }, { rating: 'desc' }],
+      cacheStrategy: { ttl: 60, swr: 30 },
     });
 
-    // Parse JSON fields back to arrays/objects
-    const parsed = turfs.map((t: { images: string; amenities: string; sports: string; [key: string]: unknown }) => ({
+    const parsed = turfs.map((t) => ({
       ...t,
-      images: JSON.parse(t.images),
-      amenities: JSON.parse(t.amenities),
-      sports: JSON.parse(t.sports),
+      images: JSON.parse(t.images) as string[],
+      amenities: JSON.parse(t.amenities) as { icon: string; label: string }[],
+      sports: JSON.parse(t.sports) as string[],
     }));
 
     return NextResponse.json({ turfs: parsed });

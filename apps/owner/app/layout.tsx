@@ -6,6 +6,8 @@ export const metadata: Metadata = {
   description: 'Manage your turf, bookings, and earnings — all in one place.',
 };
 
+import { OwnerAuthProvider } from '@/lib/auth-context';
+
 export default function RootLayout({
   children,
 }: {
@@ -13,7 +15,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <OwnerAuthProvider>{children}</OwnerAuthProvider>
+      </body>
     </html>
   );
 }

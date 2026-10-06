@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
-// ─── Generate short booking reference ─────────────────────────────────────────
 function generateRef(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const random = Array.from({ length: 8 }, () =>
@@ -10,13 +9,12 @@ function generateRef(): string {
   return `TRF-${random}`;
 }
 
-// ─── POST /api/bookings — create a booking (auto-confirmed) ───────────────────
+// POST /api/bookings — create booking (auto-confirmed, real-time conflict check)
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { turfId, date, slots, totalAmount, userName, userPhone } = body;
 
-    // Validate required fields
     if (!turfId || !date || !Array.isArray(slots) || slots.length === 0) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
@@ -24,40 +22,26 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Name and phone are required' }, { status: 400 });
     }
 
-    // Check turf exists and is active
     const turf = await prisma.turf.findUnique({ where: { id: turfId } });
     if (!turf || !turf.isActive) {
       return NextResponse.json({ error: 'Turf not found or inactive' }, { status: 404 });
     }
 
-    // Check for slot conflicts — reject if any requested slot is already booked
+    // Check conflict with existing bookings
     const existingBookings = await prisma.booking.findMany({
-      where: {
-        turfId,
-        date,
-        status: { in: ['CONFIRMED', 'COMPLETED'] },
-      },
+      where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
     });
-
-    const bookedHours = existingBookings.flatMap((b: { slots: string }) =>
-      JSON.parse(b.slots) as number[]
-    );
-
-    const conflict = slots.some((h: number) => bookedHours.includes(h));
-    if (conflict) {
+    const bookedHours = existingBookings.flatMap((b) => JSON.parse(b.slots) as number[]);
+    if (slots.some((h: number) => bookedHours.includes(h))) {
       return NextResponse.json(
         { error: 'One or more slots are already booked. Please refresh and try again.' },
         { status: 409 }
       );
     }
 
-    // Check for blocked slots
+    // Check blocked slots
     const blocked = await prisma.blockedSlot.findMany({
-      where: {
-        turfId,
-        date,
-        hour: { in: slots },
-      },
+      where: { turfId, date, hour: { in: slots } },
     });
     if (blocked.length > 0) {
       return NextResponse.json(
@@ -66,11 +50,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create booking — auto CONFIRMED (no admin approval needed)
+    const user = await prisma.user.upsert({
+      where: { phone: userPhone.trim() },
+      update: { name: userName.trim() },
+      create: { phone: userPhone.trim(), name: userName.trim() },
+    });
+
     const booking = await prisma.booking.create({
       data: {
         bookingRef: generateRef(),
         turfId,
+        userId: user.id,
         userName: userName.trim(),
         userPhone: userPhone.trim(),
         date,
@@ -92,50 +82,56 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// ─── GET /api/bookings?turfId=&date= — booked hours for a turf on a date ─────
+// GET /api/bookings?turfId=&date= — booked hours for slot picker
+// GET /api/bookings?phone= — user's booking history
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const turfId = searchParams.get('turfId');
   const date = searchParams.get('date');
-  const phone = searchParams.get('phone'); // for user's own booking history
+  const phone = searchParams.get('phone');
 
   try {
-    // Return booked hours for a given turf + date (used by slot picker)
     if (turfId && date) {
-      const bookings = await prisma.booking.findMany({
-        where: {
-          turfId,
-          date,
-          status: { in: ['CONFIRMED', 'COMPLETED'] },
-        },
-        select: { slots: true },
-      });
+      const [bookings, blocked] = await Promise.all([
+        prisma.booking.findMany({
+          where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
+          select: { slots: true },
+        }),
+        prisma.blockedSlot.findMany({
+          where: { turfId, date },
+          select: { hour: true },
+        }),
+      ]);
 
-      const bookedHours = bookings.flatMap((b: { slots: string }) =>
-        JSON.parse(b.slots) as number[]
-      );
-
-      // Also include blocked slots
-      const blocked = await prisma.blockedSlot.findMany({
-        where: { turfId, date },
-        select: { hour: true },
-      });
+      const bookedHours = bookings.flatMap((b) => JSON.parse(b.slots) as number[]);
+      const blockedHours = blocked.map((b) => b.hour);
 
       return NextResponse.json({
-        bookedHours: [...new Set([...bookedHours, ...blocked.map((b: { hour: number }) => b.hour)])],
+        bookedHours: [...new Set([...bookedHours, ...blockedHours])],
       });
     }
 
-    // Return a user's bookings by phone number
     if (phone) {
       const bookings = await prisma.booking.findMany({
         where: { userPhone: phone },
-        include: { turf: { select: { name: true, location: true, images: true } } },
+        include: {
+          turf: {
+            select: { name: true, location: true, images: true, city: true },
+          },
+        },
         orderBy: { createdAt: 'desc' },
         take: 50,
       });
 
-      return NextResponse.json({ bookings });
+      const parsed = bookings.map((b: any) => ({
+        ...b,
+        slots: JSON.parse(b.slots) as number[],
+        turf: b.turf
+          ? { ...b.turf, images: JSON.parse(b.turf.images) as string[] }
+          : null,
+      }));
+
+      return NextResponse.json({ bookings: parsed });
     }
 
     return NextResponse.json({ error: 'Provide turfId+date or phone' }, { status: 400 });
