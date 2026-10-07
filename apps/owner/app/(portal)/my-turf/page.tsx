@@ -162,7 +162,7 @@ export default function MyTurfPage() {
     set('images', editTurf.images.filter((_, i) => i !== index));
   };
 
-  // ── Skeleton ──
+  // Skeleton
   if (loading) {
     return (
       <div className="p-4 md:p-6 max-w-3xl mx-auto space-y-4">
@@ -174,7 +174,7 @@ export default function MyTurfPage() {
     );
   }
 
-  // ── No Turf ──
+  // No Turf
   if (!turf) {
     return (
       <div className="p-4 md:p-6 max-w-3xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center">
