@@ -13,7 +13,7 @@
     "dev:api": "npm run dev --workspace=@turf/api",
     "db:generate": "npm run db:generate --workspace=@turf/db",
     "db:push": "npm run db:push --workspace=@turf/db",
-    "build": "npm run build --workspaces"
+    "build": "npm run build --workspaces --if-present"
   },
   "keywords": [],
   "author": "",

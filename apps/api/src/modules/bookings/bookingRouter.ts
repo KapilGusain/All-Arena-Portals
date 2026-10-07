@@ -49,10 +49,17 @@ bookingRouter.post('/', async (req: Request, res: Response, next: NextFunction) 
       return;
     }
 
+    const user = await prisma.user.upsert({
+      where: { phone: userPhone.trim() },
+      update: { name: userName.trim() },
+      create: { phone: userPhone.trim(), name: userName.trim() },
+    });
+
     const booking = await prisma.booking.create({
       data: {
         bookingRef: generateRef(),
         turfId,
+        userId: user.id,
         userName: userName.trim(),
         userPhone: userPhone.trim(),
         date,

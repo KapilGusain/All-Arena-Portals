@@ -34,12 +34,17 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/slots — block a slot
-// DELETE /api/slots — unblock a slot
 export async function POST(request: NextRequest) {
   try {
-    const { turfId, date, hour, reason } = await request.json();
+    const { turfId, date, hour, reason, ownerId } = await request.json();
     if (!turfId || !date || hour === undefined) {
       return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
+    }
+
+    // Verify ownership if ownerId provided
+    if (ownerId) {
+      const turf = await prisma.turf.findFirst({ where: { id: turfId, ownerId } });
+      if (!turf) return NextResponse.json({ error: 'Access denied' }, { status: 403 });
     }
 
     await prisma.blockedSlot.upsert({
@@ -55,14 +60,26 @@ export async function POST(request: NextRequest) {
   }
 }
 
+// DELETE /api/slots — unblock a slot or all slots for a date
 export async function DELETE(request: NextRequest) {
   try {
-    const { turfId, date, hour } = await request.json();
-    if (!turfId || !date || hour === undefined) {
+    const { turfId, date, hour, ownerId } = await request.json();
+    if (!turfId || !date) {
       return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
     }
 
-    await prisma.blockedSlot.deleteMany({ where: { turfId, date, hour } });
+    // Verify ownership if ownerId provided
+    if (ownerId) {
+      const turf = await prisma.turf.findFirst({ where: { id: turfId, ownerId } });
+      if (!turf) return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+    }
+
+    if (hour === null || hour === undefined) {
+      // Unblock all for date
+      await prisma.blockedSlot.deleteMany({ where: { turfId, date } });
+    } else {
+      await prisma.blockedSlot.deleteMany({ where: { turfId, date, hour } });
+    }
 
     return NextResponse.json({ success: true });
   } catch (err) {

@@ -1,9 +1,11 @@
 'use client';
 
-import { useState } from 'react';
-import { OWNER_TURF, formatCurrency } from '@/lib/data';
+import { useCallback, useEffect, useState } from 'react';
+import { useOwnerAuth } from '@/lib/auth-context';
+import Link from 'next/link';
 
 const SURFACE_OPTIONS = ['Natural Grass', 'Artificial Turf', 'Synthetic'];
+const SIZE_OPTIONS = ['5-a-side', '6-a-side', '7-a-side', '8-a-side', '11-a-side', 'Full Size'];
 const SPORT_OPTIONS = ['Football', 'Cricket', 'Hockey', 'Volleyball', 'Badminton', 'Futsal', 'Rugby', 'Kabaddi'];
 const AMENITY_OPTIONS = [
   { icon: '💡', label: 'Floodlights' },
@@ -18,45 +20,178 @@ const AMENITY_OPTIONS = [
   { icon: '🧊', label: 'Ice Bath' },
 ];
 
-export default function MyTurfPage() {
-  const [editMode, setEditMode] = useState(false);
-  const [turf, setTurf] = useState(OWNER_TURF);
-  const [saved, setSaved] = useState(false);
-  const [activeTab, setActiveTab] = useState<'details' | 'photos' | 'amenities'>('details');
+interface TurfData {
+  id: string;
+  name: string;
+  tagline: string | null;
+  location: string;
+  city: string;
+  address: string | null;
+  description: string | null;
+  surface: string;
+  size: string;
+  dimensions: string | null;
+  capacity: string | null;
+  pricePerHour: number;
+  openHour: number;
+  closeHour: number;
+  sports: string[];
+  amenities: { icon: string; label: string }[];
+  images: string[];
+  isActive: boolean;
+  rating: number;
+  reviewCount: number;
+  badge: string | null;
+  createdAt: string;
+}
 
-  const handleSave = () => {
-    setSaved(true);
-    setEditMode(false);
-    setTimeout(() => setSaved(false), 3000);
+export default function MyTurfPage() {
+  const { owner, refreshSession } = useOwnerAuth();
+  const ownerId = owner?.id;
+  const [turf, setTurf] = useState<TurfData | null>(null);
+  const [editTurf, setEditTurf] = useState<TurfData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [editMode, setEditMode] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState<'details' | 'photos' | 'amenities'>('details');
+  const [imageUrlInput, setImageUrlInput] = useState('');
+
+  const fetchTurf = useCallback(async () => {
+    if (!ownerId) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/turf?ownerId=${ownerId}`);
+      const data = await res.json();
+      if (data.turf) {
+        setTurf(data.turf);
+        setEditTurf(data.turf);
+      } else {
+        setTurf(null);
+        setEditTurf(null);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [ownerId]);
+
+  useEffect(() => { fetchTurf(); }, [fetchTurf]);
+
+  if (!owner) return null;
+
+  const handleSave = async () => {
+    if (!editTurf) return;
+    setError('');
+    setSaving(true);
+    try {
+      const res = await fetch('/api/turf', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: editTurf.id,
+          ownerId: owner.id,
+          name: editTurf.name,
+          tagline: editTurf.tagline,
+          location: editTurf.location,
+          city: editTurf.city,
+          address: editTurf.address,
+          description: editTurf.description,
+          surface: editTurf.surface,
+          size: editTurf.size,
+          dimensions: editTurf.dimensions,
+          capacity: editTurf.capacity,
+          pricePerHour: Number(editTurf.pricePerHour),
+          openHour: Number(editTurf.openHour),
+          closeHour: Number(editTurf.closeHour),
+          isActive: editTurf.isActive,
+          sports: editTurf.sports,
+          amenities: editTurf.amenities,
+          images: editTurf.images,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Save failed');
+      setTurf(data.turf);
+      setEditTurf(data.turf);
+      refreshSession({ turfs: [{ id: data.turf.id, name: data.turf.name }] });
+      setEditMode(false);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Save failed');
+    } finally {
+      setSaving(false);
+    }
   };
 
+  const cancelEdit = () => {
+    setEditTurf(turf);
+    setEditMode(false);
+    setError('');
+  };
+
+  const set = <K extends keyof TurfData>(key: K, value: TurfData[K]) =>
+    setEditTurf((p) => p ? { ...p, [key]: value } : p);
+
   const toggleSport = (sport: string) => {
-    setTurf((prev) => ({
-      ...prev,
-      sports: prev.sports.includes(sport)
-        ? prev.sports.filter((s) => s !== sport)
-        : [...prev.sports, sport],
-    }));
+    if (!editTurf) return;
+    set('sports', editTurf.sports.includes(sport)
+      ? editTurf.sports.filter((s) => s !== sport)
+      : [...editTurf.sports, sport]);
   };
 
   const toggleAmenity = (label: string, icon: string) => {
-    setTurf((prev) => {
-      const exists = prev.amenities.find((a) => a.label === label);
-      return {
-        ...prev,
-        amenities: exists
-          ? prev.amenities.filter((a) => a.label !== label)
-          : [...prev.amenities, { icon, label }],
-      };
-    });
+    if (!editTurf) return;
+    const exists = editTurf.amenities.find((a) => a.label === label);
+    set('amenities', exists
+      ? editTurf.amenities.filter((a) => a.label !== label)
+      : [...editTurf.amenities, { icon, label }]);
+  };
+
+  const addImage = () => {
+    if (!editTurf || !imageUrlInput.trim()) return;
+    set('images', [...editTurf.images, imageUrlInput.trim()]);
+    setImageUrlInput('');
   };
 
   const removeImage = (index: number) => {
-    setTurf((prev) => ({
-      ...prev,
-      images: prev.images.filter((_, i) => i !== index),
-    }));
+    if (!editTurf) return;
+    set('images', editTurf.images.filter((_, i) => i !== index));
   };
+
+  // ── Skeleton ──
+  if (loading) {
+    return (
+      <div className="p-4 md:p-6 max-w-3xl mx-auto space-y-4">
+        <div className="skeleton h-10 w-48 rounded-xl" />
+        <div className="skeleton h-12 w-full rounded-xl" />
+        <div className="skeleton h-48 w-full rounded-xl" />
+        <div className="skeleton h-32 w-full rounded-xl" />
+      </div>
+    );
+  }
+
+  // ── No Turf ──
+  if (!turf) {
+    return (
+      <div className="p-4 md:p-6 max-w-3xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center">
+        <div className="text-6xl mb-4">🏟️</div>
+        <h1 className="font-display text-2xl font-extrabold text-text-primary mb-2">No Turf Yet</h1>
+        <p className="text-text-secondary text-sm mb-6">You haven&apos;t set up your turf yet. Let&apos;s get started!</p>
+        <Link
+          href="/setup-turf"
+          className="px-6 py-3 bg-accent text-black font-bold rounded-xl shadow-[0_4px_20px_rgba(0,230,118,0.3)] hover:bg-[#1aff88] transition-colors no-underline"
+        >
+          Set Up My Turf →
+        </Link>
+      </div>
+    );
+  }
+
+  const display = editMode ? editTurf! : turf;
 
   return (
     <div className="p-4 md:p-6 max-w-3xl mx-auto">
@@ -64,7 +199,9 @@ export default function MyTurfPage() {
       <div className="flex items-center justify-between mb-6 animate-fade-in-up">
         <div>
           <h1 className="font-display text-2xl md:text-3xl font-extrabold text-text-primary">My Turf</h1>
-          <div className="text-sm text-text-secondary mt-1">Manage your turf details</div>
+          <div className="text-sm text-text-secondary mt-1">
+            {turf.city} · {turf.location}
+          </div>
         </div>
         <div className="flex items-center gap-2">
           {saved && (
@@ -72,21 +209,33 @@ export default function MyTurfPage() {
               ✅ Saved!
             </span>
           )}
-          <button
-            onClick={() => (editMode ? handleSave() : setEditMode(true))}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all duration-200 ${editMode
-                ? 'bg-accent text-black shadow-[0_4px_16px_rgba(0,230,118,0.3)] hover:bg-[#1aff88]'
-                : 'bg-elevated border border-border text-text-secondary hover:border-accent hover:text-accent'
-              }`}
-          >
-            {editMode ? '✓ Save Changes' : '✏️ Edit Turf'}
-          </button>
-          {editMode && (
+          {error && (
+            <span className="text-xs text-danger font-semibold bg-danger-subtle border border-[rgba(255,82,82,0.2)] px-3 py-1.5 rounded-full">
+              ⚠️ {error}
+            </span>
+          )}
+          {editMode ? (
+            <>
+              <button
+                onClick={handleSave}
+                disabled={saving}
+                className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-black shadow-[0_4px_16px_rgba(0,230,118,0.3)] hover:bg-[#1aff88] disabled:opacity-50 transition-all duration-200"
+              >
+                {saving ? '...' : '✓ Save Changes'}
+              </button>
+              <button
+                onClick={cancelEdit}
+                className="px-3 py-2 rounded-xl text-sm font-semibold bg-elevated border border-border text-text-secondary hover:text-text-primary"
+              >
+                Cancel
+              </button>
+            </>
+          ) : (
             <button
-              onClick={() => { setTurf(OWNER_TURF); setEditMode(false); }}
-              className="px-3 py-2 rounded-xl text-sm font-semibold bg-elevated border border-border text-text-secondary hover:text-text-primary"
+              onClick={() => setEditMode(true)}
+              className="px-4 py-2 rounded-xl text-sm font-bold bg-elevated border border-border text-text-secondary hover:border-accent hover:text-accent transition-all duration-200"
             >
-              Cancel
+              ✏️ Edit Turf
             </button>
           )}
         </div>
@@ -109,31 +258,49 @@ export default function MyTurfPage() {
       {/* ── Details Tab ── */}
       {activeTab === 'details' && (
         <div className="space-y-4 animate-fade-in">
-          {/* Status */}
+          {/* Status Toggle */}
           <div className="bg-card border border-border rounded-xl p-4">
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-sm font-bold text-text-primary">Turf Status</div>
-                <div className="text-xs text-text-secondary mt-0.5">Toggle to activate or deactivate your listing</div>
+                <div className="text-xs text-text-secondary mt-0.5">
+                  {display.isActive ? 'Visible to players' : 'Hidden from players'}
+                </div>
               </div>
               <button
-                onClick={() => editMode && setTurf((p) => ({ ...p, isActive: !p.isActive }))}
-                className={`relative w-12 h-6 rounded-full transition-all duration-300 ${turf.isActive ? 'bg-accent shadow-[0_0_12px_rgba(0,230,118,0.4)]' : 'bg-elevated border border-border'
+                onClick={() => editMode && set('isActive', !display.isActive)}
+                className={`relative w-12 h-6 rounded-full transition-all duration-300 ${display.isActive ? 'bg-accent shadow-[0_0_12px_rgba(0,230,118,0.4)]' : 'bg-elevated border border-border'
                   } ${editMode ? 'cursor-pointer' : 'cursor-not-allowed opacity-70'}`}
               >
-                <div className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all duration-300 ${turf.isActive ? 'left-6' : 'left-0.5'}`} />
+                <div className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all duration-300 ${display.isActive ? 'left-6' : 'left-0.5'}`} />
               </button>
             </div>
+          </div>
+
+          {/* Stats */}
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { label: 'Rating', value: `⭐ ${turf.rating.toFixed(1)}`, sub: `${turf.reviewCount} reviews` },
+              { label: 'Price / Hr', value: `₹${turf.pricePerHour.toLocaleString('en-IN')}`, sub: 'per hour' },
+              { label: 'Hours', value: `${turf.openHour}:00–${turf.closeHour}:00`, sub: 'operating hours' },
+            ].map((stat) => (
+              <div key={stat.label} className="bg-card border border-border rounded-xl p-3 text-center">
+                <div className="font-display text-base font-bold text-text-primary">{stat.value}</div>
+                <div className="text-[10px] text-text-muted mt-0.5">{stat.sub}</div>
+              </div>
+            ))}
           </div>
 
           {/* Basic Info */}
           <div className="bg-card border border-border rounded-xl p-4 space-y-4">
             <div className="text-sm font-bold text-text-primary mb-2">📌 Basic Information</div>
             {[
-              { label: 'Turf Name', key: 'name', type: 'text' },
-              { label: 'Address', key: 'address', type: 'text' },
-              { label: 'City', key: 'city', type: 'text' },
-              { label: 'Description', key: 'description', type: 'textarea' },
+              { label: 'Turf Name', key: 'name' as const, type: 'text' },
+              { label: 'Tagline', key: 'tagline' as const, type: 'text' },
+              { label: 'City', key: 'city' as const, type: 'text' },
+              { label: 'Location / Area', key: 'location' as const, type: 'text' },
+              { label: 'Full Address', key: 'address' as const, type: 'text' },
+              { label: 'Description', key: 'description' as const, type: 'textarea' },
             ].map(({ label, key, type }) => (
               <div key={key}>
                 <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
@@ -143,16 +310,16 @@ export default function MyTurfPage() {
                   <textarea
                     rows={3}
                     disabled={!editMode}
-                    value={(turf as unknown as Record<string, string>)[key]}
-                    onChange={(e) => setTurf((p) => ({ ...p, [key]: e.target.value }))}
+                    value={(display[key] as string) ?? ''}
+                    onChange={(e) => set(key, e.target.value)}
                     className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none resize-none transition-colors disabled:opacity-60 focus:border-accent"
                   />
                 ) : (
                   <input
                     type="text"
                     disabled={!editMode}
-                    value={(turf as unknown as Record<string, string>)[key]}
-                    onChange={(e) => setTurf((p) => ({ ...p, [key]: e.target.value }))}
+                    value={(display[key] as string) ?? ''}
+                    onChange={(e) => set(key, e.target.value)}
                     className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none transition-colors disabled:opacity-60 focus:border-accent"
                   />
                 )}
@@ -160,41 +327,47 @@ export default function MyTurfPage() {
             ))}
           </div>
 
-          {/* Turf Specs */}
+          {/* Specs */}
           <div className="bg-card border border-border rounded-xl p-4 space-y-4">
-            <div className="text-sm font-bold text-text-primary mb-2">📐 Turf Specifications</div>
+            <div className="text-sm font-bold text-text-primary mb-2">📐 Specifications</div>
             <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">Surface</label>
+                <select
+                  disabled={!editMode}
+                  value={display.surface}
+                  onChange={(e) => set('surface', e.target.value)}
+                  className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none transition-colors disabled:opacity-60 focus:border-accent"
+                >
+                  {SURFACE_OPTIONS.map((s) => <option key={s}>{s}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">Format</label>
+                <select
+                  disabled={!editMode}
+                  value={display.size}
+                  onChange={(e) => set('size', e.target.value)}
+                  className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none transition-colors disabled:opacity-60 focus:border-accent"
+                >
+                  {SIZE_OPTIONS.map((s) => <option key={s}>{s}</option>)}
+                </select>
+              </div>
               {[
-                { label: 'Format (Size)', key: 'size' },
-                { label: 'Dimensions', key: 'dimensions' },
-                { label: 'Capacity', key: 'capacity' },
+                { label: 'Dimensions', key: 'dimensions' as const },
+                { label: 'Capacity', key: 'capacity' as const },
               ].map(({ label, key }) => (
                 <div key={key}>
-                  <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                    {label}
-                  </label>
+                  <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">{label}</label>
                   <input
                     type="text"
                     disabled={!editMode}
-                    value={(turf as unknown as Record<string, string>)[key]}
-                    onChange={(e) => setTurf((p) => ({ ...p, [key]: e.target.value }))}
+                    value={(display[key] as string) ?? ''}
+                    onChange={(e) => set(key, e.target.value)}
                     className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none transition-colors disabled:opacity-60 focus:border-accent"
                   />
                 </div>
               ))}
-              <div>
-                <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                  Surface Type
-                </label>
-                <select
-                  disabled={!editMode}
-                  value={turf.surface}
-                  onChange={(e) => setTurf((p) => ({ ...p, surface: e.target.value as typeof turf.surface }))}
-                  className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none transition-colors disabled:opacity-60 focus:border-accent"
-                >
-                  {SURFACE_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </div>
             </div>
           </div>
 
@@ -203,47 +376,36 @@ export default function MyTurfPage() {
             <div className="text-sm font-bold text-text-primary mb-2">💰 Pricing & Hours</div>
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                  Price / Hour (₹)
-                </label>
+                <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">Price / Hour (₹)</label>
                 <input
                   type="number"
                   disabled={!editMode}
-                  value={turf.pricePerHour}
-                  onChange={(e) => setTurf((p) => ({ ...p, pricePerHour: Number(e.target.value) }))}
+                  value={display.pricePerHour}
+                  onChange={(e) => set('pricePerHour', Number(e.target.value))}
                   className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none transition-colors disabled:opacity-60 focus:border-accent"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                  Opens (hr)
-                </label>
+                <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">Opens (hr)</label>
                 <input
                   type="number"
                   disabled={!editMode}
-                  value={turf.operatingHours.open}
-                  onChange={(e) => setTurf((p) => ({ ...p, operatingHours: { ...p.operatingHours, open: e.target.value } }))}
+                  value={display.openHour}
+                  onChange={(e) => set('openHour', Number(e.target.value))}
                   className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none transition-colors disabled:opacity-60 focus:border-accent"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                  Closes (hr)
-                </label>
+                <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">Closes (hr)</label>
                 <input
                   type="number"
                   disabled={!editMode}
-                  value={turf.operatingHours.close}
-                  onChange={(e) => setTurf((p) => ({ ...p, operatingHours: { ...p.operatingHours, close: e.target.value } }))}
+                  value={display.closeHour}
+                  onChange={(e) => set('closeHour', Number(e.target.value))}
                   className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none transition-colors disabled:opacity-60 focus:border-accent"
                 />
               </div>
             </div>
-            {editMode && (
-              <div className="text-xs text-text-secondary bg-elevated border border-border rounded-lg px-3 py-2">
-                💡 Preview: {formatCurrency(turf.pricePerHour)} per hour · {turf.operatingHours.open}:00 AM – {turf.operatingHours.close}:00 PM
-              </div>
-            )}
           </div>
 
           {/* Sports */}
@@ -251,15 +413,15 @@ export default function MyTurfPage() {
             <div className="text-sm font-bold text-text-primary mb-3">⚽ Supported Sports</div>
             <div className="flex flex-wrap gap-2">
               {SPORT_OPTIONS.map((sport) => {
-                const isSelected = turf.sports.includes(sport);
+                const isSelected = display.sports.includes(sport);
                 return (
                   <button
                     key={sport}
                     onClick={() => editMode && toggleSport(sport)}
                     disabled={!editMode}
                     className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-all duration-200 ${isSelected
-                        ? 'bg-accent-subtle text-accent border-border-accent'
-                        : 'bg-elevated text-text-secondary border-border'
+                      ? 'bg-accent-subtle text-accent border-border-accent'
+                      : 'bg-elevated text-text-secondary border-border'
                       } ${editMode ? 'cursor-pointer hover:border-accent' : 'cursor-not-allowed opacity-70'}`}
                   >
                     {isSelected ? '✓ ' : ''}{sport}
@@ -276,59 +438,60 @@ export default function MyTurfPage() {
         <div className="animate-fade-in space-y-4">
           <div className="bg-card border border-border rounded-xl p-4">
             <div className="text-sm font-bold text-text-primary mb-3">📷 Turf Photos</div>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              {turf.images.map((img, i) => (
-                <div key={i} className="relative group rounded-xl overflow-hidden aspect-video bg-elevated">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={img} alt={`Turf photo ${i + 1}`} className="w-full h-full object-cover" />
-                  {editMode && (
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                      <button
-                        onClick={() => removeImage(i)}
-                        className="w-8 h-8 rounded-full bg-danger text-white flex items-center justify-center text-sm hover:bg-red-600 transition-colors"
-                      >
-                        ✕
-                      </button>
+            {display.images.length === 0 ? (
+              <div className="text-center py-8 text-text-muted text-sm">
+                <div className="text-3xl mb-2">📸</div>
+                No photos yet. {editMode ? 'Add some below!' : 'Click Edit Turf to add photos.'}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-3">
+                {display.images.map((img, i) => (
+                  <div key={i} className="relative group rounded-xl overflow-hidden aspect-video bg-elevated">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={img} alt={`Turf photo ${i + 1}`} className="w-full h-full object-cover" />
+                    {editMode && (
+                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <button
+                          onClick={() => removeImage(i)}
+                          className="w-8 h-8 rounded-full bg-danger text-white flex items-center justify-center text-sm hover:bg-red-600 transition-colors"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    )}
+                    <div className="absolute top-2 left-2 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-full">
+                      {i === 0 ? 'Cover' : `Photo ${i + 1}`}
                     </div>
-                  )}
-                  <div className="absolute top-2 left-2 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-full">
-                    {i === 0 ? 'Cover' : `Photo ${i + 1}`}
                   </div>
-                </div>
-              ))}
-              {editMode && (
-                <button className="aspect-video rounded-xl border-2 border-dashed border-border hover:border-accent transition-colors flex flex-col items-center justify-center gap-2 text-text-secondary hover:text-accent bg-elevated">
-                  <span className="text-2xl">+</span>
-                  <span className="text-xs font-semibold">Add Photo</span>
-                </button>
-              )}
-            </div>
-            {editMode && (
-              <div className="mt-3 text-xs text-text-secondary bg-elevated border border-border rounded-lg px-3 py-2">
-                💡 First photo will be the cover image. Recommended: 16:9 ratio, min 800px wide.
+                ))}
               </div>
             )}
-          </div>
 
-          {/* Photo URL input for demo */}
-          {editMode && (
-            <div className="bg-card border border-border rounded-xl p-4">
-              <div className="text-sm font-bold text-text-primary mb-3">🔗 Add Photo by URL</div>
-              <div className="flex gap-2">
-                <input
-                  type="url"
-                  placeholder="https://example.com/photo.jpg"
-                  className="flex-1 bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none focus:border-accent transition-colors placeholder:text-text-secondary"
-                />
-                <button
-                  onClick={() => { }}
-                  className="px-4 py-2.5 rounded-lg bg-accent text-black text-sm font-bold hover:bg-[#1aff88] transition-colors"
-                >
-                  Add
-                </button>
-              </div>
-            </div>
-          )}
+            {editMode && (
+              <>
+                <div className="flex gap-2 mt-3">
+                  <input
+                    type="url"
+                    placeholder="https://example.com/photo.jpg"
+                    value={imageUrlInput}
+                    onChange={(e) => setImageUrlInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addImage())}
+                    className="flex-1 bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none focus:border-accent transition-colors placeholder:text-text-muted"
+                  />
+                  <button
+                    onClick={addImage}
+                    disabled={!imageUrlInput.trim()}
+                    className="px-4 py-2.5 rounded-lg bg-accent text-black text-sm font-bold hover:bg-[#1aff88] transition-colors disabled:opacity-40"
+                  >
+                    Add
+                  </button>
+                </div>
+                <div className="mt-2 text-xs text-text-muted">
+                  💡 First photo will be the cover image. Recommended: 16:9 ratio, min 800px wide.
+                </div>
+              </>
+            )}
+          </div>
         </div>
       )}
 
@@ -339,15 +502,15 @@ export default function MyTurfPage() {
             <div className="text-sm font-bold text-text-primary mb-3">✨ Amenities</div>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
               {AMENITY_OPTIONS.map(({ icon, label }) => {
-                const isSelected = turf.amenities.some((a) => a.label === label);
+                const isSelected = display.amenities.some((a) => a.label === label);
                 return (
                   <button
                     key={label}
                     onClick={() => editMode && toggleAmenity(label, icon)}
                     disabled={!editMode}
                     className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all duration-200 ${isSelected
-                        ? 'bg-accent-subtle border-border-accent text-accent'
-                        : 'bg-elevated border-border text-text-secondary'
+                      ? 'bg-accent-subtle border-border-accent text-accent'
+                      : 'bg-elevated border-border text-text-secondary'
                       } ${editMode ? 'cursor-pointer hover:border-accent' : 'cursor-not-allowed'}`}
                   >
                     <span className="text-lg shrink-0">{icon}</span>

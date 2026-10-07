@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { FaObjectGroup } from "react-icons/fa";
+import { FaObjectGroup } from 'react-icons/fa';
+import { useOwnerAuth } from '@/lib/auth-context';
+import { useRouter } from 'next/navigation';
 
 const NAV_ITEMS = [
   { href: '/dashboard', icon: '📊', label: 'Dashboard' },
@@ -13,14 +15,12 @@ const NAV_ITEMS = [
   { href: '/earnings', icon: '💰', label: 'Earnings' },
 ];
 
-import { useOwnerAuth } from '@/lib/auth-context';
-import { useRouter } from 'next/navigation';
-
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { owner, logout } = useOwnerAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -66,29 +66,52 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* Bottom: Profile */}
-      <div className="p-4 border-t border-[rgba(255,255,255,0.06)]">
+      {/* Bottom: Profile + Logout */}
+      <div className="p-4 border-t border-[rgba(255,255,255,0.06)] space-y-2">
         {owner ? (
-          <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-elevated border border-border">
-            <div className="w-8 h-8 rounded-full bg-accent/20 text-accent font-bold text-sm flex items-center justify-center shrink-0">
-              {owner.name ? owner.name[0].toUpperCase() : 'O'}
+          <>
+            {/* Profile Card */}
+            <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-elevated border border-border">
+              <div className="w-8 h-8 rounded-full bg-accent/20 text-accent font-bold text-sm flex items-center justify-center shrink-0">
+                {owner.name ? owner.name[0].toUpperCase() : 'O'}
+              </div>
+              <div className="flex-1 overflow-hidden">
+                <div className="text-xs font-semibold text-text-primary truncate">{owner.name}</div>
+                <div className="text-[10px] text-text-muted truncate">{owner.email || owner.phone}</div>
+              </div>
             </div>
-            <div className="flex-1 overflow-hidden">
-              <div className="text-xs font-semibold text-text-primary truncate">{owner.name}</div>
-              <div className="text-[10px] text-text-muted truncate">{owner.phone}</div>
-            </div>
-            <button
-              onClick={handleLogout}
-              className="text-text-muted hover:text-red-400 text-xs p-1 transition-colors cursor-pointer"
-              title="Logout"
-            >
-              🚪
-            </button>
-          </div>
+
+            {/* Logout Button */}
+            {!showLogoutConfirm ? (
+              <button
+                id="btn-logout"
+                onClick={() => setShowLogoutConfirm(true)}
+                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-text-muted border border-border bg-elevated hover:border-red-500/40 hover:text-red-400 hover:bg-red-500/5 transition-all duration-200 cursor-pointer"
+              >
+                <span>🚪</span>
+                <span>Logout</span>
+              </button>
+            ) : (
+              <div className="flex gap-1.5">
+                <button
+                  onClick={handleLogout}
+                  className="flex-1 py-2 rounded-xl text-xs font-bold bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 transition-all cursor-pointer"
+                >
+                  Yes, Logout
+                </button>
+                <button
+                  onClick={() => setShowLogoutConfirm(false)}
+                  className="flex-1 py-2 rounded-xl text-xs font-semibold bg-elevated border border-border text-text-muted hover:text-text-primary transition-all cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </>
         ) : (
           <Link
             href="/login"
-            className="flex items-center justify-center w-full py-2 bg-accent/10 border border-accent/30 text-accent rounded-lg text-xs font-bold"
+            className="flex items-center justify-center w-full py-2 bg-accent/10 border border-accent/30 text-accent rounded-lg text-xs font-bold no-underline"
           >
             Login as Owner
           </Link>
@@ -108,20 +131,31 @@ export default function Sidebar() {
       <div className="md:hidden sticky top-0 z-50 flex items-center justify-between px-4 py-3 bg-[rgba(22,27,34,0.95)] backdrop-blur-md border-b border-[rgba(255,255,255,0.06)]">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center text-black font-display font-black text-base shadow-[0_0_16px_rgba(0,230,118,0.3)]">
-            T
+            <FaObjectGroup size={14} />
           </div>
           <div>
             <div className="font-display font-bold text-text-primary text-sm leading-none">TURF</div>
             <div className="text-[9px] text-text-muted tracking-wider uppercase mt-0.5">Owner Portal</div>
           </div>
         </div>
-        <button
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="w-9 h-9 flex items-center justify-center rounded-lg bg-elevated border border-border text-text-primary"
-          aria-label="Toggle menu"
-        >
-          {mobileOpen ? '✕' : '☰'}
-        </button>
+        <div className="flex items-center gap-2">
+          {/* Mobile Logout */}
+          <button
+            id="btn-logout-mobile"
+            onClick={handleLogout}
+            className="text-text-muted hover:text-red-400 text-xs px-2 py-1.5 rounded-lg bg-elevated border border-border hover:border-red-500/40 transition-all font-semibold"
+            title="Logout"
+          >
+            🚪 Logout
+          </button>
+          <button
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="w-9 h-9 flex items-center justify-center rounded-lg bg-elevated border border-border text-text-primary"
+            aria-label="Toggle menu"
+          >
+            {mobileOpen ? '✕' : '☰'}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Drawer */}
@@ -145,8 +179,7 @@ export default function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-0.5 p-2 rounded-lg transition-all duration-200 no-underline ${isActive ? 'text-accent' : 'text-text-muted hover:text-text-secondary'
-                }`}
+              className={`flex flex-col items-center gap-0.5 p-2 rounded-lg transition-all duration-200 no-underline ${isActive ? 'text-accent' : 'text-text-muted hover:text-text-secondary'}`}
             >
               <span className={`text-xl transition-transform duration-200 ${isActive ? 'scale-110' : ''}`}>
                 {item.icon}

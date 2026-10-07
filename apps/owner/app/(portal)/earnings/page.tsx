@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useOwnerAuth } from '@/lib/auth-context';
+import Link from 'next/link';
 
 interface Booking {
   id: string;
@@ -11,6 +13,7 @@ interface Booking {
   totalAmount: number;
   status: 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
   createdAt: string;
+  turf: { name: string };
 }
 
 function formatCurrency(n: number) { return `₹${n.toLocaleString('en-IN')}`; }
@@ -28,7 +31,6 @@ const statusLabel: Record<string, string> = {
   CANCELLED: '❌ Cancelled',
 };
 
-// Group bookings by month
 function groupByMonth(bookings: Booking[]) {
   const map: Record<string, { bookings: number; earned: number }> = {};
   bookings.forEach((b) => {
@@ -39,22 +41,47 @@ function groupByMonth(bookings: Booking[]) {
   });
   return Object.entries(map)
     .map(([month, data]) => ({ month, ...data }))
-    .slice(0, 4);
+    .slice(0, 6);
 }
 
 export default function EarningsPage() {
+  const { owner } = useOwnerAuth();
+  const ownerId = owner?.id;
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasTurf, setHasTurf] = useState(true);
 
   useEffect(() => {
-    fetch('/api/bookings')
+    if (!ownerId) return;
+    setLoading(true);
+    fetch(`/api/bookings?ownerId=${ownerId}`)
       .then((r) => r.json())
-      .then((d) => { setBookings(d.bookings ?? []); setLoading(false); })
+      .then((d) => {
+        setBookings(d.bookings ?? []);
+        if (d.bookings === undefined && d.error) setHasTurf(false);
+        setLoading(false);
+      })
       .catch(() => setLoading(false));
-  }, []);
+  }, [ownerId]); // stable string dep
+
+  if (!owner) return null;
+
+  if (!hasTurf) {
+    return (
+      <div className="p-4 md:p-6 max-w-3xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center">
+        <div className="text-6xl mb-4">💰</div>
+        <h1 className="font-display text-2xl font-extrabold text-text-primary mb-2">No Turf Yet</h1>
+        <p className="text-text-secondary text-sm mb-6">Set up your turf to start earning.</p>
+        <Link href="/setup-turf" className="px-6 py-3 bg-accent text-black font-bold rounded-xl hover:bg-[#1aff88] transition-colors no-underline">
+          Set Up My Turf →
+        </Link>
+      </div>
+    );
+  }
 
   const completed = bookings.filter((b) => b.status === 'COMPLETED');
   const confirmed = bookings.filter((b) => b.status === 'CONFIRMED');
+  const cancelled = bookings.filter((b) => b.status === 'CANCELLED');
   const totalEarned = completed.reduce((s, b) => s + b.totalAmount, 0);
   const pendingEarnings = confirmed.reduce((s, b) => s + b.totalAmount, 0);
   const totalRevenue = totalEarned + pendingEarnings;
@@ -63,10 +90,10 @@ export default function EarningsPage() {
   const maxEarned = Math.max(...months.map((m) => m.earned), 1);
 
   const overviewStats = [
-    { icon: '💰', label: 'Total Earned', value: formatCurrency(totalEarned), color: 'text-accent', bg: 'bg-accent-subtle border-border-accent' },
-    { icon: '⏳', label: 'Upcoming', value: formatCurrency(pendingEarnings), color: 'text-warning', bg: 'bg-[rgba(255,215,64,0.06)] border-[rgba(255,215,64,0.2)]' },
-    { icon: '📈', label: 'Total Revenue', value: formatCurrency(totalRevenue), color: 'text-purple', bg: 'bg-purple-subtle border-[rgba(124,77,255,0.2)]' },
-    { icon: '📊', label: 'Avg / Booking', value: formatCurrency(avgPerBooking), color: 'text-text-primary', bg: 'bg-card border-border' },
+    { icon: '💰', label: 'Total Earned', value: formatCurrency(totalEarned), sub: `${completed.length} completed`, color: 'text-accent', bg: 'bg-accent-subtle border-border-accent' },
+    { icon: '⏳', label: 'Upcoming', value: formatCurrency(pendingEarnings), sub: `${confirmed.length} confirmed`, color: 'text-warning', bg: 'bg-[rgba(255,215,64,0.06)] border-[rgba(255,215,64,0.2)]' },
+    { icon: '📈', label: 'Total Revenue', value: formatCurrency(totalRevenue), sub: 'earned + upcoming', color: 'text-purple', bg: 'bg-purple-subtle border-[rgba(124,77,255,0.2)]' },
+    { icon: '📊', label: 'Avg / Booking', value: formatCurrency(avgPerBooking), sub: `${cancelled.length} cancelled`, color: 'text-text-primary', bg: 'bg-card border-border' },
   ];
 
   return (
@@ -87,6 +114,7 @@ export default function EarningsPage() {
               <div className={`font-display text-lg font-extrabold ${stat.color}`}>{stat.value}</div>
             )}
             <div className="text-xs text-text-muted mt-0.5 font-semibold">{stat.label}</div>
+            <div className="text-[11px] text-text-muted mt-0.5">{stat.sub}</div>
           </div>
         ))}
       </div>
@@ -99,7 +127,10 @@ export default function EarningsPage() {
             {[1, 2, 3].map((i) => <div key={i} className="skeleton h-5 rounded" />)}
           </div>
         ) : months.length === 0 ? (
-          <div className="text-center text-text-muted text-sm py-6">No data yet</div>
+          <div className="text-center text-text-muted text-sm py-6">
+            <div className="text-3xl mb-2">📭</div>
+            No completed bookings yet
+          </div>
         ) : (
           <div className="space-y-3">
             {months.map((month) => (
@@ -128,7 +159,10 @@ export default function EarningsPage() {
           {loading ? (
             [1, 2, 3, 4].map((i) => <div key={i} className="bg-card border border-border rounded-xl p-4 skeleton h-16" />)
           ) : bookings.length === 0 ? (
-            <div className="text-center text-text-muted text-sm py-8">No bookings yet — connect your Aiven database</div>
+            <div className="text-center text-text-muted text-sm py-8">
+              <div className="text-3xl mb-2">📭</div>
+              No bookings yet — share your turf so players can book!
+            </div>
           ) : (
             bookings.slice(0, 20).map((booking) => (
               <div key={booking.id} className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
@@ -148,6 +182,7 @@ export default function EarningsPage() {
                   </div>
                   <div className="text-xs text-text-muted mt-0.5">
                     {formatDate(booking.date)} · {formatHour(booking.slots[0])} – {formatHour(booking.slots[booking.slots.length - 1] + 1)}
+                    {booking.turf?.name && <span className="ml-2 text-text-muted">· {booking.turf.name}</span>}
                   </div>
                 </div>
                 <div className={`font-display font-bold text-sm shrink-0 ${

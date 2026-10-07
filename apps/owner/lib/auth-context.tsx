@@ -14,8 +14,10 @@ export interface OwnerSession {
 interface OwnerAuthContextType {
   owner: OwnerSession | null;
   loading: boolean;
-  login: (phone: string, email?: string, name?: string) => Promise<OwnerSession>;
+  login: (phone: string, email?: string) => Promise<OwnerSession>;
+  register: (name: string, phone: string, email: string) => Promise<OwnerSession>;
   logout: () => void;
+  refreshSession: (updated: Partial<OwnerSession>) => void;
 }
 
 const OwnerAuthContext = createContext<OwnerAuthContextType | undefined>(undefined);
@@ -39,11 +41,11 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const login = async (phone: string, email?: string, name?: string): Promise<OwnerSession> => {
+  const login = async (phone: string, email?: string): Promise<OwnerSession> => {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone, email, name }),
+      body: JSON.stringify({ phone, email }),
     });
 
     const data = await res.json();
@@ -57,13 +59,40 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
     return session;
   };
 
+  const register = async (name: string, phone: string, email: string): Promise<OwnerSession> => {
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, phone, email }),
+    });
+
+    const data = await res.json();
+    if (!res.ok || !data.owner) {
+      throw new Error(data.error || 'Registration failed');
+    }
+
+    const session: OwnerSession = data.owner;
+    setOwner(session);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    return session;
+  };
+
   const logout = () => {
     setOwner(null);
     localStorage.removeItem(STORAGE_KEY);
   };
 
+  const refreshSession = (updated: Partial<OwnerSession>) => {
+    setOwner((prev) => {
+      if (!prev) return prev;
+      const merged = { ...prev, ...updated };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      return merged;
+    });
+  };
+
   return (
-    <OwnerAuthContext.Provider value={{ owner, loading, login, logout }}>
+    <OwnerAuthContext.Provider value={{ owner, loading, login, register, logout, refreshSession }}>
       {children}
     </OwnerAuthContext.Provider>
   );

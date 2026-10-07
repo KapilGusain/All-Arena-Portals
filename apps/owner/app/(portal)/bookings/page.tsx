@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useOwnerAuth } from '@/lib/auth-context';
+import Link from 'next/link';
 
 interface BookingFromAPI {
   id: string;
@@ -34,22 +36,33 @@ const statusLabel: Record<string, string> = {
 };
 
 export default function BookingsPage() {
+  const { owner } = useOwnerAuth();
+  const ownerId = owner?.id;
   const [bookings, setBookings] = useState<BookingFromAPI[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasTurf, setHasTurf] = useState(true);
   const [filter, setFilter] = useState<FilterStatus>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   const fetchBookings = useCallback(() => {
+    if (!ownerId) return;
     setLoading(true);
-    const url = filter === 'all' ? '/api/bookings' : `/api/bookings?status=${filter}`;
-    fetch(url)
+    const params = new URLSearchParams({ ownerId });
+    if (filter !== 'all') params.set('status', filter);
+    fetch(`/api/bookings?${params}`)
       .then((r) => r.json())
-      .then((d) => { setBookings(d.bookings ?? []); setLoading(false); })
+      .then((d) => {
+        if (d.error === 'No turf found') { setHasTurf(false); setLoading(false); return; }
+        setBookings(d.bookings ?? []);
+        setLoading(false);
+      })
       .catch(() => setLoading(false));
-  }, [filter]);
+  }, [filter, ownerId]); // ownerId is stable string
 
   useEffect(() => { fetchBookings(); }, [fetchBookings]);
+
+  if (!owner) return null;
 
   const handleStatusChange = async (id: string, newStatus: string) => {
     setActionLoading(id + newStatus);
@@ -59,7 +72,6 @@ export default function BookingsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),
       });
-      // Optimistic update
       setBookings((prev) =>
         prev.map((b) => b.id === id ? { ...b, status: newStatus as BookingFromAPI['status'] } : b)
       );
@@ -69,6 +81,19 @@ export default function BookingsPage() {
       setActionLoading(null);
     }
   };
+
+  if (!hasTurf) {
+    return (
+      <div className="p-4 md:p-6 max-w-3xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center">
+        <div className="text-6xl mb-4">📋</div>
+        <h1 className="font-display text-2xl font-extrabold text-text-primary mb-2">No Turf Yet</h1>
+        <p className="text-text-secondary text-sm mb-6">Set up your turf first to see bookings.</p>
+        <Link href="/setup-turf" className="px-6 py-3 bg-accent text-black font-bold rounded-xl hover:bg-[#1aff88] transition-colors no-underline">
+          Set Up My Turf →
+        </Link>
+      </div>
+    );
+  }
 
   const counts = {
     all: bookings.length,
@@ -83,7 +108,7 @@ export default function BookingsPage() {
     <div className="p-4 md:p-6 max-w-3xl mx-auto">
       <div className="mb-6 animate-fade-in-up">
         <h1 className="font-display text-2xl md:text-3xl font-extrabold text-text-primary">Bookings</h1>
-        <div className="text-sm text-text-secondary mt-1">All bookings are auto-confirmed — real-time from database</div>
+        <div className="text-sm text-text-secondary mt-1">All bookings for your turf — real-time from database</div>
       </div>
 
       {/* Filter Tabs */}
@@ -114,7 +139,7 @@ export default function BookingsPage() {
           <div className="text-center py-16 text-text-muted">
             <div className="text-5xl mb-4">📭</div>
             <div className="font-semibold text-text-secondary">
-              {bookings.length === 0 ? 'No bookings yet — connect your database' : 'No bookings match this filter'}
+              {bookings.length === 0 ? 'No bookings yet — share your turf to get started!' : 'No bookings match this filter'}
             </div>
           </div>
         ) : (
@@ -155,7 +180,7 @@ export default function BookingsPage() {
                         { label: 'Time', value: `${formatHour(booking.slots[0])} – ${formatHour(booking.slots[booking.slots.length - 1] + 1)}` },
                         { label: 'Amount', value: formatCurrency(booking.totalAmount) },
                         { label: 'Booked At', value: new Date(booking.createdAt).toLocaleString('en-IN') },
-                        { label: 'Status', value: statusLabel[booking.status] },
+                        { label: 'Turf', value: booking.turf.name },
                       ].map(({ label, value }) => (
                         <div key={label}>
                           <div className="text-[10px] uppercase tracking-wider font-semibold text-text-muted mb-0.5">{label}</div>
@@ -164,7 +189,6 @@ export default function BookingsPage() {
                       ))}
                     </div>
 
-                    {/* Action buttons */}
                     {booking.status === 'CONFIRMED' && (
                       <div className="flex gap-2">
                         <button
