@@ -212,7 +212,7 @@ export default function TurfDetailPage({ params }: PageProps) {
           ←
         </Link>
         <div className="flex-1 overflow-hidden">
-          <div className="font-display text-base font-bold whitespace-nowrap overflow-hidden text-ellipsis">
+          <div className="font-display text-gray-200 font-bold whitespace-nowrap overflow-hidden text-ellipsis">
             {turf.name}
           </div>
           <div className="text-[11px] text-text-muted">{turf.location}</div>
