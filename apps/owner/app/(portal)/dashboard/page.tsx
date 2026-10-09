@@ -41,12 +41,16 @@ const statusLabel: Record<string, string> = {
   CANCELLED: '❌ Cancelled',
 };
 
+import { getSocket } from '@/lib/socket';
+
 export default function DashboardPage() {
   const { owner } = useOwnerAuth();
   const ownerId = owner?.id;
   const [bookings, setBookings] = useState<BookingFromAPI[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasTurf, setHasTurf] = useState<boolean | null>(null);
+  const [turfId, setTurfId] = useState<string | null>(null);
+  const [realtimeToast, setRealtimeToast] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     if (!ownerId) return;
@@ -56,6 +60,7 @@ export default function DashboardPage() {
       const turfData = await turfRes.json();
       const turfExists = !!turfData.turf;
       setHasTurf(turfExists);
+      if (turfData.turf?.id) setTurfId(turfData.turf.id);
 
       if (turfExists) {
         const res = await fetch(`/api/bookings?ownerId=${ownerId}`);
@@ -70,6 +75,32 @@ export default function DashboardPage() {
   }, [ownerId]); // stable string dep — prevents re-render loops
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  // Realtime Socket listener for incoming bookings
+  useEffect(() => {
+    if (!ownerId) return;
+    const socket = getSocket();
+    socket.emit('join_owner_room', ownerId);
+    if (turfId) socket.emit('join_turf_room', turfId);
+
+    const handleNewBooking = (newBooking: any) => {
+      console.log('⚡ [Owner Socket] Realtime booking received:', newBooking);
+      setBookings((prev) => [
+        newBooking,
+        ...prev.filter((b) => b.id !== newBooking.id && b.bookingRef !== newBooking.bookingRef),
+      ]);
+      setRealtimeToast(`⚡ New Realtime Booking! ${newBooking.userName} (${newBooking.bookingRef}) - ₹${newBooking.totalAmount}`);
+      setTimeout(() => setRealtimeToast(null), 6000);
+    };
+
+    socket.on('booking_created', handleNewBooking);
+
+    return () => {
+      socket.off('booking_created', handleNewBooking);
+      socket.emit('leave_owner_room', ownerId);
+      if (turfId) socket.emit('leave_turf_room', turfId);
+    };
+  }, [ownerId, turfId]);
 
   if (!owner) return null;
 
@@ -89,7 +120,15 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="p-4 md:p-6 max-w-5xl mx-auto">
+    <div className="p-4 md:p-6 max-w-5xl mx-auto relative">
+      {/* Realtime Toast Banner */}
+      {realtimeToast && (
+        <div className="fixed top-4 right-4 z-50 bg-accent text-black font-extrabold text-sm py-3 px-5 rounded-2xl shadow-[0_8px_30px_rgba(0,230,118,0.4)] border border-white/20 animate-bounce flex items-center gap-2">
+          <span>⚡</span>
+          <span>{realtimeToast}</span>
+        </div>
+      )}
+
       {/* Header */}
       <div className="mb-6 animate-fade-in-up">
         <div className="text-[13px] text-text-secondary mb-1">Welcome back 👋</div>

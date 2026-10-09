@@ -1,15 +1,50 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Navbar from '@/components/ui/Navbar';
 import TurfCard from '@/components/ui/TurfCard';
-import { TURFS } from '@/lib/data/turfs';
+
+interface TurfFromDB {
+  id: string;
+  name: string;
+  tagline?: string | null;
+  location: string;
+  city: string;
+  mapUrl?: string | null;
+  rating: number;
+  reviewCount: number;
+  pricePerHour: number;
+  surface: string;
+  size: string;
+  dimensions?: string | null;
+  capacity?: string | null;
+  images: string[];
+  amenities: { icon: string; label: string }[];
+  sports: string[];
+  description?: string | null;
+  featured: boolean;
+  badge?: string | null;
+  openHour: number;
+  closeHour: number;
+}
 
 export default function SearchPage() {
   const [query, setQuery] = useState('');
+  const [turfs, setTurfs] = useState<TurfFromDB[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/turfs')
+      .then((r) => r.json())
+      .then((d) => {
+        setTurfs(d.turfs ?? []);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, []);
 
   const results = query.trim()
-    ? TURFS.filter(
+    ? turfs.filter(
         (t) =>
           t.name.toLowerCase().includes(query.toLowerCase()) ||
           t.location.toLowerCase().includes(query.toLowerCase()) ||
@@ -41,14 +76,18 @@ export default function SearchPage() {
       </header>
 
       <main className="pt-4 px-4 pb-[100px]">
-        {!query.trim() ? (
+        {loading ? (
+          <div className="py-12 text-center text-text-muted animate-pulse">
+            Loading turfs from database...
+          </div>
+        ) : !query.trim() ? (
           <div className="flex flex-col items-center justify-center py-12 px-6 text-center gap-3 text-text-muted mt-10">
             <span className="text-[48px] leading-none">⚽</span>
             <div className="text-base font-semibold text-text-secondary">
               Search for turfs
             </div>
             <div className="text-[13px]">
-              Try &quot;Football&quot;, &quot;Mumbai&quot;, &quot;Night Owl&quot;
+              Try &quot;Football&quot;, &quot;Mumbai&quot;, &quot;Cricket&quot;
             </div>
           </div>
         ) : results.length === 0 ? (
@@ -57,7 +96,7 @@ export default function SearchPage() {
             <div className="text-base font-semibold text-text-secondary">
               No results for &quot;{query}&quot;
             </div>
-            <div className="text-[13px]">Try a different search</div>
+            <div className="text-[13px]">Try a different search query</div>
           </div>
         ) : (
           <div className="flex flex-col gap-[14px] md:grid md:grid-cols-[repeat(auto-fill,minmax(320px,1fr))] md:gap-5">

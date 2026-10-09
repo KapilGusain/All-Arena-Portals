@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { getNext14Days, formatHour, formatCurrency } from '@/lib/utils';
+import { getNext14Days, formatHour, formatHourRange, formatCurrency } from '@/lib/utils';
 
 interface DateTimePickerProps {
   turfId: string;
@@ -171,11 +171,10 @@ export default function DateTimePicker({
                 {selected && (
                   <span className="absolute top-1 right-1.5 text-[10px] text-accent font-bold">✓</span>
                 )}
-                <span className={`font-display text-[13px] font-bold leading-[1.1] text-center ${booked ? 'line-through text-danger' : 'text-text-primary'}`}>
+                <span className={`font-display text-[13px] font-bold leading-[1.2] text-center ${booked ? 'line-through text-danger' : 'text-text-primary'}`}>
                   {formatHour(hour)}
-                  <br />
-                  <span className="font-normal text-[10px] text-text-secondary">
-                    – {formatHour(hour + 1)}
+                  <span className="block text-[11px] font-semibold text-text-secondary mt-0.5">
+                    to {formatHour(hour + 1)}
                   </span>
                 </span>
                 <span className={`text-[10px] font-medium tracking-[0.04em] ${booked ? 'text-danger' : selected ? 'text-accent' : 'text-text-secondary'}`}>
@@ -197,8 +196,8 @@ export default function DateTimePicker({
             <div className="text-xs text-accent font-semibold">
               {selectedSlots.length} slot{selectedSlots.length > 1 ? 's' : ''} selected
             </div>
-            <div className="text-[11px] text-text-secondary mt-0.5">
-              {selectedSlots.map(formatHour).join(', ')}
+            <div className="text-[11px] text-text-secondary mt-0.5 font-mono">
+              {selectedSlots.map(formatHourRange).join(', ')}
             </div>
           </div>
           <div className="text-right">

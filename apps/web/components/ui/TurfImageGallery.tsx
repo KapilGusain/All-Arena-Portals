@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
+import { DEFAULT_TURF_IMAGE } from '@/lib/utils';
 
 interface TurfImageGalleryProps {
   images: string[];
@@ -11,35 +11,38 @@ interface TurfImageGalleryProps {
 
 export default function TurfImageGallery({ images, turfName, badge }: TurfImageGalleryProps) {
   const [current, setCurrent] = useState(0);
+  const displayImages = images && images.length > 0 ? images : [DEFAULT_TURF_IMAGE];
+  const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
 
-  const prev = () => setCurrent((c) => (c === 0 ? images.length - 1 : c - 1));
-  const next = () => setCurrent((c) => (c === images.length - 1 ? 0 : c + 1));
+  const prev = () => setCurrent((c) => (c === 0 ? displayImages.length - 1 : c - 1));
+  const next = () => setCurrent((c) => (c === displayImages.length - 1 ? 0 : c + 1));
 
   return (
-    <div className="relative overflow-hidden">
+    <div className="relative overflow-hidden bg-card">
       {/* Track */}
       <div
         className="flex transition-transform duration-350 ease-in-out"
         style={{ transform: `translateX(-${current * 100}%)` }}
         aria-live="polite"
       >
-        {images.map((src, i) => (
-          <div className="shrink-0 w-full" key={i}>
-            <div className="relative h-70 md:h-115">
-              <Image
-                src={src}
-                alt={`${turfName} photo ${i + 1}`}
-                fill
-                sizes="(max-width: 430px) 100vw, 430px"
-                className="object-cover block w-full h-full"
-                loading="eager"
-                priority={i === 0}
-              />
-              {/* Gradient overlay */}
-              <div className="absolute inset-0 bg-linear-to-t from-[#0d0f14b3] via-transparent to-transparent pointer-events-none" />
+        {displayImages.map((src, i) => {
+          const actualSrc = failedImages[i] || !src || src.trim() === '' ? DEFAULT_TURF_IMAGE : src;
+          return (
+            <div className="shrink-0 w-full" key={i}>
+              <div className="relative h-70 md:h-115 bg-elevated">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={actualSrc}
+                  alt={`${turfName} photo ${i + 1}`}
+                  onError={() => setFailedImages((prev) => ({ ...prev, [i]: true }))}
+                  className="object-cover block w-full h-full"
+                />
+                {/* Gradient overlay */}
+                <div className="absolute inset-0 bg-linear-to-t from-[#0d0f14b3] via-transparent to-transparent pointer-events-none" />
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Badge */}

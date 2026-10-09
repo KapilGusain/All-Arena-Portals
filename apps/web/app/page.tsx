@@ -131,19 +131,27 @@ export default function HomePage() {
               </div>
               <button
                 onClick={logout}
-                className="text-[11px] text-text-muted hover:text-red-400 font-medium px-1"
+                className="px-2.5 py-1 rounded-full text-xs font-semibold border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-all duration-200 cursor-pointer"
                 title="Logout"
               >
-                Logout
+                Logout 🚪
               </button>
             </div>
           ) : (
-            <button
-              onClick={() => setShowAuthModal(true)}
-              className="bg-accent/10 border border-accent/40 text-accent hover:bg-accent hover:text-black text-xs font-bold py-1.5 px-3 rounded-full transition-all duration-200"
-            >
-              Sign In
-            </button>
+            <div className="flex items-center gap-1.5">
+              <a
+                href="/login"
+                className="bg-elevated border border-border text-text-secondary hover:text-white text-xs font-semibold py-1.5 px-3 rounded-full transition-all duration-200"
+              >
+                Sign In
+              </a>
+              <a
+                href="/register"
+                className="bg-accent/10 border border-accent/40 text-accent hover:bg-accent hover:text-black text-xs font-bold py-1.5 px-3 rounded-full transition-all duration-200"
+              >
+                Register
+              </a>
+            </div>
           )}
         </div>
       </header>

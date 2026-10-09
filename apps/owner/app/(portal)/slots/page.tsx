@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useOwnerAuth } from '@/lib/auth-context';
 import Link from 'next/link';
+import { getSocket } from '@/lib/socket';
 
 function getNext14Days() {
   const days = [];
@@ -75,6 +76,8 @@ export default function SlotsPage() {
       .finally(() => setTurfLoading(false));
   }, [ownerId]);
 
+  const [realtimeToast, setRealtimeToast] = useState<string | null>(null);
+
   const fetchSlots = useCallback(async () => {
     if (!turfInfo) return;
     setLoading(true);
@@ -91,6 +94,33 @@ export default function SlotsPage() {
   }, [selectedDate, turfInfo]);
 
   useEffect(() => { fetchSlots(); }, [fetchSlots]);
+
+  // Realtime Socket Listener for slot updates
+  useEffect(() => {
+    if (!turfInfo?.id) return;
+    const socket = getSocket();
+    socket.emit('join_turf_room', turfInfo.id);
+
+    const handleSlotUpdated = (data: any) => {
+      console.log('⚡ [Owner Slots Socket] Slot update received:', data);
+      if (data.turfId === turfInfo.id && data.date === selectedDate) {
+        if (Array.isArray(data.payload?.bookedHours)) {
+          setBookedHours(data.payload.bookedHours);
+        } else {
+          fetchSlots();
+        }
+        setRealtimeToast('⚡ Slot availability updated in real-time');
+        setTimeout(() => setRealtimeToast(null), 4000);
+      }
+    };
+
+    socket.on('slot_updated', handleSlotUpdated);
+
+    return () => {
+      socket.off('slot_updated', handleSlotUpdated);
+      socket.emit('leave_turf_room', turfInfo.id);
+    };
+  }, [turfInfo?.id, selectedDate, fetchSlots]);
 
   if (!owner) return null;
 
@@ -171,7 +201,15 @@ export default function SlotsPage() {
   };
 
   return (
-    <div className="p-4 md:p-6 max-w-3xl mx-auto">
+    <div className="p-4 md:p-6 max-w-3xl mx-auto relative">
+      {/* Realtime Toast Banner */}
+      {realtimeToast && (
+        <div className="fixed top-4 right-4 z-50 bg-accent text-black font-extrabold text-sm py-3 px-5 rounded-2xl shadow-[0_8px_30px_rgba(0,230,118,0.4)] border border-white/20 animate-bounce flex items-center gap-2">
+          <span>⚡</span>
+          <span>{realtimeToast}</span>
+        </div>
+      )}
+
       <div className="mb-6 animate-fade-in-up">
         <h1 className="font-display text-2xl md:text-3xl font-extrabold text-text-primary">Slot Management</h1>
         <div className="text-sm text-text-secondary mt-1">

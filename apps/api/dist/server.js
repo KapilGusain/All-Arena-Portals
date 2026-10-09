@@ -39,6 +39,24 @@ app.use(logger_1.loggerMiddleware);
 app.get('/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
+// Broadcast endpoint for microservices / Next.js API routes
+app.post('/api/realtime/broadcast', (req, res) => {
+    const { event, turfId, ownerId, date, payload } = req.body;
+    if (!event) {
+        res.status(400).json({ success: false, error: 'Event name required' });
+        return;
+    }
+    if (turfId) {
+        io.to(`turf:${turfId}`).emit(event, payload);
+    }
+    if (ownerId) {
+        io.to(`owner:${ownerId}`).emit(event, payload);
+    }
+    if (!turfId && !ownerId) {
+        io.emit(event, payload);
+    }
+    res.json({ success: true });
+});
 // API Module Routes
 app.use('/api/turfs', turfRouter_1.turfRouter);
 app.use('/api/bookings', bookingRouter_1.bookingRouter);

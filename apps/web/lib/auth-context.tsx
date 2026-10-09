@@ -14,6 +14,7 @@ interface AuthContextType {
   user: UserSession | null;
   loading: boolean;
   login: (phone: string, name?: string, email?: string) => Promise<UserSession>;
+  register: (name: string, phone: string, email?: string) => Promise<UserSession>;
   logout: () => void;
 }
 
@@ -56,13 +57,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return session;
   };
 
+  const register = async (name: string, phone: string, email?: string): Promise<UserSession> => {
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, phone, email }),
+    });
+
+    const data = await res.json();
+    if (!res.ok || !data.user) {
+      throw new Error(data.error || 'Registration failed');
+    }
+
+    const session: UserSession = data.user;
+    setUser(session);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    return session;
+  };
+
   const logout = () => {
     setUser(null);
     localStorage.removeItem(STORAGE_KEY);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

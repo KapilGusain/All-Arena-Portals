@@ -87,10 +87,10 @@ function ConfirmContent() {
         ))}
 
         {/* Status Badge */}
-        <div className="flex items-center justify-center gap-2 bg-[rgba(255,215,64,0.08)] border border-[rgba(255,215,64,0.25)] rounded-full py-2 px-4 mt-1">
-          <span className="text-sm">⏳</span>
-          <span className="text-[13px] font-semibold text-warning">
-            Pending Admin Confirmation
+        <div className="flex items-center justify-center gap-2 bg-accent-subtle border border-border-accent rounded-full py-2 px-4 mt-1">
+          <span className="text-sm">⚡</span>
+          <span className="text-[13px] font-semibold text-accent">
+            Instant Auto-Confirmed
           </span>
         </div>
       </div>
@@ -99,13 +99,16 @@ function ConfirmContent() {
       <div className="flex items-start gap-2.5 bg-accent-subtle border border-border-accent rounded-md py-3.5 px-4 mb-6 animate-fade-in-up [animation-delay:300ms]">
         <span className="text-[18px] shrink-0">💡</span>
         <p className="text-[13px] text-text-secondary leading-[1.6]">
-          Save your booking reference <strong className="text-accent">{bookingId}</strong> for future use. The venue will call you to confirm your slot.
+          Your booking is <strong className="text-accent">Auto-Confirmed in Real-Time</strong> with Reference <strong className="text-accent">{bookingId}</strong>. The owner has been notified automatically!
         </p>
       </div>
 
       {/* ── Actions ── */}
       <div className="flex flex-col gap-2.5 animate-fade-in-up [animation-delay:400ms]">
-        <Link href="/" className="no-underline flex items-center justify-center gap-2 bg-accent text-black font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-13 hover:bg-[#1aff88] hover:shadow-[0_6px_28px_rgba(0,230,118,0.45)] hover:-translate-y-px">
+        <Link href="/bookings" className="no-underline flex items-center justify-center gap-2 bg-accent text-black font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-13 hover:bg-[#1aff88] hover:shadow-[0_6px_28px_rgba(0,230,118,0.45)] hover:-translate-y-px">
+          📋 View My Bookings
+        </Link>
+        <Link href="/" className="no-underline flex items-center justify-center gap-2 bg-elevated text-text-primary font-display font-bold text-[15px] py-3 px-6 rounded-full border border-border cursor-pointer transition-all duration-200 hover:border-accent">
           🏟️ Explore More Turfs
         </Link>
         <button

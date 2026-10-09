@@ -16,6 +16,8 @@ import { faCalendarPlus } from '@fortawesome/free-solid-svg-icons/faCalendarPlus
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCalendarCheck } from '@fortawesome/free-solid-svg-icons/faCalendarCheck';
 
+import { getSocket } from '@/lib/socket';
+
 interface PageProps {
   params: Promise<{ id: string }>;
 }
@@ -79,6 +81,7 @@ export default function TurfDetailPage({ params }: PageProps) {
   const [showModal, setShowModal] = useState(false);
   const [tab, setTab] = useState<'overview' | 'book'>('overview');
   const [bookedHoursByDate, setBookedHoursByDate] = useState<Record<string, number[]>>({});
+  const [realtimeNotice, setRealtimeNotice] = useState<string | null>(null);
 
   // Fetch turf from DB
   useEffect(() => {
@@ -97,7 +100,6 @@ export default function TurfDetailPage({ params }: PageProps) {
 
   const fetchBookedHours = useCallback(
     async (date: string) => {
-      if (bookedHoursByDate[date] !== undefined) return;
       try {
         const res = await fetch(`/api/bookings?turfId=${id}&date=${date}`);
         if (!res.ok) return;
@@ -107,7 +109,7 @@ export default function TurfDetailPage({ params }: PageProps) {
         // Silent fallback
       }
     },
-    [id, bookedHoursByDate]
+    [id]
   );
 
   useEffect(() => {
@@ -118,6 +120,48 @@ export default function TurfDetailPage({ params }: PageProps) {
   useEffect(() => {
     fetchBookedHours(selectedDate);
   }, [selectedDate, fetchBookedHours]);
+
+  // Realtime Socket Listener for slot updates
+  useEffect(() => {
+    if (!id) return;
+    const socket = getSocket();
+    socket.emit('join_turf_room', id);
+
+    const handleSlotUpdated = (data: { turfId: string; date: string; payload?: { bookedHours?: number[] } | unknown }) => {
+      if (data.turfId === id) {
+        const updatedDate = data.date;
+        const updatedHours = (data.payload as any)?.bookedHours ?? (data as any)?.bookedHours;
+
+        if (Array.isArray(updatedHours)) {
+          setBookedHoursByDate((prev) => ({ ...prev, [updatedDate]: updatedHours }));
+        } else {
+          fetchBookedHours(updatedDate);
+        }
+
+        // Show toast banner
+        setRealtimeNotice('⚡ Realtime Update: Slot availability updated!');
+        setTimeout(() => setRealtimeNotice(null), 4000);
+
+        // Deselect if user had selected a newly booked slot
+        if (updatedDate === selectedDate && Array.isArray(updatedHours)) {
+          setSelectedSlots((prevSelected) => {
+            const validSlots = prevSelected.filter((h) => !updatedHours.includes(h));
+            if (validSlots.length !== prevSelected.length) {
+              setRealtimeNotice('⚠️ A slot you selected was just booked by someone else!');
+            }
+            return validSlots;
+          });
+        }
+      }
+    };
+
+    socket.on('slot_updated', handleSlotUpdated);
+
+    return () => {
+      socket.off('slot_updated', handleSlotUpdated);
+      socket.emit('leave_turf_room', id);
+    };
+  }, [id, selectedDate, fetchBookedHours]);
 
   const handleSelectionChange = (date: string, slots: number[]) => {
     setSelectedDate(date);
@@ -153,7 +197,12 @@ export default function TurfDetailPage({ params }: PageProps) {
 
   return (
     <>
-      {/* ── Top Bar ── */}
+      {/* Realtime Toast Notice */}
+      {realtimeNotice && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-accent text-black font-semibold text-xs py-2 px-4 rounded-full shadow-lg border border-white/20 animate-bounce">
+          {realtimeNotice}
+        </div>
+      )}
       <header className="sticky top-0 z-40 bg-[rgba(13,15,20,0.9)] backdrop-blur-md border-b border-border py-3 px-4 flex items-center gap-3">
         <Link
           href="/"

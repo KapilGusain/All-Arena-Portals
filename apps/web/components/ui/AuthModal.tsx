@@ -45,7 +45,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
       <div className="bg-[#161b22] border border-border rounded-xl w-full max-w-md p-6 shadow-2xl relative">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-text-muted hover:text-white text-xl font-bold p-1"
+          className="absolute top-4 right-4 text-text-secondary hover:text-white text-xl font-bold p-1"
           aria-label="Close"
         >
           ✕
@@ -117,8 +117,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
           </button>
         </form>
 
-        <div className="mt-4 pt-3 border-t border-border/50 text-center text-[11px] text-text-muted">
-          Your account will be synced directly to the database.
+        <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between text-xs text-text-muted">
+          <a href="/login" className="hover:text-accent font-medium">Full Login Page</a>
+          <span>·</span>
+          <a href="/register" className="hover:text-accent font-medium">Full Register Page</a>
         </div>
       </div>
     </div>

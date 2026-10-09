@@ -33,6 +33,43 @@ export async function GET(request: NextRequest) {
   }
 }
 
+async function emitRealtimeEvent(event: string, turfId: string, ownerId: string | undefined, date: string, payload: unknown) {
+  try {
+    const apiUrl = process.env.SOCKET_API_URL || 'http://localhost:5000';
+    await fetch(`${apiUrl}/api/realtime/broadcast`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event, turfId, ownerId, date, payload }),
+    });
+  } catch (err) {
+    console.warn('[Realtime Broadcast Warning]', err);
+  }
+}
+
+async function broadcastUpdatedSlots(turfId: string, ownerId: string | undefined, date: string) {
+  const [bookings, blocked] = await Promise.all([
+    prisma.booking.findMany({
+      where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
+      select: { slots: true },
+    }),
+    prisma.blockedSlot.findMany({
+      where: { turfId, date },
+      select: { hour: true },
+    }),
+  ]);
+
+  const bookedHours = bookings.flatMap((b) => JSON.parse(b.slots) as number[]);
+  const blockedHours = blocked.map((b) => b.hour);
+  const unavailable = [...new Set([...bookedHours, ...blockedHours])];
+
+  await emitRealtimeEvent('slot_updated', turfId, ownerId, date, {
+    turfId,
+    date,
+    bookedHours: unavailable,
+    blockedHours,
+  });
+}
+
 // POST /api/slots — block a slot
 export async function POST(request: NextRequest) {
   try {
@@ -52,6 +89,8 @@ export async function POST(request: NextRequest) {
       create: { turfId, date, hour, reason },
       update: { reason },
     });
+
+    await broadcastUpdatedSlots(turfId, ownerId, date);
 
     return NextResponse.json({ success: true });
   } catch (err) {
@@ -80,6 +119,8 @@ export async function DELETE(request: NextRequest) {
     } else {
       await prisma.blockedSlot.deleteMany({ where: { turfId, date, hour } });
     }
+
+    await broadcastUpdatedSlots(turfId, ownerId, date);
 
     return NextResponse.json({ success: true });
   } catch (err) {

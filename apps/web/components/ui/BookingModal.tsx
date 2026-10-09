@@ -2,12 +2,18 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Turf } from '@/lib/data/turfs';
 import { formatCurrency, formatDate, formatHour } from '@/lib/utils';
 import { useAuth } from '@/lib/auth-context';
 
+export interface BookingTurfData {
+  id: string;
+  name: string;
+  location: string;
+  pricePerHour: number;
+}
+
 interface BookingModalProps {
-  turf: Turf;
+  turf: BookingTurfData;
   selectedDate: string;
   selectedSlots: number[];
   onClose: () => void;
@@ -95,20 +101,61 @@ export default function BookingModal({
               <h2 className="font-display text-[20px] font-extrabold mb-0.5">
                 Confirm Booking
               </h2>
-              <div className="text-[13px] text-text-muted">{turf.name}</div>
+              <div className="text-[13px] text-text-secondary">{turf.name}</div>
             </div>
             <button
               onClick={onClose}
               aria-label="Close"
-              className="w-9 h-9 flex items-center justify-center bg-elevated border border-border rounded-full cursor-pointer text-base"
+              className="w-9 h-9 flex items-center justify-center bg-elevated border border-border rounded-full cursor-pointer text-gray-400 hover:bg-gray-900"
             >
               ✕
             </button>
           </div>
 
+          {/* Auth Banner if not logged in */}
+          {!user ? (
+            <div className="bg-accent/10 border border-accent/30 rounded-xl p-3.5 mb-4 text-xs">
+              <div className="font-bold text-accent mb-1 flex items-center justify-between">
+                <span>🔒 Account Required for Booking</span>
+              </div>
+              <p className="text-text-secondary mb-2">
+                Enter your details below to log in / create an account instantly, or use dedicated pages:
+              </p>
+              <div className="flex gap-2">
+                <a
+                  href={`/login?redirect=${encodeURIComponent(`/turfs/${turf.id}`)}`}
+                  className="px-3 py-1 bg-elevated border border-border rounded-lg text-white font-semibold hover:border-accent"
+                >
+                  Sign In →
+                </a>
+                <a
+                  href={`/register?redirect=${encodeURIComponent(`/turfs/${turf.id}`)}`}
+                  className="px-3 py-1 bg-accent/20 border border-accent/40 text-accent rounded-lg font-bold hover:bg-accent hover:text-black"
+                >
+                  Register →
+                </a>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-elevated border border-border/70 rounded-xl p-3 mb-4 flex items-center justify-between text-xs">
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-accent/20 text-accent font-bold flex items-center justify-center">
+                  {user.name ? user.name[0].toUpperCase() : 'U'}
+                </div>
+                <div>
+                  <span className="font-bold text-white">{user.name}</span>
+                  <span className="text-text-secondary ml-1 font-mono">({user.phone})</span>
+                </div>
+              </div>
+              <span className="text-accent text-[10px] font-bold bg-accent/10 px-2 py-0.5 rounded-full border border-accent/20">
+                ✓ Logged In
+              </span>
+            </div>
+          )}
+
           {/* Booking Summary */}
           <div className="bg-elevated border border-border rounded-md py-3.5 px-4 mb-5">
-            <div className="font-display text-[13px] font-semibold text-text-muted mb-2.5 uppercase tracking-[0.06em]">
+            <div className="font-display text-[13px] font-semibold text-text-secondary mb-2.5 uppercase tracking-[0.06em]">
               Booking Summary
             </div>
 
@@ -127,7 +174,7 @@ export default function BookingModal({
                 key={label}
                 className="flex justify-between items-start mb-2 gap-2"
               >
-                <span className="text-[13px] text-text-muted shrink-0">{label}</span>
+                <span className="text-[13px] text-text-secondary shrink-0">{label}</span>
                 <span className="text-[13px] font-medium text-right text-text-primary">
                   {value}
                 </span>
@@ -137,7 +184,7 @@ export default function BookingModal({
             <div className="h-px bg-border my-3" />
 
             <div className="flex justify-between items-center">
-              <span className="text-sm text-text-muted">Total Amount</span>
+              <span className="text-sm text-text-secondary">Total Amount</span>
               <span className="font-display text-[22px] font-extrabold text-accent">
                 {formatCurrency(totalAmount)}
               </span>
@@ -149,7 +196,7 @@ export default function BookingModal({
             <div className="mb-3.5">
               <label
                 htmlFor="booking-name"
-                className="block text-xs font-semibold text-text-muted mb-1.5 uppercase tracking-[0.06em]"
+                className="block text-xs font-semibold text-text-secondary mb-1.5 uppercase tracking-[0.06em]"
               >
                 Your Name
               </label>
@@ -167,7 +214,7 @@ export default function BookingModal({
             <div className="mb-5">
               <label
                 htmlFor="booking-phone"
-                className="block text-xs font-semibold text-text-muted mb-1.5 uppercase tracking-[0.06em]"
+                className="block text-xs font-semibold text-text-secondary mb-1.5 uppercase tracking-[0.06em]"
               >
                 Phone Number
               </label>
@@ -190,7 +237,7 @@ export default function BookingModal({
 
             <button
               type="submit"
-              className="w-full flex items-center justify-center gap-2 bg-accent text-black font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-13 hover:bg-[#1aff88] hover:shadow-[0_6px_28px_rgba(0,230,118,0.45)] hover:-translate-y-px disabled:bg-text-muted disabled:shadow-none disabled:transform-none disabled:cursor-not-allowed disabled:text-[#666]"
+              className="w-full flex items-center justify-center gap-2 bg-accent text-black font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-13 hover:bg-[#1aff88] hover:shadow-[0_6px_28px_rgba(0,230,118,0.45)] hover:-translate-y-px disabled:bg-text-secondary disabled:shadow-none disabled:transform-none disabled:cursor-not-allowed disabled:text-[#666]"
               disabled={loading}
               id="confirm-booking-btn"
             >
@@ -204,7 +251,7 @@ export default function BookingModal({
               )}
             </button>
 
-            <p className="text-[11px] text-text-muted text-center mt-2.5">
+            <p className="text-[11px] text-text-secondary text-center mt-2.5">
               ✅ Slots are auto-confirmed instantly — no waiting required.
             </p>
           </form>

@@ -35,6 +35,8 @@ const statusLabel: Record<string, string> = {
   CANCELLED: '❌ Cancelled',
 };
 
+import { getSocket } from '@/lib/socket';
+
 export default function BookingsPage() {
   const { owner } = useOwnerAuth();
   const ownerId = owner?.id;
@@ -44,6 +46,7 @@ export default function BookingsPage() {
   const [filter, setFilter] = useState<FilterStatus>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [realtimeToast, setRealtimeToast] = useState<string | null>(null);
 
   const fetchBookings = useCallback(() => {
     if (!ownerId) return;
@@ -61,6 +64,30 @@ export default function BookingsPage() {
   }, [filter, ownerId]); // ownerId is stable string
 
   useEffect(() => { fetchBookings(); }, [fetchBookings]);
+
+  // Socket listener for live incoming bookings
+  useEffect(() => {
+    if (!ownerId) return;
+    const socket = getSocket();
+    socket.emit('join_owner_room', ownerId);
+
+    const handleNewBooking = (newBooking: any) => {
+      console.log('⚡ [Owner Bookings Socket] New booking:', newBooking);
+      setBookings((prev) => [
+        newBooking,
+        ...prev.filter((b) => b.id !== newBooking.id && b.bookingRef !== newBooking.bookingRef),
+      ]);
+      setRealtimeToast(`⚡ New Realtime Booking! ${newBooking.userName} (${newBooking.bookingRef})`);
+      setTimeout(() => setRealtimeToast(null), 5000);
+    };
+
+    socket.on('booking_created', handleNewBooking);
+
+    return () => {
+      socket.off('booking_created', handleNewBooking);
+      socket.emit('leave_owner_room', ownerId);
+    };
+  }, [ownerId]);
 
   if (!owner) return null;
 
@@ -105,7 +132,15 @@ export default function BookingsPage() {
   const filtered = filter === 'all' ? bookings : bookings.filter((b) => b.status === filter);
 
   return (
-    <div className="p-4 md:p-6 max-w-3xl mx-auto">
+    <div className="p-4 md:p-6 max-w-3xl mx-auto relative">
+      {/* Realtime Toast Banner */}
+      {realtimeToast && (
+        <div className="fixed top-4 right-4 z-50 bg-accent text-black font-extrabold text-sm py-3 px-5 rounded-2xl shadow-[0_8px_30px_rgba(0,230,118,0.4)] border border-white/20 animate-bounce flex items-center gap-2">
+          <span>⚡</span>
+          <span>{realtimeToast}</span>
+        </div>
+      )}
+
       <div className="mb-6 animate-fade-in-up">
         <h1 className="font-display text-2xl md:text-3xl font-extrabold text-text-primary">Bookings</h1>
         <div className="text-sm text-text-secondary mt-1">All bookings for your turf — real-time from database</div>

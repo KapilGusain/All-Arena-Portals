@@ -9,7 +9,21 @@ function generateRef(): string {
   return `TRF-${random}`;
 }
 
-// POST /api/bookings — create booking (auto-confirmed, real-time conflict check)
+// Helper to notify Socket.IO API server for realtime UI updates
+async function emitRealtimeEvent(event: string, turfId: string, ownerId: string | undefined, date: string, payload: unknown) {
+  try {
+    const apiUrl = process.env.SOCKET_API_URL || 'http://localhost:5000';
+    await fetch(`${apiUrl}/api/realtime/broadcast`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event, turfId, ownerId, date, payload }),
+    });
+  } catch (err) {
+    console.warn('[Realtime Broadcast Warning]', err);
+  }
+}
+
+// POST /api/bookings — create booking with atomic transaction (concurrency lock)
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -27,56 +41,109 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Turf not found or inactive' }, { status: 404 });
     }
 
-    // Check conflict with existing bookings
-    const existingBookings = await prisma.booking.findMany({
+    // Atomic transaction ensures only ONE user can book the requested slots concurrently
+    const bookingResult = await prisma.$transaction(async (tx) => {
+      // 1. Check existing confirmed or completed bookings within transaction
+      const existingBookings = await tx.booking.findMany({
+        where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
+      });
+
+      const bookedHours = existingBookings.flatMap((b) => JSON.parse(b.slots) as number[]);
+      const conflictSlots = slots.filter((h: number) => bookedHours.includes(h));
+      if (conflictSlots.length > 0) {
+        throw new Error('SLOT_ALREADY_BOOKED');
+      }
+
+      // 2. Check blocked slots
+      const blocked = await tx.blockedSlot.findMany({
+        where: { turfId, date, hour: { in: slots } },
+      });
+      if (blocked.length > 0) {
+        throw new Error('SLOT_BLOCKED_BY_OWNER');
+      }
+
+      // 3. Upsert user
+      const user = await tx.user.upsert({
+        where: { phone: userPhone.trim() },
+        update: { name: userName.trim() },
+        create: { phone: userPhone.trim(), name: userName.trim() },
+      });
+
+      // 4. Create booking
+      const newBooking = await tx.booking.create({
+        data: {
+          bookingRef: generateRef(),
+          turfId,
+          userId: user.id,
+          userName: userName.trim(),
+          userPhone: userPhone.trim(),
+          date,
+          slots: JSON.stringify(slots.sort((a: number, b: number) => a - b)),
+          totalAmount: totalAmount ?? turf.pricePerHour * slots.length,
+          status: 'CONFIRMED',
+        },
+        include: {
+          turf: {
+            select: { name: true, location: true, pricePerHour: true },
+          },
+        },
+      });
+
+      return newBooking;
+    });
+
+    const parsedBooking = {
+      ...bookingResult,
+      slots: JSON.parse(bookingResult.slots) as number[],
+    };
+
+    // Fetch updated booked hours for date to broadcast to all viewers
+    const allBookings = await prisma.booking.findMany({
       where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
+      select: { slots: true },
     });
-    const bookedHours = existingBookings.flatMap((b) => JSON.parse(b.slots) as number[]);
-    if (slots.some((h: number) => bookedHours.includes(h))) {
-      return NextResponse.json(
-        { error: 'One or more slots are already booked. Please refresh and try again.' },
-        { status: 409 }
-      );
-    }
-
-    // Check blocked slots
-    const blocked = await prisma.blockedSlot.findMany({
-      where: { turfId, date, hour: { in: slots } },
+    const allBlocked = await prisma.blockedSlot.findMany({
+      where: { turfId, date },
+      select: { hour: true },
     });
-    if (blocked.length > 0) {
-      return NextResponse.json(
-        { error: 'One or more slots are blocked by the owner.' },
-        { status: 409 }
-      );
-    }
+    const updatedBookedHours = [
+      ...new Set([
+        ...allBookings.flatMap((b) => JSON.parse(b.slots) as number[]),
+        ...allBlocked.map((b) => b.hour),
+      ]),
+    ];
 
-    const user = await prisma.user.upsert({
-      where: { phone: userPhone.trim() },
-      update: { name: userName.trim() },
-      create: { phone: userPhone.trim(), name: userName.trim() },
-    });
-
-    const booking = await prisma.booking.create({
-      data: {
-        bookingRef: generateRef(),
+    // Trigger realtime broadcasts via Socket.IO server
+    await Promise.all([
+      emitRealtimeEvent('slot_updated', turfId, turf.ownerId, date, {
         turfId,
-        userId: user.id,
-        userName: userName.trim(),
-        userPhone: userPhone.trim(),
         date,
-        slots: JSON.stringify(slots.sort((a: number, b: number) => a - b)),
-        totalAmount: totalAmount ?? turf.pricePerHour * slots.length,
-        status: 'CONFIRMED',
-      },
-    });
+        bookedHours: updatedBookedHours,
+      }),
+      emitRealtimeEvent('booking_created', turfId, turf.ownerId, date, parsedBooking),
+    ]);
 
     return NextResponse.json({
       success: true,
-      bookingId: booking.bookingRef,
+      bookingId: parsedBooking.bookingRef,
+      bookingRef: parsedBooking.bookingRef,
+      booking: parsedBooking,
       status: 'CONFIRMED',
       message: 'Booking confirmed successfully!',
     });
-  } catch (err) {
+  } catch (err: any) {
+    if (err.message === 'SLOT_ALREADY_BOOKED') {
+      return NextResponse.json(
+        { error: 'One or more requested slots were just booked by another user. Please select a different time slot.' },
+        { status: 409 }
+      );
+    }
+    if (err.message === 'SLOT_BLOCKED_BY_OWNER') {
+      return NextResponse.json(
+        { error: 'One or more requested slots are blocked by the owner.' },
+        { status: 409 }
+      );
+    }
     console.error('[POST /api/bookings]', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
