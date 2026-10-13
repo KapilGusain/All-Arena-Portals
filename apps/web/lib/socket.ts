@@ -12,11 +12,11 @@ export function getSocket(): Socket {
     });
 
     socket.on('connect', () => {
-      console.log('⚡ Connected to Turf Socket Server:', socket?.id);
+      console.log('Connected to Turf Socket Server:', socket?.id);
     });
 
     socket.on('disconnect', () => {
-      console.log('🔌 Disconnected from Turf Socket Server');
+      console.log('Disconnected from Turf Socket Server');
     });
   }
   return socket;

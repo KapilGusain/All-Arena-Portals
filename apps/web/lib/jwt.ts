@@ -10,7 +10,7 @@ export interface TokenPayload {
   role: string;
 }
 
-export function signToken(payload: TokenPayload, expiresIn: string | number = '30d'): string {
+export function signToken(payload: TokenPayload, expiresIn: string | number = '10d'): string {
   return jwt.sign(payload, JWT_SECRET, { expiresIn } as jwt.SignOptions);
 }
 

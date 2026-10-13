@@ -1,8 +1,7 @@
 import nodemailer from 'nodemailer';
 
 /**
- * Creates a reusable Nodemailer transporter using Gmail + App Password.
- * All credentials come from environment variables (never hardcoded).
+ * a reusable Nodemailer transporter using Gmail + App Password.
  */
 function createTransporter() {
   const user = process.env.GMAIL_USER;
@@ -24,7 +23,7 @@ export async function sendOtpEmail(
 ): Promise<{ success: boolean; error?: string }> {
   const transporter = createTransporter();
 
-  // Dev / unconfigured fallback — prints OTP to server console
+  // fallback — prints OTP to server console
   if (!transporter) {
     console.warn(`\n============================================================`);
     console.warn(`⚡ [DEV MODE] Gmail not configured.`);
