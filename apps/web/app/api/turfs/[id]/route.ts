@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
-// GET /api/turfs/[id] — single turf details (cached via Accelerate)
+// GET /api/turfs/[id] — single turf details
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -11,7 +11,6 @@ export async function GET(
 
     const turf = await prisma.turf.findUnique({
       where: { id },
-      cacheStrategy: { ttl: 60, swr: 30 },
     });
 
     if (!turf) {

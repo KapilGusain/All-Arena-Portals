@@ -1,13 +1,12 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
-// GET /api/turfs — list all active turfs from database (cached via Accelerate)
+// GET /api/turfs — list all active turfs from database
 export async function GET() {
   try {
     const turfs = await prisma.turf.findMany({
       where: { isActive: true },
       orderBy: [{ featured: 'desc' }, { rating: 'desc' }],
-      cacheStrategy: { ttl: 60, swr: 30 },
     });
 
     const parsed = turfs.map((t) => ({

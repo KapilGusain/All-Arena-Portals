@@ -1,17 +1,21 @@
 import { PrismaClient } from '@prisma/client';
-import { withAccelerate } from '@prisma/extension-accelerate';
 
 const globalForPrisma = globalThis as unknown as {
-  prisma: ReturnType<typeof createPrismaClient> | undefined;
+  prisma: PrismaClient | undefined;
 };
 
+/**
+ * Prisma Client with built-in connection pooling.
+ *
+ * Pool settings are configured via DATABASE_URL query parameters:
+ *   ?connection_limit=10&pool_timeout=30
+ *
+ * See: https://www.prisma.io/docs/orm/reference/connection-urls#mysql
+ */
 function createPrismaClient() {
-  const url = process.env.PRISMA_ACCELERATE_URL?.trim() || process.env.DATABASE_URL;
-
   return new PrismaClient({
-    datasourceUrl: url,
     log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
-  }).$extends(withAccelerate());
+  });
 }
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();
