@@ -6,9 +6,21 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createPrismaClient() {
-  // If PRISMA_ACCELERATE_URL is set, use Accelerate for query caching & connection pooling.
-  // Otherwise fall back to direct DATABASE_URL.
-  const url = process.env.PRISMA_ACCELERATE_URL ?? process.env.DATABASE_URL;
+  /**
+   * Prisma Accelerate integration:
+   * - When PRISMA_ACCELERATE_URL is set → uses Prisma Accelerate for global
+   *   connection pooling and optional query result caching.
+   * - Falls back to direct DATABASE_URL otherwise (e.g. local dev without Accelerate).
+   *
+   * To use caching on a specific query, pass `cacheStrategy` to findMany/findUnique:
+   *   await prisma.turf.findMany({ cacheStrategy: { ttl: 60, swr: 30 } })
+   *   - ttl: seconds the cached result stays fresh
+   *   - swr: serve stale while revalidating in background
+   *
+   * The `withAccelerate()` extension is always attached — it's a no-op when
+   * Accelerate is not configured, so it is safe to leave on in all environments.
+   */
+  const url = process.env.PRISMA_ACCELERATE_URL?.trim() || process.env.DATABASE_URL;
 
   return new PrismaClient({
     datasourceUrl: url,

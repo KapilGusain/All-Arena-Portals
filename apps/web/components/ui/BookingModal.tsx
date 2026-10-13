@@ -26,7 +26,7 @@ export default function BookingModal({
   onClose,
 }: BookingModalProps) {
   const router = useRouter();
-  const { user, login } = useAuth();
+  const { user } = useAuth();
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [loading, setLoading] = useState(false);
@@ -37,6 +37,12 @@ export default function BookingModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    // Must be logged in to book
+    if (!user) {
+      router.push(`/login?redirect=${encodeURIComponent(`/turfs/${turf.id}`)}`);
+      return;
+    }
 
     if (!name.trim()) { setError('Please enter your name'); return; }
     if (!phone.trim() || phone.replace(/\D/g, '').length < 10) {
@@ -62,13 +68,6 @@ export default function BookingModal({
 
       if (!res.ok) throw new Error('Booking failed');
       const data = await res.json();
-
-      // Automatically set user session
-      try {
-        await login(phone.trim(), name.trim());
-      } catch (err) {
-        console.warn('Auto-login on booking warning:', err);
-      }
 
       // Navigate to confirmation
       router.push(
