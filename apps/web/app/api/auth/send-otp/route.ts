@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import { sendOtpEmail } from '@/lib/email';
 
 const COOLDOWN_SECONDS = 60;
-const MAX_ATTEMPTS_PER_DAY = 6;
+const MAX_ATTEMPTS_PER_DAY = 5;
 const OTP_EXPIRY_MINUTES = 5;
 
 function getClientIp(req: NextRequest): string {
@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 3. App-Level Daily Maximums: Max 3 OTP requests per 24 hours per email or IP
+    // 3. App-Level Daily Maximums: Max 5 OTP requests per 24 hours per email or IP
     const [emailDailyCount, ipDailyCount] = await Promise.all([
       prisma.otpRateLimit.count({
         where: { email: trimmedEmail, createdAt: { gte: oneDayAgo } },
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
     if (emailDailyCount > MAX_ATTEMPTS_PER_DAY || ipDailyCount > MAX_ATTEMPTS_PER_DAY) {
       return NextResponse.json(
         {
-          error: `Daily verification limit reached (3/3). To protect security and system quota, please try again tomorrow.`,
+          error: `Daily verification limit reached (${emailDailyCount}/${MAX_ATTEMPTS_PER_DAY}). To protect security and system quota, please try again tomorrow.`,
           locked: true,
           dailyLimitReached: true,
         },

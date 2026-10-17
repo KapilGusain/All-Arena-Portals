@@ -6,16 +6,12 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import Navbar from '@/components/ui/Navbar';
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Types
-// ─────────────────────────────────────────────────────────────────────────────
 
 type LoginMode = 'password' | 'otp';
 type OtpStep = 'email' | 'code';
 
-// ─────────────────────────────────────────────────────────────────────────────
 // LoginForm (wrapped in Suspense so useSearchParams works)
-// ─────────────────────────────────────────────────────────────────────────────
 
 function LoginForm() {
   const router = useRouter();
@@ -29,7 +25,7 @@ function LoginForm() {
     if (user) router.replace(redirectPath);
   }, [user, redirectPath, router]);
 
-  // ── State ──────────────────────────────────────────────────────────────────
+  //  State 
   const [mode, setMode] = useState<LoginMode>('password');
   const [otpStep, setOtpStep] = useState<OtpStep>('email');
 
@@ -58,7 +54,7 @@ function LoginForm() {
     return () => clearInterval(t);
   }, [cooldown]);
 
-  // ── Password login ─────────────────────────────────────────────────────────
+  //  Password login 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -83,7 +79,7 @@ function LoginForm() {
     }
   };
 
-  // ── OTP: send code ─────────────────────────────────────────────────────────
+  // OTP: send code
   const handleSendOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setError('');
@@ -111,7 +107,7 @@ function LoginForm() {
     }
   };
 
-  // ── OTP: verify code ───────────────────────────────────────────────────────
+  // OTP- verify code
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -128,7 +124,7 @@ function LoginForm() {
     }
   };
 
-  // ── OTP input helpers ──────────────────────────────────────────────────────
+  //  OTP input helpers
   const handleOtpChange = (i: number, val: string) => {
     const ch = val.replace(/\D/g, '').slice(-1);
     const updated = [...otp]; updated[i] = ch; setOtp(updated);
@@ -147,7 +143,7 @@ function LoginForm() {
     otpRefs.current[Math.min(5, pasted.length)]?.focus();
   };
 
-  // ── Switch mode helper ─────────────────────────────────────────────────────
+  // Switch mode helper
   const switchMode = (m: LoginMode) => {
     setMode(m);
     setError('');
@@ -297,13 +293,13 @@ function LoginForm() {
                 href={`/register${redirectPath !== '/' ? `?redirect=${encodeURIComponent(redirectPath)}` : ''}`}
                 className="text-accent font-bold hover:underline"
               >
-                Create one free
+                Create account
               </Link>
             </p>
           </form>
         )}
 
-        {/* ═══ OTP MODE ════════════════════════════════════════════════════════ */}
+        {/*  OTP MODE */}
         {mode === 'otp' && otpStep === 'email' && (
           <form onSubmit={handleSendOtp} className="space-y-4 animate-fade-in">
             <div>
