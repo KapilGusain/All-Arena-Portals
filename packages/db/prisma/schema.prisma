@@ -181,13 +181,17 @@ model OtpRateLimit {
 // ─── Owner ───────────────────────────────────────────────────────────────────
 
 model Owner {
-  id        String      @id @default(cuid())
+  id           String      @id @default(cuid())
 
-  name      String      @db.VarChar(120)
+  name         String      @db.VarChar(120)
 
-  phone     String      @unique @db.VarChar(20)
+  phone        String      @unique @db.VarChar(20)
 
-  email     String      @unique @db.VarChar(120)
+  email        String      @unique @db.VarChar(120)
+
+  passwordHash String?     @db.VarChar(255)
+
+  emailVerified Boolean    @default(false)
 
   status    OwnerStatus @default(PENDING)
 

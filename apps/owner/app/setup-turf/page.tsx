@@ -490,7 +490,6 @@ export default function SetupTurfPage() {
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-3">
                   {form.images.map((img, i) => (
                     <div key={i} className="relative group rounded-xl overflow-hidden aspect-video bg-elevated">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={img} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                         <button

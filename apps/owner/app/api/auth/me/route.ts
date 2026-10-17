@@ -1,0 +1,30 @@
+import { NextRequest, NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+import { verifyOwnerToken } from '@/lib/jwt';
+
+export async function GET(request: NextRequest) {
+  try {
+    const token = request.cookies.get('owner_auth_token')?.value;
+    if (!token) return NextResponse.json({ owner: null });
+
+    const payload = verifyOwnerToken(token);
+    if (!payload?.ownerId) return NextResponse.json({ owner: null });
+
+    const owner = await prisma.owner.findUnique({
+      where: { id: payload.ownerId },
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        email: true,
+        status: true,
+        turfs: { select: { id: true, name: true } },
+      },
+    });
+
+    return NextResponse.json({ owner: owner || null });
+  } catch (err) {
+    console.error('[GET /api/auth/me (owner)]', err);
+    return NextResponse.json({ owner: null });
+  }
+}

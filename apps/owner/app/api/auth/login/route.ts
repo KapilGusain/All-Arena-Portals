@@ -1,44 +1,75 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import bcrypt from 'bcryptjs';
+import { signOwnerToken } from '@/lib/jwt';
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { phone, email } = body;
+    const { email, password } = await request.json();
 
-    if (!phone?.trim() && !email?.trim()) {
-      return NextResponse.json({ error: 'Phone or email is required' }, { status: 400 });
+    if (!email?.trim()) {
+      return NextResponse.json({ error: 'Email address is required' }, { status: 400 });
+    }
+    if (!password) {
+      return NextResponse.json({ error: 'Password is required' }, { status: 400 });
     }
 
-    // Find existing owner only
-    const owner = await prisma.owner.findFirst({
-      where: {
-        OR: [
-          ...(phone?.trim() ? [{ phone: phone.trim() }] : []),
-          ...(email?.trim() ? [{ email: email.trim().toLowerCase() }] : []),
-        ],
-      },
+    const trimmedEmail = email.trim().toLowerCase();
+
+    const owner = await prisma.owner.findUnique({
+      where: { email: trimmedEmail },
       include: { turfs: { select: { id: true, name: true } } },
     });
 
+    // Not found
     if (!owner) {
       return NextResponse.json(
-        { error: 'No account found. Please register first.' },
+        { error: 'No account found with this email. Please register first.', notFound: true },
         { status: 404 }
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      owner: {
-        id: owner.id,
-        name: owner.name,
-        phone: owner.phone,
-        email: owner.email,
-        status: owner.status,
-        turfs: owner.turfs,
-      },
+    // Account has no password — guide to OTP
+    if (!owner.passwordHash) {
+      return NextResponse.json(
+        { error: 'This account was created before passwords were introduced. Please use OTP login instead.', useOtp: true },
+        { status: 400 }
+      );
+    }
+
+    const isValid = await bcrypt.compare(password, owner.passwordHash);
+    if (!isValid) {
+      return NextResponse.json(
+        { error: 'Incorrect password. Please try again or use OTP login.' },
+        { status: 401 }
+      );
+    }
+
+    const token = signOwnerToken({
+      ownerId: owner.id,
+      email: owner.email,
+      name: owner.name,
+      status: owner.status,
     });
+
+    const session = {
+      id: owner.id,
+      name: owner.name,
+      phone: owner.phone,
+      email: owner.email,
+      status: owner.status,
+      turfs: owner.turfs,
+    };
+
+    const response = NextResponse.json({ success: true, owner: session, token });
+    response.cookies.set('owner_auth_token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 30 * 24 * 60 * 60,
+      path: '/',
+    });
+    return response;
   } catch (err) {
     console.error('[POST /api/auth/login (owner)]', err);
     return NextResponse.json({ error: 'Authentication failed' }, { status: 500 });

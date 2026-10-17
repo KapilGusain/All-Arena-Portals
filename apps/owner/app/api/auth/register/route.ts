@@ -1,68 +1,83 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
+import { sendOtpEmail } from '@/lib/email';
 
-// POST /api/auth/register — create a brand-new owner account
+const SALT_ROUNDS = 12;
+const OTP_EXPIRY_MINUTES = 5;
+
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { name, phone, email, password } = body;
+    const { name, email, phone, password } = await request.json();
 
-    if (!name?.trim()) return NextResponse.json({ error: 'Name is required' }, { status: 400 });
-    if (!phone?.trim()) return NextResponse.json({ error: 'Phone number is required' }, { status: 400 });
-    if (!email?.trim()) return NextResponse.json({ error: 'Email is required' }, { status: 400 });
+    // ── Validate ──────────────────────────────────────────────────────────────
+    if (!name?.trim()) return NextResponse.json({ error: 'Full name is required' }, { status: 400 });
 
-    const trimmedPhone = phone.trim();
+    if (!email?.trim()) return NextResponse.json({ error: 'Email address is required' }, { status: 400 });
     const trimmedEmail = email.trim().toLowerCase();
-    const trimmedName = name.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail))
+      return NextResponse.json({ error: 'Please enter a valid email address' }, { status: 400 });
 
-    // Validate phone
-    if (!/^\d{10}$/.test(trimmedPhone)) {
-      return NextResponse.json({ error: 'Phone number must be exactly 10 digits' }, { status: 400 });
-    }
+    if (!phone?.trim()) return NextResponse.json({ error: 'Phone number is required' }, { status: 400 });
+    const cleanPhone = phone.replace(/\D/g, '');
+    if (cleanPhone.length < 10)
+      return NextResponse.json({ error: 'Please enter a valid 10-digit phone number' }, { status: 400 });
 
-    // Validate email
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      return NextResponse.json({ error: 'Invalid email address' }, { status: 400 });
-    }
+    if (!password || password.length < 8)
+      return NextResponse.json({ error: 'Password must be at least 8 characters' }, { status: 400 });
 
-    // Check if already registered
-    const existing = await prisma.owner.findFirst({
-      where: {
-        OR: [{ phone: trimmedPhone }, { email: trimmedEmail }],
-      },
-    });
+    // ── Duplicate check ───────────────────────────────────────────────────────
+    const [byEmail, byPhone] = await Promise.all([
+      prisma.owner.findUnique({ where: { email: trimmedEmail } }),
+      prisma.owner.findUnique({ where: { phone: cleanPhone } }),
+    ]);
 
-    if (existing) {
-      if (existing.phone === trimmedPhone) {
-        return NextResponse.json({ error: 'This phone number is already registered. Please login instead.' }, { status: 409 });
-      }
-      return NextResponse.json({ error: 'This email is already registered. Please login instead.' }, { status: 409 });
-    }
+    if (byEmail)
+      return NextResponse.json({ error: 'An account with this email already exists. Please login instead.', alreadyExists: true }, { status: 409 });
+    if (byPhone)
+      return NextResponse.json({ error: 'An account with this phone number already exists. Please login instead.', alreadyExists: true }, { status: 409 });
 
-    // Create owner (APPROVED for now — admin can change later)
-    const owner = await prisma.owner.create({
+    // ── Hash password & create owner ──────────────────────────────────────────
+    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+
+    await prisma.owner.create({
       data: {
-        name: trimmedName,
-        phone: trimmedPhone,
+        name: name.trim(),
         email: trimmedEmail,
+        phone: cleanPhone,
+        passwordHash,
+        emailVerified: false,
         status: 'APPROVED',
       },
-      include: { turfs: true },
     });
+
+    // ── Send OTP for email verification ───────────────────────────────────────
+    const otp = crypto.randomInt(100000, 999999).toString();
+    const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
+
+    await prisma.emailOtp.updateMany({
+      where: { email: trimmedEmail, verified: false },
+      data: { verified: true },
+    });
+    await prisma.emailOtp.create({
+      data: { email: trimmedEmail, otp, expiresAt, verified: false, attempts: 0 },
+    });
+    await prisma.otpRateLimit.create({ data: { email: trimmedEmail, ip: null } });
+
+    const emailResult = await sendOtpEmail(trimmedEmail, otp);
+    if (!emailResult.success) {
+      console.warn('[owner register] OTP email failed:', emailResult.error);
+    }
 
     return NextResponse.json({
       success: true,
-      owner: {
-        id: owner.id,
-        name: owner.name,
-        phone: owner.phone,
-        email: owner.email,
-        status: owner.status,
-        turfs: [],
-      },
+      message: `Account created! Verification code sent to ${trimmedEmail}.`,
+      email: trimmedEmail,
+      expiresInMinutes: OTP_EXPIRY_MINUTES,
     });
   } catch (err) {
-    console.error('[POST /api/auth/register]', err);
-    return NextResponse.json({ error: 'Registration failed' }, { status: 500 });
+    console.error('[POST /api/auth/register (owner)]', err);
+    return NextResponse.json({ error: 'Registration failed. Please try again.' }, { status: 500 });
   }
 }

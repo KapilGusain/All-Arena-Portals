@@ -1,0 +1,110 @@
+import { NextRequest, NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+import { signOwnerToken } from '@/lib/jwt';
+
+const MAX_VERIFY_ATTEMPTS = 3;
+
+export async function POST(request: NextRequest) {
+  try {
+    const { email, otp, purpose } = await request.json();
+    // purpose: 'register' | 'login'
+
+    if (!email || !otp)
+      return NextResponse.json({ error: 'Email and verification code are required' }, { status: 400 });
+
+    const trimmedEmail = email.trim().toLowerCase();
+    const cleanOtp = otp.toString().trim();
+    const now = new Date();
+
+    // ── Get latest unverified OTP ─────────────────────────────────────────────
+    const otpRecord = await prisma.emailOtp.findFirst({
+      where: { email: trimmedEmail, verified: false },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!otpRecord) {
+      return NextResponse.json({ error: 'No active verification code. Please request a new one.' }, { status: 400 });
+    }
+
+    // ── Expiry ────────────────────────────────────────────────────────────────
+    if (new Date(otpRecord.expiresAt) < now) {
+      await prisma.emailOtp.update({ where: { id: otpRecord.id }, data: { verified: true } });
+      return NextResponse.json({ error: 'Verification code expired. Please request a new one.' }, { status: 400 });
+    }
+
+    // ── Brute-force guard ─────────────────────────────────────────────────────
+    if (otpRecord.attempts >= MAX_VERIFY_ATTEMPTS) {
+      await prisma.emailOtp.update({ where: { id: otpRecord.id }, data: { verified: true } });
+      return NextResponse.json({ error: 'Too many incorrect attempts. Please request a new code.' }, { status: 400 });
+    }
+
+    // ── Match ─────────────────────────────────────────────────────────────────
+    if (otpRecord.otp !== cleanOtp) {
+      const updated = otpRecord.attempts + 1;
+      await prisma.emailOtp.update({ where: { id: otpRecord.id }, data: { attempts: updated } });
+      const remaining = Math.max(0, MAX_VERIFY_ATTEMPTS - updated);
+      return NextResponse.json({
+        error: remaining > 0
+          ? `Invalid code. ${remaining} attempt${remaining > 1 ? 's' : ''} remaining.`
+          : 'Invalid code. Attempt limit reached. Please request a new code.',
+      }, { status: 400 });
+    }
+
+    // ── Consume OTP ───────────────────────────────────────────────────────────
+    await prisma.emailOtp.update({ where: { id: otpRecord.id }, data: { verified: true } });
+
+    // ── Resolve owner ─────────────────────────────────────────────────────────
+    let owner = await prisma.owner.findUnique({
+      where: { email: trimmedEmail },
+      include: { turfs: { select: { id: true, name: true } } },
+    });
+
+    if (!owner) {
+      return NextResponse.json({ error: 'Account not found. Please register first.' }, { status: 404 });
+    }
+
+    // Mark email verified
+    owner = await prisma.owner.update({
+      where: { id: owner.id },
+      data: { emailVerified: true },
+      include: { turfs: { select: { id: true, name: true } } },
+    });
+
+    // ── Sign JWT ──────────────────────────────────────────────────────────────
+    const token = signOwnerToken({
+      ownerId: owner.id,
+      email: owner.email,
+      name: owner.name,
+      status: owner.status,
+    });
+
+    const session = {
+      id: owner.id,
+      name: owner.name,
+      phone: owner.phone,
+      email: owner.email,
+      status: owner.status,
+      turfs: owner.turfs,
+    };
+
+    const response = NextResponse.json({
+      success: true,
+      message: purpose === 'register' ? 'Email verified! Account is ready.' : 'Logged in via OTP!',
+      owner: session,
+      token,
+    });
+
+    response.cookies.set('owner_auth_token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 30 * 24 * 60 * 60,
+      path: '/',
+    });
+
+    return response;
+  } catch (err) {
+    console.error('[POST /api/auth/verify-otp (owner)]', err);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}

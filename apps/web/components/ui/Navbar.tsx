@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 const NAV_ITEMS = [
   { href: '/', icon: '⚽', label: 'Explore' },
   { href: '/search', icon: '🔍', label: 'Search' },
-  { href: '/bookings', icon: '📋', label: 'My Bookings' },
+  { href: '/dashboard', icon: '👤', label: 'Dashboard' },
 ];
 
 export default function Navbar() {

@@ -285,7 +285,7 @@ export default function MyTurfPage() {
               { label: 'Hours', value: `${turf.openHour}:00–${turf.closeHour}:00`, sub: 'operating hours' },
             ].map((stat) => (
               <div key={stat.label} className="bg-card border border-border rounded-xl p-3 text-center">
-                <div className="font-display text-base font-bold text-text-primary">{stat.value}</div>
+                <div className="font-display text-base font-bold">{stat.value}</div>
                 <div className="text-[10px] text-text-muted mt-0.5">{stat.sub}</div>
               </div>
             ))}
