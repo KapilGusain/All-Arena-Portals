@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     const cleanOtp = otp.toString().trim();
     const now = new Date();
 
-    // ── Fetch latest unverified OTP ───────────────────────────────────────────
+    //  Fetch latest unverified OTP 
     const otpRecord = await prisma.emailOtp.findFirst({
       where: { email: trimmedEmail, verified: false },
       orderBy: { createdAt: 'desc' },
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // ── Expiry check ──────────────────────────────────────────────────────────
+    // Expiry check 
     if (new Date(otpRecord.expiresAt) < now) {
       await prisma.emailOtp.update({ where: { id: otpRecord.id }, data: { verified: true } });
       return NextResponse.json(
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // ── Brute-force guard ─────────────────────────────────────────────────────
+    // Brute-force guard 
     if (otpRecord.attempts >= MAX_VERIFY_ATTEMPTS) {
       await prisma.emailOtp.update({ where: { id: otpRecord.id }, data: { verified: true } });
       return NextResponse.json(
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // ── Match code ────────────────────────────────────────────────────────────
+    //  Match code 
     if (otpRecord.otp !== cleanOtp) {
       const updatedAttempts = otpRecord.attempts + 1;
       await prisma.emailOtp.update({ where: { id: otpRecord.id }, data: { attempts: updatedAttempts } });
@@ -65,10 +65,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // ── Consume OTP ───────────────────────────────────────────────────────────
+    // Consume OTP
     await prisma.emailOtp.update({ where: { id: otpRecord.id }, data: { verified: true } });
 
-    // ── Resolve user ──────────────────────────────────────────────────────────
+    //  Resolve user
     let user = await prisma.user.findUnique({ where: { email: trimmedEmail } });
 
     if (purpose === 'register') {
@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // ── Sign JWT ──────────────────────────────────────────────────────────────
+    //  Sign JWT
     const token = signToken({
       userId: user.id,
       phone: user.phone,
