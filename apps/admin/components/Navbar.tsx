@@ -21,7 +21,7 @@ export default function Navbar({ onOpenMenu }: NavbarProps) {
         </button>
 
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-sm shadow-sm lg:hidden shrink-0">
+          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-linear-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-sm shadow-sm lg:hidden shrink-0">
             T
           </div>
           <h2 className="text-sm font-semibold text-white truncate">
@@ -33,26 +33,10 @@ export default function Navbar({ onOpenMenu }: NavbarProps) {
         </div>
       </div>
 
-      {/* Right: Search & Actions */}
+      {/* Actions */}
       <div className="flex items-center gap-2 sm:gap-3">
-        <div className="relative hidden md:block">
-          <input
-            type="text"
-            placeholder="Search turfs, owners, bookings..."
-            className="w-48 lg:w-64 bg-slate-800/60 border border-slate-700/60 rounded-xl px-3.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors"
-          />
-        </div>
-
-        <button
-          aria-label="Notifications"
-          className="w-9 h-9 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 flex items-center justify-center text-slate-300 hover:text-white transition-colors relative cursor-pointer shrink-0"
-        >
-          <span className="text-sm">🔔</span>
-          <span className="absolute top-2 right-2 w-2 h-2 bg-emerald-500 rounded-full ring-2 ring-slate-900" />
-        </button>
-
-        <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-800">
-          <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center border border-emerald-500/30">
+        <div className="flex items-center border-slate-800 transition-colors cursor-pointer">
+          <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center border border-emerald-500/30">
             AD
           </div>
         </div>
