@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { sendBookingConfirmationEmail } from '@/lib/email';
 
 function generateRef(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -122,6 +123,36 @@ export async function POST(request: NextRequest) {
       }),
       emitRealtimeEvent('booking_created', turfId, turf.ownerId, date, parsedBooking),
     ]);
+
+    // Send booking confirmation emails (non-blocking — errors are swallowed)
+    prisma.turf.findUnique({
+      where: { id: turfId },
+      select: {
+        name: true, location: true, city: true,
+        owner: { select: { name: true, email: true } },
+      },
+    }).then((turfFull) => {
+      prisma.user.findUnique({
+        where: { phone: parsedBooking.userPhone },
+        select: { email: true },
+      }).then((userRecord) => {
+        if (!turfFull) return;
+        sendBookingConfirmationEmail({
+          bookingRef: parsedBooking.bookingRef,
+          turfName: turfFull.name,
+          turfLocation: turfFull.location,
+          turfCity: turfFull.city,
+          date: parsedBooking.date,
+          slots: parsedBooking.slots,
+          totalAmount: parsedBooking.totalAmount,
+          userName: parsedBooking.userName,
+          userPhone: parsedBooking.userPhone,
+          userEmail: userRecord?.email ?? null,
+          ownerName: turfFull.owner?.name ?? 'Turf Owner',
+          ownerEmail: turfFull.owner?.email ?? null,
+        }).catch((e) => console.warn('[BookingEmail]', e));
+      });
+    }).catch((e) => console.warn('[BookingEmail:fetch]', e));
 
     return NextResponse.json({
       success: true,

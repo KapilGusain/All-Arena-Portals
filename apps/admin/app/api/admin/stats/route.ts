@@ -1,0 +1,43 @@
+import { NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+
+// GET /api/admin/stats — platform overview numbers
+export async function GET() {
+  try {
+    const [totalTurfs, activeTurfs, totalOwners, pendingOwners, totalBookings, totalUsers, revenueAgg] =
+      await Promise.all([
+        prisma.turf.count(),
+        prisma.turf.count({ where: { isActive: true } }),
+        prisma.owner.count(),
+        prisma.owner.count({ where: { status: 'PENDING' } }),
+        prisma.booking.count({ where: { status: { in: ['CONFIRMED', 'COMPLETED'] } } }),
+        prisma.user.count(),
+        prisma.booking.aggregate({
+          _sum: { totalAmount: true },
+          where: { status: { in: ['CONFIRMED', 'COMPLETED'] } },
+        }),
+      ]);
+
+    // Last 7 days bookings
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const recentBookings = await prisma.booking.count({
+      where: { createdAt: { gte: sevenDaysAgo }, status: { in: ['CONFIRMED', 'COMPLETED'] } },
+    });
+
+    return NextResponse.json({
+      totalTurfs,
+      activeTurfs,
+      totalOwners,
+      pendingOwners,
+      totalBookings,
+      totalUsers,
+      totalRevenue: revenueAgg._sum.totalAmount ?? 0,
+      recentBookings,
+      emailConfigured: !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD),
+    });
+  } catch (err) {
+    console.error('[GET /api/admin/stats]', err);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}

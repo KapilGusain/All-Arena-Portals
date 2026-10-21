@@ -6,8 +6,9 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { formatHourRange, DEFAULT_TURF_IMAGE } from '@/lib/utils';
 
+// ─────────────────────────────────────────────────────────────────────────────
 // Types
-
+// ─────────────────────────────────────────────────────────────────────────────
 interface BookingFromDB {
   id: string;
   bookingRef: string;
@@ -22,15 +23,14 @@ interface BookingFromDB {
   createdAt: string;
 }
 
-// Sub-components
-
+// ─────────────────────────────────────────────────────────────────────────────
+// StatusBadge
+// ─────────────────────────────────────────────────────────────────────────────
 function StatusBadge({ status }: { status: string }) {
   const styles =
-    status === 'CONFIRMED'
-      ? 'bg-accent/10 text-accent border-accent/30'
-      : status === 'COMPLETED'
-      ? 'bg-blue-500/10 text-blue-400 border-blue-500/30'
-      : 'bg-red-500/10 text-red-400 border-red-500/30';
+    status === 'CONFIRMED'   ? 'bg-accent/10 text-accent border-accent/30'
+    : status === 'COMPLETED' ? 'bg-blue-500/10 text-blue-400 border-blue-500/30'
+    : 'bg-red-500/10 text-red-400 border-red-500/30';
   return (
     <span className={`inline-block px-2.5 py-1 text-[10px] font-bold rounded-full border ${styles}`}>
       {status === 'CONFIRMED' ? '✅ CONFIRMED' : status === 'COMPLETED' ? '🏁 COMPLETED' : '❌ CANCELLED'}
@@ -38,6 +38,9 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// BookingCard
+// ─────────────────────────────────────────────────────────────────────────────
 function BookingCard({ b }: { b: BookingFromDB }) {
   const rawImage = b.turf?.images?.[0]?.trim() || DEFAULT_TURF_IMAGE;
   const [imgSrc, setImgSrc] = useState(rawImage);
@@ -48,7 +51,7 @@ function BookingCard({ b }: { b: BookingFromDB }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={imgSrc} alt={b.turf?.name ?? 'Turf'} onError={() => setImgSrc(DEFAULT_TURF_IMAGE)}
           className="w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
         <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-end justify-between">
           <div>
             <p className="font-display font-extrabold text-white text-sm leading-tight">{b.turf?.name ?? 'Sports Turf'}</p>
@@ -57,7 +60,6 @@ function BookingCard({ b }: { b: BookingFromDB }) {
           <StatusBadge status={b.status} />
         </div>
       </div>
-
       <div className="p-3.5 space-y-2.5">
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div className="bg-card border border-border/60 rounded-xl p-2.5">
@@ -69,7 +71,6 @@ function BookingCard({ b }: { b: BookingFromDB }) {
             <p className="font-semibold text-text-primary text-sm">📅 {b.date}</p>
           </div>
         </div>
-
         <div className="bg-card border border-border/60 rounded-xl p-2.5">
           <p className="text-text-secondary text-[10px] mb-1.5 font-semibold">⏰ Time Slot(s)</p>
           <div className="flex flex-wrap gap-1.5">
@@ -81,24 +82,22 @@ function BookingCard({ b }: { b: BookingFromDB }) {
             ))}
           </div>
         </div>
-
         <div className="flex items-center justify-between pt-1 border-t border-border/40 text-xs">
           <span className="text-text-secondary">Amount Paid</span>
-          <span className="font-display font-extrabold text-base">₹{b.totalAmount.toLocaleString('en-IN')}</span>
+          <span className="font-display font-extrabold text-accent text-base">₹{b.totalAmount.toLocaleString('en-IN')}</span>
         </div>
       </div>
     </div>
   );
 }
 
-// Stat Card
-
+// ─────────────────────────────────────────────────────────────────────────────
+// StatCard
+// ─────────────────────────────────────────────────────────────────────────────
 function StatCard({ icon, label, value, sub }: { icon: string; label: string; value: string | number; sub?: string }) {
   return (
     <div className="bg-elevated border border-border rounded-2xl p-4 flex items-start gap-3">
-      <div className="w-10 h-10 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center text-xl shrink-0">
-        {icon}
-      </div>
+      <div className="w-10 h-10 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center text-xl shrink-0">{icon}</div>
       <div>
         <p className="text-[11px] text-text-secondary uppercase tracking-wider font-semibold">{label}</p>
         <p className="font-display font-extrabold text-white text-xl leading-tight">{value}</p>
@@ -108,22 +107,19 @@ function StatCard({ icon, label, value, sub }: { icon: string; label: string; va
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
 // Unauthenticated guard
-
+// ─────────────────────────────────────────────────────────────────────────────
 function UnauthenticatedView() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-[rgba(13,15,20,0.9)] backdrop-blur-md border-b border-border py-4 px-4 flex items-center justify-between">
         <h1 className="font-display text-xl font-extrabold">👤 Dashboard</h1>
       </header>
-      <main className="pb-25 px-4 pt-12 max-w-md mx-auto text-center flex flex-col items-center justify-center animate-fade-in">
-        <div className="w-16 h-16 rounded-full bg-accent/10 border border-accent/30 text-accent text-3xl flex items-center justify-center mb-4 shadow-[0_0_20px_var(--color-accent-glow)]">
-          🔒
-        </div>
+      <main className="pb-[100px] px-4 pt-12 max-w-md mx-auto text-center flex flex-col items-center justify-center animate-fade-in">
+        <div className="w-16 h-16 rounded-full bg-accent/10 border border-accent/30 text-accent text-3xl flex items-center justify-center mb-4 shadow-[0_0_20px_var(--color-accent-glow)]">🔒</div>
         <h2 className="font-display text-2xl font-bold text-white mb-2">Sign In to Access Dashboard</h2>
-        <p className="text-xs text-text-secondary mb-6 leading-relaxed">
-          Your dashboard has your profile details, booking history, and stats — all in one place.
-        </p>
+        <p className="text-xs text-text-secondary mb-6 leading-relaxed">Your dashboard has your profile details, booking history, and stats — all in one place.</p>
         <div className="flex flex-col gap-3 w-full">
           <Link href="/login?redirect=/dashboard"
             className="w-full py-3.5 bg-accent hover:bg-[#1aff88] text-black font-display font-bold text-sm rounded-xl transition-all shadow-[0_4px_20px_var(--color-accent-glow)] flex items-center justify-center">
@@ -140,14 +136,26 @@ function UnauthenticatedView() {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
 // Main Dashboard
-
+// ─────────────────────────────────────────────────────────────────────────────
 export default function DashboardPage() {
   const { user, logout } = useAuth();
   const [bookings, setBookings] = useState<BookingFromDB[]>([]);
   const [loadingBookings, setLoadingBookings] = useState(false);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'overview' | 'bookings'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'bookings' | 'profile'>('overview');
+
+  // Profile edit
+  const [profileName, setProfileName] = useState('');
+  const [currentPw, setCurrentPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [confirmPw, setConfirmPw] = useState('');
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileMsg, setProfileMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => { if (user?.name) setProfileName(user.name); }, [user]);
 
   const fetchBookings = useCallback(async (phone: string) => {
     setLoadingBookings(true);
@@ -163,23 +171,44 @@ export default function DashboardPage() {
     }
   }, []);
 
-  useEffect(() => {
-    if (user?.phone) fetchBookings(user.phone);
-  }, [user, fetchBookings]);
+  useEffect(() => { if (user?.phone) fetchBookings(user.phone); }, [user, fetchBookings]);
 
   if (!user) return <UnauthenticatedView />;
 
-  // Computed stats
-  const confirmed = bookings.filter((b) => b.status === 'CONFIRMED').length;
-  const completed = bookings.filter((b) => b.status === 'COMPLETED').length;
-  const totalSpent = bookings
-    .filter((b) => b.status !== 'CANCELLED')
-    .reduce((sum, b) => sum + b.totalAmount, 0);
-  const totalHours = bookings
-    .filter((b) => b.status !== 'CANCELLED')
-    .reduce((sum, b) => sum + b.slots.length, 0);
+  const confirmed   = bookings.filter((b) => b.status === 'CONFIRMED').length;
+  const completed   = bookings.filter((b) => b.status === 'COMPLETED').length;
+  const totalSpent  = bookings.filter((b) => b.status !== 'CANCELLED').reduce((s, b) => s + b.totalAmount, 0);
+  const totalHours  = bookings.filter((b) => b.status !== 'CANCELLED').reduce((s, b) => s + b.slots.length, 0);
+  const initials    = user.name ? user.name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2) : 'U';
 
-  const initials = user.name ? user.name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2) : 'U';
+  const handleProfileSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileMsg(null);
+    if (newPw && newPw !== confirmPw) { setProfileMsg({ type: 'err', text: 'Passwords do not match' }); return; }
+    if (newPw && newPw.length < 8) { setProfileMsg({ type: 'err', text: 'Password must be at least 8 characters' }); return; }
+    setProfileLoading(true);
+    try {
+      const res = await fetch('/api/auth/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: profileName,
+          currentPassword: currentPw || undefined,
+          newPassword: newPw || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setProfileMsg({ type: 'err', text: data.error || 'Update failed' }); }
+      else { setProfileMsg({ type: 'ok', text: 'Profile updated!' }); setCurrentPw(''); setNewPw(''); setConfirmPw(''); }
+    } catch { setProfileMsg({ type: 'err', text: 'Network error. Try again.' }); }
+    finally { setProfileLoading(false); }
+  };
+
+  const TABS: [string, string][] = [
+    ['overview', '📊 Overview'],
+    ['bookings', `📋 Bookings${bookings.length > 0 ? ` (${bookings.length})` : ''}`],
+    ['profile', '✏️ Profile'],
+  ];
 
   return (
     <>
@@ -192,55 +221,47 @@ export default function DashboardPage() {
         </button>
       </header>
 
-      <main className="pb-25 px-4 pt-5 max-w-2xl mx-auto">
+      <main className="pb-[100px] px-4 pt-5 max-w-2xl mx-auto">
 
-        {/* ─ Profile Card ─ */}
+        {/* Profile Card */}
         <div className="bg-card border border-border rounded-2xl p-5 mb-5 relative overflow-hidden">
           <div className="absolute -top-6 -right-6 w-24 h-24 bg-accent/10 rounded-full blur-xl pointer-events-none" />
           <div className="flex items-center gap-4">
-            {/* Avatar */}
             <div className="w-14 h-14 rounded-2xl bg-accent/20 border-2 border-accent/40 text-accent font-display font-black text-xl flex items-center justify-center shadow-[0_0_16px_var(--color-accent-glow)] shrink-0">
               {initials}
             </div>
             <div className="min-w-0">
               <h2 className="font-display font-extrabold text-white text-lg leading-tight truncate">{user.name}</h2>
               <div className="flex flex-col gap-0.5 mt-1">
-                {user.email && (
-                  <span className="text-[11px] text-text-secondary truncate">✉️ {user.email}</span>
-                )}
+                {user.email && <span className="text-[11px] text-text-secondary truncate">✉️ {user.email}</span>}
                 <span className="text-[11px] text-text-secondary font-mono">📞 +91 {user.phone}</span>
               </div>
             </div>
-            <span className="ml-auto text-accent text-[10px] font-bold bg-accent/10 px-2.5 py-1 rounded-full border border-accent/30 shrink-0">
-              ✓ Active
-            </span>
+            <span className="ml-auto text-accent text-[10px] font-bold bg-accent/10 px-2.5 py-1 rounded-full border border-accent/30 shrink-0">✓ Active</span>
           </div>
         </div>
 
-        {/* ── Tabs ── */}
+        {/* Tabs */}
         <div className="flex rounded-xl overflow-hidden border border-border mb-5">
-          {(['overview', 'bookings'] as const).map((tab) => (
-            <button key={tab} type="button" onClick={() => setActiveTab(tab)}
-              className={`flex-1 py-2.5 text-xs font-bold capitalize transition-colors ${
+          {TABS.map(([tab, label]) => (
+            <button key={tab} type="button" onClick={() => setActiveTab(tab as any)}
+              className={`flex-1 py-2.5 text-xs font-bold transition-colors ${
                 activeTab === tab ? 'bg-accent text-black' : 'bg-elevated text-text-muted hover:text-white'
               }`}>
-              {tab === 'overview' ? '📊 Overview' : `📋 Bookings${bookings.length > 0 ? ` (${bookings.length})` : ''}`}
+              {label}
             </button>
           ))}
         </div>
 
-        {/* ── Overview Tab── */}
+        {/* ── Overview Tab ────────────────────────────────────────────── */}
         {activeTab === 'overview' && (
           <div className="space-y-4 animate-fade-in">
-            {/* Stats grid */}
             <div className="grid grid-cols-2 gap-3">
               <StatCard icon="📋" label="Total Bookings" value={bookings.length} />
               <StatCard icon="✅" label="Active" value={confirmed} sub="confirmed slots" />
               <StatCard icon="⏱️" label="Hours Played" value={`${totalHours}h`} sub="on the turf" />
               <StatCard icon="💰" label="Total Spent" value={`₹${totalSpent.toLocaleString('en-IN')}`} />
             </div>
-
-            {/* Account details */}
             <div className="bg-card border border-border rounded-2xl p-4">
               <h3 className="font-display font-bold text-sm text-white mb-3">Account Details</h3>
               <div className="space-y-2.5">
@@ -260,20 +281,15 @@ export default function DashboardPage() {
                 ))}
               </div>
             </div>
-
-            {/* Recent activity */}
             {bookings.length > 0 && (
               <div className="bg-card border border-border rounded-2xl p-4">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-display font-bold text-sm text-white">Recent Booking</h3>
-                  <button onClick={() => setActiveTab('bookings')} className="text-accent text-xs font-bold hover:underline">
-                    View All →
-                  </button>
+                  <button onClick={() => setActiveTab('bookings')} className="text-accent text-xs font-bold hover:underline cursor-pointer">View All →</button>
                 </div>
                 <BookingCard b={bookings[0]} />
               </div>
             )}
-
             {bookings.length === 0 && !loadingBookings && (
               <div className="bg-card border border-border rounded-2xl p-6 text-center">
                 <div className="text-4xl mb-2">🏟️</div>
@@ -288,22 +304,17 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* ── Bookings Tab ── */}
+        {/* ── Bookings Tab ────────────────────────────────────────────── */}
         {activeTab === 'bookings' && (
           <div className="animate-fade-in">
-            {error && (
-              <div className="mb-4 p-3 bg-danger/10 border border-danger/30 rounded-xl text-danger text-xs">⚠️ {error}</div>
-            )}
-
+            {error && <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs">⚠️ {error}</div>}
             {loadingBookings ? (
               <div className="py-16 text-center text-text-secondary animate-pulse text-sm">Fetching your bookings...</div>
             ) : bookings.length === 0 ? (
               <div className="flex flex-col items-center text-center gap-3 py-12">
                 <div className="text-[56px]">📋</div>
                 <div className="font-display text-xl font-bold">No Bookings Yet</div>
-                <p className="text-xs text-text-secondary max-w-70">
-                  You haven&apos;t booked any sports grounds yet. Explore turfs and book your slot!
-                </p>
+                <p className="text-xs text-text-secondary max-w-[280px]">You haven&apos;t booked any sports grounds yet. Explore turfs and book your slot!</p>
                 <Link href="/"
                   className="no-underline flex items-center gap-2 bg-accent text-black font-display font-bold text-sm py-3 px-6 rounded-full mt-2 transition-all hover:bg-[#1aff88] shadow-[0_4px_16px_var(--color-accent-glow)]">
                   🏟️ Explore Turfs
@@ -313,15 +324,72 @@ export default function DashboardPage() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between text-xs text-text-secondary font-medium">
                   <span>{bookings.length} booking{bookings.length > 1 ? 's' : ''} • {completed} completed</span>
-                  <button onClick={() => fetchBookings(user.phone)} className="text-accent hover:underline">
-                    🔄 Refresh
-                  </button>
+                  <button onClick={() => fetchBookings(user.phone)} className="text-accent hover:underline cursor-pointer">🔄 Refresh</button>
                 </div>
-                {bookings.map((b) => (
-                  <BookingCard key={b.id} b={b} />
-                ))}
+                {bookings.map((b) => <BookingCard key={b.id} b={b} />)}
               </div>
             )}
+          </div>
+        )}
+
+        {/* ── Profile Tab ─────────────────────────────────────────────── */}
+        {activeTab === 'profile' && (
+          <div className="animate-fade-in space-y-4">
+            {profileMsg && (
+              <div className={`p-3 rounded-xl text-xs border flex items-center gap-2 ${
+                profileMsg.type === 'ok'
+                  ? 'bg-accent/10 border-accent/30 text-accent'
+                  : 'bg-red-500/10 border-red-500/30 text-red-400'
+              }`}>
+                <span>{profileMsg.type === 'ok' ? '✓' : '⚠️'}</span>{profileMsg.text}
+              </div>
+            )}
+
+            <form onSubmit={handleProfileSave} className="bg-card border border-border rounded-2xl p-4 space-y-4">
+              <h3 className="font-display font-bold text-sm text-white">Edit Profile</h3>
+
+              <div>
+                <label className="block text-[10px] uppercase tracking-wider text-text-muted mb-1.5 font-semibold">Full Name</label>
+                <input type="text" value={profileName} onChange={(e) => setProfileName(e.target.value)}
+                  className="w-full bg-elevated border border-border rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-accent transition-colors"
+                />
+              </div>
+
+              <div className="border-t border-border/40 pt-4">
+                <p className="text-[10px] uppercase tracking-wider text-text-muted mb-3 font-semibold">Change Password (optional)</p>
+                {user?.email && (
+                  <div className="mb-3">
+                    <label className="block text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Current Password</label>
+                    <input type="password" value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} placeholder="Enter current password"
+                      className="w-full bg-elevated border border-border rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-muted"
+                    />
+                  </div>
+                )}
+                <div className="mb-3">
+                  <label className="block text-[10px] uppercase tracking-wider text-text-muted mb-1.5">New Password</label>
+                  <div className="relative">
+                    <input type={showNewPw ? 'text' : 'password'} value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder="Min 8 characters"
+                      className="w-full bg-elevated border border-border rounded-xl px-4 py-3 pr-10 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-muted"
+                    />
+                    <button type="button" onClick={() => setShowNewPw((p) => !p)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted cursor-pointer">{showNewPw ? '🙈' : '👁️'}</button>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Confirm New Password</label>
+                  <input type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} placeholder="Re-enter new password"
+                    className={`w-full bg-elevated border rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-muted ${
+                      confirmPw && confirmPw !== newPw ? 'border-red-500' : 'border-border'
+                    }`}
+                  />
+                </div>
+              </div>
+
+              <button type="submit" disabled={profileLoading || !profileName.trim()}
+                className="w-full py-3 bg-accent hover:bg-[#1aff88] text-black font-display font-bold text-sm rounded-xl transition-all disabled:opacity-50 cursor-pointer">
+                {profileLoading ? 'Saving...' : 'Save Changes'}
+              </button>
+            </form>
           </div>
         )}
       </main>

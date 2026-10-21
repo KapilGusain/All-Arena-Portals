@@ -1,0 +1,54 @@
+import { NextRequest, NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+
+// GET /api/admin/owners?status=PENDING|APPROVED|REJECTED
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const status = searchParams.get('status') || '';
+    const search = searchParams.get('search')?.trim() || '';
+
+    const where: any = {};
+    if (status && ['PENDING', 'APPROVED', 'REJECTED'].includes(status)) {
+      where.status = status;
+    }
+    if (search) {
+      where.OR = [
+        { name: { contains: search } },
+        { email: { contains: search } },
+        { phone: { contains: search } },
+      ];
+    }
+
+    const owners = await prisma.owner.findMany({
+      where,
+      include: {
+        turfs: { select: { id: true, name: true, isActive: true, featured: true, _count: { select: { bookings: true } } } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return NextResponse.json({ owners });
+  } catch (err) {
+    console.error('[GET /api/admin/owners]', err);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+// PATCH /api/admin/owners — approve/reject owner
+export async function PATCH(request: NextRequest) {
+  try {
+    const { ownerId, status } = await request.json();
+    if (!ownerId || !['PENDING', 'APPROVED', 'REJECTED'].includes(status)) {
+      return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+    }
+    const owner = await prisma.owner.update({
+      where: { id: ownerId },
+      data: { status },
+    });
+    return NextResponse.json({ success: true, owner });
+  } catch (err) {
+    console.error('[PATCH /api/admin/owners]', err);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}

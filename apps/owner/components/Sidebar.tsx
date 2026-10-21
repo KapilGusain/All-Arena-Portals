@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { href: '/slots', icon: '🗓️', label: 'Slot Management' },
   { href: '/bookings', icon: '📋', label: 'Bookings' },
   { href: '/earnings', icon: '💰', label: 'Earnings' },
+  { href: '/settings', icon: '⚙️', label: 'Settings' },
 ];
 
 export default function Sidebar() {
@@ -22,8 +23,8 @@ export default function Sidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     router.push('/login');
   };
 
