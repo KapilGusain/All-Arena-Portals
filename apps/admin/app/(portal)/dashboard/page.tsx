@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 
 interface Stats {
@@ -12,7 +12,14 @@ interface Stats {
   totalUsers: number;
   totalRevenue: number;
   recentBookings: number;
-  emailConfigured?: boolean;
+}
+
+interface SystemStatusData {
+  database: { status: 'online' | 'offline'; latencyMs: number; details: string; ok: boolean };
+  pool: { status: 'online' | 'warning' | 'offline'; active: number; limit: number; details: string; ok: boolean };
+  email: { status: 'verified' | 'unconfigured' | 'error'; user?: string; details: string; ok: boolean };
+  realtime: { status: 'online' | 'idle'; port: number; details: string; ok: boolean };
+  timestamp: string;
 }
 
 interface RecentBooking {
@@ -55,11 +62,26 @@ export default function AdminDashboardPage() {
   const [pendingOwners, setPendingOwners] = useState<any[]>([]);
   const [approving, setApproving] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchAll();
+  // Live system status states
+  const [systemStatus, setSystemStatus] = useState<SystemStatusData | null>(null);
+  const [checkingSystem, setCheckingSystem] = useState(false);
+
+  const fetchSystemStatus = useCallback(async () => {
+    setCheckingSystem(true);
+    try {
+      const res = await fetch('/api/admin/system-status');
+      if (res.ok) {
+        const data = await res.json();
+        setSystemStatus(data);
+      }
+    } catch (err) {
+      console.error('Failed to check live system status:', err);
+    } finally {
+      setCheckingSystem(false);
+    }
   }, []);
 
-  async function fetchAll() {
+  const fetchAll = useCallback(async () => {
     setLoadingStats(true);
     try {
       const [statsRes, bookingsRes, ownersRes] = await Promise.all([
@@ -75,7 +97,12 @@ export default function AdminDashboardPage() {
     } finally {
       setLoadingStats(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    fetchAll();
+    fetchSystemStatus();
+  }, [fetchAll, fetchSystemStatus]);
 
   async function handleOwnerStatus(ownerId: string, status: 'APPROVED' | 'REJECTED') {
     setApproving(ownerId);
@@ -92,7 +119,7 @@ export default function AdminDashboardPage() {
     <div className="space-y-6 sm:space-y-8">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Admin Overview</h1>
-        <p className="text-slate-400 text-xs sm:text-sm mt-1">Live platform data — turfs, owners, bookings & revenue.</p>
+        <p className="text-slate-400 text-xs sm:text-sm mt-1">Live platform data — turfs, owners, bookings &amp; revenue.</p>
       </div>
 
       {/* Stats Cards */}
@@ -155,29 +182,89 @@ export default function AdminDashboardPage() {
           </Link>
         </div>
 
-        {/* System Status */}
+        {/* Live System Status */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
-          <h3 className="font-bold text-base sm:text-lg text-white">System Status</h3>
-          <div className="space-y-2.5 text-xs">
-            {[
-              { label: 'Database (Aiven MySQL)', status: '● Connected', color: 'text-emerald-400' },
-              { label: 'Connection Pool', status: '● Active (Limit 10)', color: 'text-emerald-400' },
-              {
-                label: 'Email (Nodemailer + Gmail)',
-                status: stats?.emailConfigured !== undefined ? (stats.emailConfigured ? '● Configured' : '⚠ Not Set') : '● Ready',
-                color: stats?.emailConfigured === false ? 'text-amber-400' : 'text-emerald-400'
-              },
-              { label: 'Realtime (Socket.IO)', status: '● Ready (Port 5000)', color: 'text-emerald-400' },
-            ].map(({ label, status, color }) => (
-              <div key={label} className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 flex justify-between items-center gap-2">
-                <span className="text-slate-300 font-medium truncate">{label}</span>
-                <span className={`font-semibold shrink-0 ${color}`}>{status}</span>
-              </div>
-            ))}
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-bold text-base sm:text-lg text-white">Live System Status</h3>
+              <p className="text-[11px] text-slate-400">Actual diagnostics &amp; health telemetry</p>
+            </div>
+            <button
+              onClick={fetchSystemStatus}
+              disabled={checkingSystem}
+              className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+            >
+              <span className={checkingSystem ? 'animate-spin' : ''}>↻</span>
+              <span>{checkingSystem ? 'Testing...' : 'Test Now'}</span>
+            </button>
           </div>
+
+          <div className="space-y-2.5 text-xs">
+            {/* Database Ping */}
+            <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 flex justify-between items-center gap-2">
+              <div className="min-w-0">
+                <p className="text-slate-200 font-medium">Database (MySQL / Aiven)</p>
+                <p className="text-[10px] text-slate-500 truncate">
+                  {systemStatus?.database.details || 'Executing live query...'}
+                </p>
+              </div>
+              <span className={`font-semibold shrink-0 ${systemStatus?.database.ok ? 'text-emerald-400' : 'text-red-400'}`}>
+                {systemStatus ? (systemStatus.database.ok ? `● ${systemStatus.database.latencyMs}ms` : '✕ Offline') : '● Checking...'}
+              </span>
+            </div>
+
+            {/* Connection Pool */}
+            <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 flex justify-between items-center gap-2">
+              <div className="min-w-0">
+                <p className="text-slate-200 font-medium">Connection Pool</p>
+                <p className="text-[10px] text-slate-500 truncate">
+                  {systemStatus?.pool.details || 'Measuring active pool threads...'}
+                </p>
+              </div>
+              <span className={`font-semibold shrink-0 ${systemStatus?.pool.ok ? 'text-emerald-400' : 'text-amber-400'}`}>
+                {systemStatus ? (systemStatus.pool.ok ? `● ${systemStatus.pool.active} Active` : '⚠ Warning') : '● Checking...'}
+              </span>
+            </div>
+
+            {/* Email SMTP */}
+            <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 flex justify-between items-center gap-2">
+              <div className="min-w-0">
+                <p className="text-slate-200 font-medium">Email Transport (Gmail SMTP)</p>
+                <p className="text-[10px] text-slate-500 truncate">
+                  {systemStatus?.email.details || 'Verifying SMTP handshake...'}
+                </p>
+              </div>
+              <span className={`font-semibold shrink-0 ${
+                systemStatus?.email.status === 'verified' ? 'text-emerald-400'
+                : systemStatus?.email.status === 'unconfigured' ? 'text-amber-400'
+                : 'text-red-400'
+              }`}>
+                {systemStatus ? (
+                  systemStatus.email.status === 'verified' ? '● Verified'
+                  : systemStatus.email.status === 'unconfigured' ? '⚠ Not Set'
+                  : '✕ Error'
+                ) : '● Checking...'}
+              </span>
+            </div>
+
+            {/* Realtime Server */}
+            <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 flex justify-between items-center gap-2">
+              <div className="min-w-0">
+                <p className="text-slate-200 font-medium">Realtime Engine (Socket.IO)</p>
+                <p className="text-[10px] text-slate-500 truncate">
+                  {systemStatus?.realtime.details || 'Testing HTTP polling endpoint...'}
+                </p>
+              </div>
+              <span className={`font-semibold shrink-0 ${systemStatus?.realtime.ok ? 'text-emerald-400' : 'text-slate-500'}`}>
+                {systemStatus ? (systemStatus.realtime.ok ? '● Online (5000)' : '○ Standby') : '● Checking...'}
+              </span>
+            </div>
+          </div>
+
           {stats && (
-            <div className="pt-2 text-xs text-slate-400 border-t border-slate-800">
-              <span className="text-slate-300 font-semibold">{stats.totalUsers}</span> registered users on platform
+            <div className="pt-2 text-xs text-slate-400 border-t border-slate-800 flex items-center justify-between">
+              <span><strong className="text-slate-200">{stats.totalUsers}</strong> registered users</span>
+              <span className="text-[10px] text-slate-500">Updated {new Date().toLocaleTimeString()}</span>
             </div>
           )}
         </div>
@@ -190,13 +277,13 @@ export default function AdminDashboardPage() {
           <Link href="/bookings" className="text-xs text-emerald-400 hover:underline font-semibold">View All →</Link>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-slate-300 min-w-160">
+          <table className="w-full text-left text-sm text-slate-300 min-w-[640px]">
             <thead className="bg-slate-950 text-xs uppercase text-slate-400 border-b border-slate-800">
               <tr>
                 <th className="px-4 sm:px-6 py-3 font-semibold">Ref</th>
                 <th className="px-4 sm:px-6 py-3 font-semibold">Turf</th>
                 <th className="px-4 sm:px-6 py-3 font-semibold">Customer</th>
-                <th className="px-4 sm:px-6 py-3 font-semibold">Date & Time</th>
+                <th className="px-4 sm:px-6 py-3 font-semibold">Date &amp; Time</th>
                 <th className="px-4 sm:px-6 py-3 font-semibold">Amount</th>
                 <th className="px-4 sm:px-6 py-3 font-semibold">Status</th>
               </tr>

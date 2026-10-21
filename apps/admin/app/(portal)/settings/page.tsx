@@ -1,18 +1,72 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useAdminAuth } from '@/lib/auth-context';
+
+interface SystemStatusData {
+  database: { status: 'online' | 'offline'; latencyMs: number; details: string; ok: boolean };
+  pool: { status: 'online' | 'warning' | 'offline'; active: number; limit: number; details: string; ok: boolean };
+  email: { status: 'verified' | 'unconfigured' | 'error'; user?: string; details: string; ok: boolean };
+  realtime: { status: 'online' | 'idle'; port: number; details: string; ok: boolean };
+  timestamp: string;
+}
+
+function formatDate(iso?: string): string {
+  if (!iso) return '—';
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  } catch {
+    return '—';
+  }
+}
 
 export default function AdminSettingsPage() {
+  const { admin, updateProfile } = useAdminAuth();
   const [activeTab, setActiveTab] = useState<'profile' | 'platform'>('profile');
 
-  // Profile
-  const [adminName, setAdminName] = useState('Super Admin');
+  // Profile Form State
+  const [adminName, setAdminName] = useState(admin?.name || 'Super Admin');
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [confirmPw, setConfirmPw] = useState('');
   const [showNew, setShowNew] = useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Live telemetry for Platform tab
+  const [systemStatus, setSystemStatus] = useState<SystemStatusData | null>(null);
+  const [testingStatus, setTestingStatus] = useState(false);
+
+  // Sync admin name when admin data loads
+  useEffect(() => {
+    if (admin?.name) {
+      setAdminName(admin.name);
+    }
+  }, [admin]);
+
+  const fetchLiveStatus = useCallback(async () => {
+    setTestingStatus(true);
+    try {
+      const res = await fetch('/api/admin/system-status');
+      if (res.ok) {
+        const data = await res.json();
+        setSystemStatus(data);
+      }
+    } catch (err) {
+      console.error('Error testing live status:', err);
+    } finally {
+      setTestingStatus(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'platform') {
+      fetchLiveStatus();
+    }
+  }, [activeTab, fetchLiveStatus]);
 
   function getStrength(pw: string): { score: number; label: string; color: string } {
     if (!pw) return { score: 0, label: '', color: '' };
@@ -33,14 +87,50 @@ export default function AdminSettingsPage() {
   const handleProfileSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setProfileMsg(null);
-    if (newPw && newPw !== confirmPw) { setProfileMsg({ type: 'err', text: 'Passwords do not match' }); return; }
-    if (newPw && newPw.length < 8) { setProfileMsg({ type: 'err', text: 'Password must be at least 8 characters' }); return; }
-    setProfileLoading(true);
-    await new Promise((r) => setTimeout(r, 600));
-    setProfileMsg({ type: 'ok', text: 'Profile display updated. Note: Admin credentials are managed via environment variables.' });
-    setCurrentPw(''); setNewPw(''); setConfirmPw('');
-    setProfileLoading(false);
+
+    if (newPw) {
+      if (newPw !== confirmPw) {
+        setProfileMsg({ type: 'err', text: 'New passwords do not match' });
+        return;
+      }
+      if (newPw.length < 8) {
+        setProfileMsg({ type: 'err', text: 'Password must be at least 8 characters' });
+        return;
+      }
+      if (!currentPw) {
+        setProfileMsg({ type: 'err', text: 'Please enter your current password to verify identity' });
+        return;
+      }
+    }
+
+    try {
+      setProfileLoading(true);
+      await updateProfile({
+        name: adminName,
+        currentPassword: currentPw || undefined,
+        newPassword: newPw || undefined,
+      });
+
+      setProfileMsg({ type: 'ok', text: 'Profile & credentials updated successfully in database.' });
+      setCurrentPw('');
+      setNewPw('');
+      setConfirmPw('');
+    } catch (err: any) {
+      setProfileMsg({ type: 'err', text: err.message || 'Failed to update profile.' });
+    } finally {
+      setProfileLoading(false);
+    }
   };
+
+  const displayName = admin?.name || 'Administrator';
+  const displayEmail = admin?.email || 'admin@turf.com';
+  const initials = displayName
+    .split(' ')
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || 'AD';
 
   const TABS: [string, string][] = [
     ['profile', '👤 Profile & Security'],
@@ -51,16 +141,21 @@ export default function AdminSettingsPage() {
     <div className="space-y-5 sm:space-y-6 max-w-2xl">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Settings</h1>
-        <p className="text-slate-400 text-xs sm:text-sm mt-1">Manage admin profile, security, and platform configuration.</p>
+        <p className="text-slate-400 text-xs sm:text-sm mt-1">
+          Database-driven administrator profile, security, and live platform diagnostics.
+        </p>
       </div>
 
       {/* Tabs */}
       <div className="flex gap-1 bg-slate-900/60 p-1 rounded-xl border border-slate-800 w-full sm:w-fit overflow-x-auto">
         {TABS.map(([tab, label]) => (
-          <button key={tab} onClick={() => setActiveTab(tab as any)}
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab as any)}
             className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === tab ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
-            }`}>
+            }`}
+          >
             {label}
           </button>
         ))}
@@ -69,39 +164,72 @@ export default function AdminSettingsPage() {
       {/* ── Profile Tab ────────────────────────────────────────────────── */}
       {activeTab === 'profile' && (
         <div className="space-y-4 sm:space-y-5 animate-fade-in">
-          {/* Admin card */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex items-center gap-3 sm:gap-4">
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-500/10 border-2 border-emerald-500/30 text-emerald-400 font-extrabold text-lg sm:text-xl flex items-center justify-center shrink-0">
-              AD
+          {/* Real Admin Profile Card */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3 sm:gap-4">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-500/10 border-2 border-emerald-500/30 text-emerald-400 font-extrabold text-lg sm:text-xl flex items-center justify-center shrink-0">
+                {initials}
+              </div>
+              <div className="min-w-0">
+                <p className="font-bold text-white text-base sm:text-lg truncate">{displayName}</p>
+                <p className="text-xs text-slate-400 truncate">✉️ {displayEmail}</p>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    Role: {admin?.role || 'ADMIN'}
+                  </span>
+                  {admin?.phone && (
+                    <span className="text-[11px] text-slate-500">📞 {admin.phone}</span>
+                  )}
+                </div>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="font-bold text-white text-base sm:text-lg truncate">{adminName}</p>
-              <p className="text-xs text-slate-400 truncate">✉️ admin@turf.com</p>
-              <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Super Admin
-              </span>
+
+            <div className="hidden sm:block text-right shrink-0">
+              <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Admin Since</span>
+              <span className="text-xs text-slate-300 font-semibold">{formatDate(admin?.createdAt)}</span>
             </div>
           </div>
 
           <form onSubmit={handleProfileSave} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5">
-            <h3 className="font-bold text-white text-base">Edit Profile</h3>
+            <h3 className="font-bold text-white text-base">Edit Administrator Profile</h3>
 
             {profileMsg && (
-              <div className={`p-3 rounded-xl text-xs sm:text-sm border flex items-start gap-2 ${
+              <div className={`p-3.5 rounded-xl text-xs sm:text-sm border flex items-start gap-2.5 ${
                 profileMsg.type === 'ok'
                   ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
                   : 'bg-red-500/10 border-red-500/30 text-red-400'
               }`}>
-                <span className="mt-0.5 shrink-0">{profileMsg.type === 'ok' ? '✓' : '⚠️'}</span>
+                <span className="mt-0.5 shrink-0 text-sm">{profileMsg.type === 'ok' ? '✓' : '⚠️'}</span>
                 <span>{profileMsg.text}</span>
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Display Name</label>
-              <input type="text" value={adminName} onChange={(e) => setAdminName(e.target.value)} required
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+                Display Name
+              </label>
+              <input
+                type="text"
+                value={adminName}
+                onChange={(e) => setAdminName(e.target.value)}
+                required
                 className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 sm:py-3 text-sm text-white outline-none focus:border-emerald-500 transition-colors"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+                Email Address <span className="text-slate-500 normal-case">(primary identifier)</span>
+              </label>
+              <input
+                type="email"
+                value={displayEmail}
+                disabled
+                className="w-full bg-slate-950/60 border border-slate-800 rounded-xl px-4 py-2.5 sm:py-3 text-sm text-slate-400 cursor-not-allowed"
+              />
+              <p className="text-[10px] text-slate-500 mt-1">
+                To update your login email address, please modify <code className="text-emerald-400">ADMIN_EMAIL</code> in <code className="text-slate-400">apps/admin/.env</code>.
+              </p>
             </div>
 
             <div className="border-t border-slate-800 pt-5">
@@ -110,37 +238,65 @@ export default function AdminSettingsPage() {
               </p>
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Current Password</label>
-                  <input type="password" value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} placeholder="Current admin password"
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+                    Current Password
+                  </label>
+                  <input
+                    type="password"
+                    value={currentPw}
+                    onChange={(e) => setCurrentPw(e.target.value)}
+                    placeholder="Enter current admin password"
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 sm:py-3 text-sm text-white outline-none focus:border-emerald-500 transition-colors placeholder:text-slate-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">New Password</label>
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+                    New Password
+                  </label>
                   <div className="relative">
-                    <input type={showNew ? 'text' : 'password'} value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder="Min 8 characters"
+                    <input
+                      type={showNew ? 'text' : 'password'}
+                      value={newPw}
+                      onChange={(e) => setNewPw(e.target.value)}
+                      placeholder="Min 8 characters"
                       className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 sm:py-3 pr-11 text-sm text-white outline-none focus:border-emerald-500 transition-colors placeholder:text-slate-600"
                     />
-                    <button type="button" onClick={() => setShowNew((p) => !p)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white cursor-pointer">
+                    <button
+                      type="button"
+                      onClick={() => setShowNew((p) => !p)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white cursor-pointer"
+                    >
                       {showNew ? '🙈' : '👁️'}
                     </button>
                   </div>
                   {newPw.length > 0 && (
                     <div className="mt-2">
                       <div className="flex gap-1 mb-1">
-                        {[1,2,3,4,5].map((n) => (
-                          <div key={n} className="h-1 flex-1 rounded-full transition-all"
-                            style={{ backgroundColor: n <= pwStrength.score ? pwStrength.color : 'rgba(255,255,255,0.08)' }} />
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <div
+                            key={n}
+                            className="h-1 flex-1 rounded-full transition-all"
+                            style={{
+                              backgroundColor: n <= pwStrength.score ? pwStrength.color : 'rgba(255,255,255,0.08)',
+                            }}
+                          />
                         ))}
                       </div>
-                      <p className="text-[11px]" style={{ color: pwStrength.color }}>{pwStrength.label}</p>
+                      <p className="text-[11px]" style={{ color: pwStrength.color }}>
+                        {pwStrength.label}
+                      </p>
                     </div>
                   )}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Confirm New Password</label>
-                  <input type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} placeholder="Re-enter new password"
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+                    Confirm New Password
+                  </label>
+                  <input
+                    type="password"
+                    value={confirmPw}
+                    onChange={(e) => setConfirmPw(e.target.value)}
+                    placeholder="Re-enter new password"
                     className={`w-full bg-slate-950 border rounded-xl px-4 py-2.5 sm:py-3 text-sm text-white outline-none focus:border-emerald-500 transition-colors placeholder:text-slate-600 ${
                       confirmPw && confirmPw !== newPw ? 'border-red-500' : 'border-slate-700'
                     }`}
@@ -152,35 +308,91 @@ export default function AdminSettingsPage() {
               </div>
             </div>
 
-            <button type="submit" disabled={profileLoading}
-              className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-sm rounded-xl transition-all disabled:opacity-50 cursor-pointer">
-              {profileLoading ? 'Saving...' : 'Save Changes'}
+            <button
+              type="submit"
+              disabled={profileLoading}
+              className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-sm rounded-xl transition-all disabled:opacity-50 cursor-pointer shadow-lg shadow-emerald-500/10"
+            >
+              {profileLoading ? 'Saving to Database...' : 'Save Profile Changes'}
             </button>
           </form>
-
-          {/* Env note */}
-          <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-4">
-            <p className="text-xs text-slate-400 leading-relaxed">
-              ⚙️ <strong className="text-slate-300">Admin credentials</strong> are managed via environment variables in <code className="text-emerald-400 bg-slate-800 px-1 rounded">apps/admin/.env</code>.
-              Update <code className="text-emerald-400 bg-slate-800 px-1 rounded">ADMIN_EMAIL</code> and <code className="text-emerald-400 bg-slate-800 px-1 rounded">ADMIN_PASSWORD</code> to change login credentials.
-            </p>
-          </div>
         </div>
       )}
 
       {/* ── Platform Tab ───────────────────────────────────────────────── */}
       {activeTab === 'platform' && (
         <div className="space-y-4 sm:space-y-5 animate-fade-in">
+          {/* Live System Diagnostics */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
-            <h3 className="font-bold text-white text-base">Environment Configuration</h3>
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-white text-base">Live Infrastructure Telemetry</h3>
+                <p className="text-[11px] text-slate-400">Real-time health check on active servers and external APIs</p>
+              </div>
+              <button
+                onClick={fetchLiveStatus}
+                disabled={testingStatus}
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+              >
+                <span className={testingStatus ? 'animate-spin' : ''}>↻</span>
+                <span>{testingStatus ? 'Verifying...' : 'Test Connection'}</span>
+              </button>
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-white font-medium">Aiven MySQL Database</p>
+                  <p className="text-[10px] text-slate-500">{systemStatus?.database.details || 'Connecting...'}</p>
+                </div>
+                <span className={`font-semibold shrink-0 ${systemStatus?.database.ok ? 'text-emerald-400' : 'text-red-400'}`}>
+                  {systemStatus?.database.ok ? `● ${systemStatus.database.latencyMs}ms Online` : '✕ Offline'}
+                </span>
+              </div>
+
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-white font-medium">Prisma Connection Pooling</p>
+                  <p className="text-[10px] text-slate-500">{systemStatus?.pool.details || 'Checking connection limit...'}</p>
+                </div>
+                <span className={`font-semibold shrink-0 ${systemStatus?.pool.ok ? 'text-emerald-400' : 'text-amber-400'}`}>
+                  {systemStatus?.pool.ok ? `● ${systemStatus.pool.active} Active Threads` : '⚠ Inactive'}
+                </span>
+              </div>
+
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-white font-medium">Nodemailer (Gmail SMTP)</p>
+                  <p className="text-[10px] text-slate-500">{systemStatus?.email.details || 'Checking handshake...'}</p>
+                </div>
+                <span className={`font-semibold shrink-0 ${systemStatus?.email.ok ? 'text-emerald-400' : 'text-amber-400'}`}>
+                  {systemStatus?.email.ok ? '● Handshake Verified' : '⚠ Action Required'}
+                </span>
+              </div>
+
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-white font-medium">Socket.IO Realtime Engine</p>
+                  <p className="text-[10px] text-slate-500">{systemStatus?.realtime.details || 'Checking port 5000...'}</p>
+                </div>
+                <span className={`font-semibold shrink-0 ${systemStatus?.realtime.ok ? 'text-emerald-400' : 'text-slate-500'}`}>
+                  {systemStatus?.realtime.ok ? '● Active (Port 5000)' : '○ Standby'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Environment Variables Reference */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
+            <h3 className="font-bold text-white text-base">Environment Configuration Reference</h3>
             <div className="space-y-3 text-sm">
               {[
-                { key: 'DATABASE_URL', desc: 'Aiven MySQL connection string with pool settings', file: '.env (root)' },
-                { key: 'GMAIL_USER', desc: 'Gmail address used to send booking confirmation emails', file: 'apps/web/.env' },
-                { key: 'GMAIL_APP_PASSWORD', desc: 'Gmail App Password (not your Gmail password)', file: 'apps/web/.env' },
-                { key: 'JWT_SECRET', desc: 'Secret key for signing user auth tokens', file: 'apps/web/.env' },
-                { key: 'ADMIN_EMAIL', desc: 'Admin panel login email', file: 'apps/admin/.env' },
-                { key: 'ADMIN_PASSWORD', desc: 'Admin panel login password', file: 'apps/admin/.env' },
+                { key: 'DATABASE_URL', desc: 'Aiven MySQL connection pool with pool_timeout & connection_limit', file: '.env (root)' },
+                { key: 'GMAIL_USER', desc: 'Sender Gmail for booking alerts & OTP authentication', file: 'apps/admin/.env' },
+                { key: 'GMAIL_APP_PASSWORD', desc: '16-character Google App Password (2FA enabled)', file: 'apps/admin/.env' },
+                { key: 'JWT_SECRET', desc: 'Cryptographic secret for signing admin httpOnly session tokens', file: 'apps/admin/.env' },
+                { key: 'ADMIN_EMAIL', desc: 'Default administrative account login email', file: 'apps/admin/.env' },
+                { key: 'ADMIN_PASSWORD', desc: 'Initial password seeded into database on first startup', file: 'apps/admin/.env' },
               ].map(({ key, desc, file }) => (
                 <div key={key} className="p-3.5 sm:p-4 bg-slate-950 border border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-3">
                   <code className="text-emerald-400 text-xs font-mono shrink-0 bg-emerald-500/5 px-2 py-0.5 rounded border border-emerald-500/10 self-start">
@@ -192,32 +404,6 @@ export default function AdminSettingsPage() {
                   </div>
                 </div>
               ))}
-            </div>
-          </div>
-
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
-            <h3 className="font-bold text-white text-base">Email System</h3>
-            <div className="space-y-2.5 text-xs text-slate-300">
-              <div className="flex items-center justify-between p-3 bg-slate-950 border border-slate-800 rounded-xl gap-2">
-                <span className="truncate">Booking confirmation email (to user)</span>
-                <span className="text-emerald-400 font-semibold shrink-0">● Enabled</span>
-              </div>
-              <div className="flex items-center justify-between p-3 bg-slate-950 border border-slate-800 rounded-xl gap-2">
-                <span className="truncate">Booking notification email (to owner)</span>
-                <span className="text-emerald-400 font-semibold shrink-0">● Enabled</span>
-              </div>
-              <div className="flex items-center justify-between p-3 bg-slate-950 border border-slate-800 rounded-xl gap-2">
-                <span className="truncate">OTP verification email</span>
-                <span className="text-emerald-400 font-semibold shrink-0">● Enabled</span>
-              </div>
-              <div className="flex items-center justify-between p-3 bg-slate-950 border border-slate-800 rounded-xl gap-2">
-                <span className="truncate">OTP rate limit (per user/day)</span>
-                <span className="text-blue-400 font-semibold shrink-0">3 attempts</span>
-              </div>
-              <div className="flex items-center justify-between p-3 bg-slate-950 border border-slate-800 rounded-xl gap-2">
-                <span className="truncate">OTP expiry window</span>
-                <span className="text-blue-400 font-semibold shrink-0">5 minutes</span>
-              </div>
             </div>
           </div>
         </div>

@@ -1,53 +1,78 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
-
-// Simple admin auth via env-defined credentials + session cookie
-// For a production admin app, replace this with a proper JWT flow
-
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@turf.com';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
+import { signAdminToken } from '@/lib/jwt';
+import { ensureAdminUser } from '@/lib/admin-user';
 
 export async function POST(request: NextRequest) {
   try {
     const { email, password } = await request.json();
     if (!email || !password) {
-      return NextResponse.json({ error: 'Email and password required' }, { status: 400 });
+      return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
     }
 
-    // Check against env credentials first
-    if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase() && password === ADMIN_PASSWORD) {
-      const response = NextResponse.json({ success: true, admin: { email: ADMIN_EMAIL, name: 'Super Admin' } });
-      response.cookies.set('admin_session', 'authenticated', {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 24 * 60 * 60,
-        path: '/',
-      });
-      return response;
+    const trimmedEmail = email.trim().toLowerCase();
+
+    // Ensure default admin exists if DB has no admin yet
+    await ensureAdminUser();
+
+    // Find admin user in database
+    const admin = await prisma.user.findFirst({
+      where: {
+        email: trimmedEmail,
+        role: 'ADMIN',
+      },
+    });
+
+    if (!admin) {
+      return NextResponse.json(
+        { error: 'No administrator account found with this email address.' },
+        { status: 404 }
+      );
     }
 
-    // Also check if any User with ADMIN role exists
-    const adminUser = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
-    if (adminUser && adminUser.role === 'ADMIN' && adminUser.passwordHash) {
-      const valid = await bcrypt.compare(password, adminUser.passwordHash);
-      if (valid) {
-        const response = NextResponse.json({ success: true, admin: { email: adminUser.email, name: adminUser.name } });
-        response.cookies.set('admin_session', `admin:${adminUser.id}`, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: 'lax',
-          maxAge: 24 * 60 * 60,
-          path: '/',
-        });
-        return response;
-      }
+    if (!admin.passwordHash) {
+      return NextResponse.json(
+        { error: 'This admin account has no password set. Please use OTP login.' },
+        { status: 400 }
+      );
     }
 
-    return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
+    const isValid = await bcrypt.compare(password, admin.passwordHash);
+    if (!isValid) {
+      return NextResponse.json(
+        { error: 'Invalid password. Please check your credentials.' },
+        { status: 401 }
+      );
+    }
+
+    const token = signAdminToken({
+      adminId: admin.id,
+      email: admin.email || trimmedEmail,
+      name: admin.name,
+      role: 'ADMIN',
+    });
+
+    const session = {
+      id: admin.id,
+      name: admin.name,
+      email: admin.email,
+      phone: admin.phone,
+      role: admin.role,
+    };
+
+    const response = NextResponse.json({ success: true, admin: session });
+    response.cookies.set('admin_auth_token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60,
+      path: '/',
+    });
+
+    return response;
   } catch (err) {
     console.error('[POST /api/admin/auth/login]', err);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: 'Internal server error during login' }, { status: 500 });
   }
 }

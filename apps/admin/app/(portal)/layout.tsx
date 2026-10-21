@@ -1,15 +1,42 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
 import Navbar from '@/components/Navbar';
+import { useAdminAuth } from '@/lib/auth-context';
 
 export default function AdminPortalLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const router = useRouter();
+  const { admin, loading } = useAdminAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    if (!loading && !admin) {
+      router.replace('/login');
+    }
+  }, [admin, loading, router]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center gap-3">
+        <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-lg shadow-lg shadow-emerald-500/20 animate-pulse">
+          T
+        </div>
+        <p className="text-xs text-slate-500 tracking-wider uppercase font-semibold">
+          Loading Control Center...
+        </p>
+      </div>
+    );
+  }
+
+  if (!admin) {
+    return null; // Will redirect in useEffect
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex">

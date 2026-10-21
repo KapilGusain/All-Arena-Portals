@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
+import { useAdminAuth } from '@/lib/auth-context';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', href: '/dashboard', icon: '📊' },
@@ -14,6 +15,17 @@ const NAV_ITEMS = [
 
 function NavContent({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
+  const { admin, logout } = useAdminAuth();
+
+  const displayName = admin?.name || 'Administrator';
+  const displayEmail = admin?.email || 'admin@turf.com';
+  const initials = displayName
+    .split(' ')
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || 'AD';
 
   return (
     <div className="flex flex-col h-full bg-slate-900">
@@ -69,20 +81,39 @@ function NavContent({ onClose }: { onClose?: () => void }) {
             </Link>
           );
         })}
-      </nav>
 
-      {/* Admin profile footer */}
-      <div className="p-4 border-t border-slate-800/80 mt-auto">
-        <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
-          <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0 border border-emerald-500/30">
-            AD
+      {/* Admin profile footer with Sign Out */}
+      <div className="p-4 border-t border-slate-800/80 mt-auto space-y-2">
+        <Link
+          href="/settings"
+          onClick={onClose}
+          className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-800/90 border border-slate-700/50 transition-colors group cursor-pointer"
+        >
+          <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center shrink-0 border border-emerald-500/30">
+            {initials}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-semibold text-white truncate">Super Admin</p>
-            <p className="text-[10px] text-slate-400 truncate">admin@turf.com</p>
+            <p className="text-xs font-semibold text-white truncate group-hover:text-emerald-400 transition-colors">
+              {displayName}
+            </p>
+            <p className="text-[10px] text-slate-400 truncate">{displayEmail}</p>
           </div>
-        </div>
+          <span className="text-slate-500 group-hover:text-white text-xs">⚙️</span>
+        </Link>
+
+        <button
+          onClick={() => {
+            if (window.confirm('Are you sure you want to sign out from the Admin Control Center?')) {
+              logout();
+            }
+          }}
+          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 font-semibold text-xs transition-colors cursor-pointer"
+        >
+          <span>🚪</span>
+          <span>Sign Out</span>
+        </button>
       </div>
+      </nav>
     </div>
   );
 }
