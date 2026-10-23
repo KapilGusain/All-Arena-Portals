@@ -13,7 +13,7 @@ function generateRef(): string {
 }
 
 // Helper to notify Socket.IO API server for realtime UI updates (Secured with secret)
-async function emitRealtimeEvent(event: string, turfId: string, ownerId: string | undefined, date: string, payload: unknown) {
+async function emitRealtimeEvent(event: string, turfId: string | undefined, ownerId: string | undefined, date: string, payload: unknown) {
   try {
     const apiUrl = process.env.SOCKET_API_URL || 'http://localhost:5000';
     const secret = process.env.INTERNAL_BROADCAST_SECRET || process.env.JWT_SECRET || '';
@@ -152,14 +152,16 @@ export async function POST(request: NextRequest) {
       ...new Set([...allBooked.map((b) => b.hour), ...allBlocked.map((b) => b.hour)]),
     ];
 
-    // Trigger realtime broadcasts via Socket.IO server
+    // Trigger realtime broadcasts via Socket.IO server:
+    // 1. Public turf room ONLY receives sanitized slot availability updates
+    // 2. Full customer booking details are sent EXCLUSIVELY to the authenticated owner room
     await Promise.all([
       emitRealtimeEvent('slot_updated', turfId, turf.ownerId, date, {
         turfId,
         date,
         bookedHours: updatedBookedHours,
       }),
-      emitRealtimeEvent('booking_created', turfId, turf.ownerId, date, parsedBooking),
+      emitRealtimeEvent('booking_created', undefined, turf.ownerId, date, parsedBooking),
     ]);
 
     // Send booking confirmation emails asynchronously

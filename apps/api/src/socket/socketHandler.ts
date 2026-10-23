@@ -1,6 +1,12 @@
 import { Server, Socket } from 'socket.io';
 import jwt from 'jsonwebtoken';
 
+function parseCookie(cookieHeader: string | undefined, name: string): string | null {
+  if (!cookieHeader) return null;
+  const match = cookieHeader.match(new RegExp(`(^|;\\s*)${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[2]) : null;
+}
+
 function verifyOwnerToken(token: string): { ownerId: string } | null {
   const secret = process.env.OWNER_JWT_SECRET || process.env.JWT_SECRET;
   if (!secret) {
@@ -8,7 +14,7 @@ function verifyOwnerToken(token: string): { ownerId: string } | null {
     return null;
   }
   try {
-    const decoded = jwt.verify(token, secret) as { ownerId: string };
+    const decoded = jwt.verify(token, secret) as { ownerId: string; scope?: string };
     if (decoded && decoded.ownerId) {
       return decoded;
     }
@@ -65,6 +71,10 @@ export function setupSocket(io: Server): void {
         }
 
         if (!token) {
+          token = parseCookie(socket.handshake.headers?.cookie, 'owner_auth_token') || undefined;
+        }
+
+        if (!token) {
           console.warn(
             `[SOCKET SECURITY] Unauthorized subscription attempt to owner:${targetOwnerId} (socket: ${socket.id})`
           );
@@ -107,9 +117,8 @@ export function notifySlotUpdate(io: Server, turfId: string, date: string, paylo
   io.to(`turf:${turfId}`).emit('slot_updated', { turfId, date, payload });
 }
 
-// Broadcast new booking to turf room and owner room
+// Broadcast new booking EXCLUSIVELY to authenticated owner room
 export function notifyBookingCreated(io: Server, turfId: string, ownerId: string | undefined, booking: unknown): void {
-  io.to(`turf:${turfId}`).emit('booking_created', booking);
   if (ownerId) {
     io.to(`owner:${ownerId}`).emit('booking_created', booking);
   }

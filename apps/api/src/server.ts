@@ -89,14 +89,30 @@ app.post('/api/realtime/broadcast', (req, res) => {
     return;
   }
 
-  if (turfId) {
-    io.to(`turf:${turfId}`).emit(event, payload);
-  }
-  if (ownerId) {
-    io.to(`owner:${ownerId}`).emit(event, payload);
-  }
-  if (!turfId && !ownerId) {
-    io.emit(event, payload);
+  // CRITICAL PRIVACY CONTROL:
+  // Customer personal details (booking_created) must NEVER be broadcast to public turf rooms.
+  // They are strictly routed to the authenticated owner room (owner:{ownerId}).
+  if (event === 'booking_created') {
+    if (ownerId) {
+      io.to(`owner:${ownerId}`).emit('booking_created', payload);
+    }
+  } else if (event === 'slot_updated') {
+    if (turfId) {
+      io.to(`turf:${turfId}`).emit('slot_updated', payload);
+    }
+    if (ownerId) {
+      io.to(`owner:${ownerId}`).emit('slot_updated', payload);
+    }
+  } else {
+    if (turfId) {
+      io.to(`turf:${turfId}`).emit(event, payload);
+    }
+    if (ownerId) {
+      io.to(`owner:${ownerId}`).emit(event, payload);
+    }
+    if (!turfId && !ownerId) {
+      io.emit(event, payload);
+    }
   }
 
   res.json({ success: true });

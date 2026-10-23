@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useOwnerAuth } from '@/lib/auth-context';
+import { getSocket, getSocketToken } from '@/lib/socket';
 
 interface BookingFromAPI {
   id: string;
@@ -41,7 +42,6 @@ const statusLabel: Record<string, string> = {
   CANCELLED: '❌ Cancelled',
 };
 
-import { getSocket } from '@/lib/socket';
 
 export default function DashboardPage() {
   const { owner } = useOwnerAuth();
@@ -80,8 +80,9 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!ownerId) return;
     const socket = getSocket();
-    const token = typeof window !== 'undefined' ? localStorage.getItem('turf_owner_token') : null;
-    socket.emit('join_owner_room', { ownerId, token });
+    getSocketToken().then((token) => {
+      socket.emit('join_owner_room', { ownerId, token: token || undefined });
+    });
     if (turfId) socket.emit('join_turf_room', turfId);
 
     const handleNewBooking = (newBooking: any) => {

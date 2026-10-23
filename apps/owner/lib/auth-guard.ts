@@ -8,7 +8,7 @@ export type AuthOwnerResult =
 
 /**
  * Validates owner_auth_token cookie or Bearer authorization header.
- * Verifies JWT signature and confirms the owner exists in the database.
+ * Verifies JWT signature, confirms owner exists in DB, and enforces emailVerified + APPROVED status.
  */
 export async function authenticateOwner(request: NextRequest): Promise<AuthOwnerResult> {
   const cookieToken = request.cookies.get('owner_auth_token')?.value;
@@ -39,7 +39,7 @@ export async function authenticateOwner(request: NextRequest): Promise<AuthOwner
 
   const ownerRecord = await prisma.owner.findUnique({
     where: { id: payload.ownerId },
-    select: { id: true, email: true, status: true },
+    select: { id: true, email: true, status: true, emailVerified: true },
   });
 
   if (!ownerRecord) {
@@ -47,6 +47,26 @@ export async function authenticateOwner(request: NextRequest): Promise<AuthOwner
       success: false,
       response: NextResponse.json(
         { error: 'Forbidden: Owner account not found' },
+        { status: 403 }
+      ),
+    };
+  }
+
+  if (!ownerRecord.emailVerified) {
+    return {
+      success: false,
+      response: NextResponse.json(
+        { error: 'Forbidden: Email verification required before accessing portal APIs' },
+        { status: 403 }
+      ),
+    };
+  }
+
+  if (ownerRecord.status !== 'APPROVED') {
+    return {
+      success: false,
+      response: NextResponse.json(
+        { error: `Forbidden: Owner account status is ${ownerRecord.status.toLowerCase()} administrator approval` },
         { status: 403 }
       ),
     };

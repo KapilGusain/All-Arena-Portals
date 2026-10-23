@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { authenticateOwner } from '@/lib/auth-guard';
+import { isValidDateStr, validateSlotBlockInput } from '@turf/validation';
 
 // GET /api/slots?turfId=&date= — returns booked + blocked hours for a date
 export async function GET(request: NextRequest) {
@@ -8,15 +9,15 @@ export async function GET(request: NextRequest) {
   const turfId = searchParams.get('turfId');
   const date = searchParams.get('date');
 
-  if (!turfId || !date) {
-    return NextResponse.json({ error: 'turfId and date are required' }, { status: 400 });
+  if (!turfId || !date || !isValidDateStr(date)) {
+    return NextResponse.json({ error: 'Valid turfId and date (YYYY-MM-DD) are required' }, { status: 400 });
   }
 
   try {
-    const [bookings, blocked] = await Promise.all([
-      prisma.booking.findMany({
-        where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
-        select: { slots: true },
+    const [booked, blocked] = await Promise.all([
+      prisma.bookedSlot.findMany({
+        where: { turfId, date },
+        select: { hour: true },
       }),
       prisma.blockedSlot.findMany({
         where: { turfId, date },
@@ -24,8 +25,8 @@ export async function GET(request: NextRequest) {
       }),
     ]);
 
-    const bookedHours = bookings.flatMap((b: { slots: string }) => JSON.parse(b.slots) as number[]);
-    const blockedHours = blocked.map((b: { hour: number }) => b.hour);
+    const bookedHours = booked.map((b) => b.hour);
+    const blockedHours = blocked.map((b) => b.hour);
 
     return NextResponse.json({ bookedHours, blockedHours });
   } catch (err) {
@@ -52,10 +53,10 @@ async function emitRealtimeEvent(event: string, turfId: string, ownerId: string 
 }
 
 async function broadcastUpdatedSlots(turfId: string, ownerId: string | undefined, date: string) {
-  const [bookings, blocked] = await Promise.all([
-    prisma.booking.findMany({
-      where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
-      select: { slots: true },
+  const [booked, blocked] = await Promise.all([
+    prisma.bookedSlot.findMany({
+      where: { turfId, date },
+      select: { hour: true },
     }),
     prisma.blockedSlot.findMany({
       where: { turfId, date },
@@ -63,7 +64,7 @@ async function broadcastUpdatedSlots(turfId: string, ownerId: string | undefined
     }),
   ]);
 
-  const bookedHours = bookings.flatMap((b) => JSON.parse(b.slots) as number[]);
+  const bookedHours = booked.map((b) => b.hour);
   const blockedHours = blocked.map((b) => b.hour);
   const unavailable = [...new Set([...bookedHours, ...blockedHours])];
 
@@ -75,16 +76,13 @@ async function broadcastUpdatedSlots(turfId: string, ownerId: string | undefined
   });
 }
 
-// POST /api/slots — block a slot (Owner only)
+// POST /api/slots — block a slot (Owner only, strictly validated)
 export async function POST(request: NextRequest) {
   const auth = await authenticateOwner(request);
   if (!auth.success) return auth.response;
 
   try {
     const { turfId, date, hour, reason } = await request.json();
-    if (!turfId || !date || hour === undefined) {
-      return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
-    }
 
     // Verify ownership using verified ownerId from JWT
     const turf = await prisma.turf.findFirst({
@@ -94,10 +92,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Access denied: Turf not found or not owned by you' }, { status: 403 });
     }
 
+    // Strict validation on date format, past-date, and hour within turf operating hours
+    const validation = validateSlotBlockInput({
+      turfId,
+      date,
+      hour,
+      openHour: turf.openHour,
+      closeHour: turf.closeHour,
+    });
+    if (!validation.valid) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
+    }
+
+    const hourNum = Number(hour);
+    const cleanReason = typeof reason === 'string' ? reason.slice(0, 200).trim() : null;
+
     await prisma.blockedSlot.upsert({
-      where: { turfId_date_hour: { turfId, date, hour: Number(hour) } },
-      create: { turfId, date, hour: Number(hour), reason },
-      update: { reason },
+      where: { turfId_date_hour: { turfId, date, hour: hourNum } },
+      create: { turfId, date, hour: hourNum, reason: cleanReason },
+      update: { reason: cleanReason },
     });
 
     await broadcastUpdatedSlots(turfId, auth.owner.ownerId, date);
@@ -109,15 +122,15 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// DELETE /api/slots — unblock a slot or all slots for a date (Owner only)
+// DELETE /api/slots — unblock a slot or all slots for a date (Owner only, strictly validated)
 export async function DELETE(request: NextRequest) {
   const auth = await authenticateOwner(request);
   if (!auth.success) return auth.response;
 
   try {
     const { turfId, date, hour } = await request.json();
-    if (!turfId || !date) {
-      return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
+    if (!turfId || !date || !isValidDateStr(date)) {
+      return NextResponse.json({ error: 'Valid turfId and date (YYYY-MM-DD) are required' }, { status: 400 });
     }
 
     // Verify ownership using verified ownerId from JWT
@@ -132,7 +145,17 @@ export async function DELETE(request: NextRequest) {
       // Unblock all for date
       await prisma.blockedSlot.deleteMany({ where: { turfId, date } });
     } else {
-      await prisma.blockedSlot.deleteMany({ where: { turfId, date, hour: Number(hour) } });
+      const hourNum = Number(hour);
+      if (!Number.isInteger(hourNum) || hourNum < 0 || hourNum > 23) {
+        return NextResponse.json({ error: 'Valid hour (0-23) is required' }, { status: 400 });
+      }
+      if (hourNum < turf.openHour || hourNum >= turf.closeHour) {
+        return NextResponse.json(
+          { error: `Slot hour (${hourNum}:00) is outside operating hours (${turf.openHour}:00 - ${turf.closeHour}:00)` },
+          { status: 400 }
+        );
+      }
+      await prisma.blockedSlot.deleteMany({ where: { turfId, date, hour: hourNum } });
     }
 
     await broadcastUpdatedSlots(turfId, auth.owner.ownerId, date);

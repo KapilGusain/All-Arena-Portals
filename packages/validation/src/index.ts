@@ -36,6 +36,35 @@ export function isValidSlots(slots: unknown): slots is number[] {
   return slots.every((s) => typeof s === 'number' && Number.isInteger(s) && s >= 0 && s <= 23);
 }
 
+// ─── Slot Block/Unblock Validation ───────────────────────────────────────────
+export function validateSlotBlockInput(input: {
+  turfId?: string;
+  date?: string;
+  hour?: unknown;
+  openHour?: number;
+  closeHour?: number;
+}): { valid: boolean; error?: string } {
+  if (!input.turfId?.trim()) return { valid: false, error: 'Turf ID is required' };
+  if (!input.date || !isValidDateStr(input.date)) return { valid: false, error: 'Valid date format (YYYY-MM-DD) is required' };
+  if (isPastDateStr(input.date)) return { valid: false, error: 'Cannot block slots for a date in the past' };
+
+  const h = Number(input.hour);
+  if (input.hour === undefined || input.hour === null || !Number.isInteger(h) || h < 0 || h > 23) {
+    return { valid: false, error: 'Valid hour (0-23) is required' };
+  }
+
+  if (input.openHour !== undefined && input.closeHour !== undefined) {
+    if (h < input.openHour || h >= input.closeHour) {
+      return {
+        valid: false,
+        error: `Slot hour (${h}:00) is outside turf operating hours (${input.openHour}:00 - ${input.closeHour}:00)`,
+      };
+    }
+  }
+
+  return { valid: true };
+}
+
 // ─── Booking Request Validation ───────────────────────────────────────────────
 export interface BookingValidationError {
   valid: boolean;

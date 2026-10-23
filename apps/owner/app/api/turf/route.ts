@@ -68,6 +68,12 @@ export async function POST(request: NextRequest) {
     if (!surface?.trim()) return NextResponse.json({ error: 'Surface type is required' }, { status: 400 });
     if (!pricePerHour || isNaN(Number(pricePerHour))) return NextResponse.json({ error: 'Valid price per hour is required' }, { status: 400 });
 
+    const openH = Number(openHour) || 6;
+    const closeH = Number(closeHour) || 23;
+    if (openH >= closeH) {
+      return NextResponse.json({ error: 'Close hour must be greater than open hour' }, { status: 400 });
+    }
+
     // Check owner doesn't already have a turf
     const existing = await prisma.turf.findFirst({ where: { ownerId } });
     if (existing) {
@@ -88,8 +94,8 @@ export async function POST(request: NextRequest) {
         dimensions: dimensions?.trim() || null,
         capacity: capacity?.trim() || null,
         pricePerHour: Number(pricePerHour),
-        openHour: Number(openHour) || 6,
-        closeHour: Number(closeHour) || 23,
+        openHour: openH,
+        closeHour: closeH,
         sports: JSON.stringify(Array.isArray(sports) ? sports : []),
         amenities: JSON.stringify(Array.isArray(amenities) ? amenities : []),
         images: JSON.stringify(Array.isArray(images) ? images : []),
@@ -113,7 +119,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// PATCH /api/turf — update the authenticated owner's turf
+// PATCH /api/turf — update the authenticated owner's turf with strict allowlist
 export async function PATCH(request: NextRequest) {
   const auth = await authenticateOwner(request);
   if (!auth.success) return auth.response;
@@ -122,26 +128,134 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { id, images, amenities, sports, ...rest } = body;
+    const { id } = body;
 
-    if (!id) {
+    if (!id || typeof id !== 'string') {
       return NextResponse.json({ error: 'Turf ID required' }, { status: 400 });
     }
 
-    // Verify ownership using authenticated ownerId
+    // Verify ownership
     const existing = await prisma.turf.findFirst({ where: { id, ownerId } });
     if (!existing) {
       return NextResponse.json({ error: 'Turf not found or access denied' }, { status: 403 });
     }
 
+    // Explicit allowlist of editable fields
+    const updateData: Record<string, unknown> = {};
+
+    if (body.name !== undefined) {
+      if (typeof body.name !== 'string' || !body.name.trim()) {
+        return NextResponse.json({ error: 'Valid turf name is required' }, { status: 400 });
+      }
+      updateData.name = body.name.trim();
+    }
+
+    if (body.tagline !== undefined) {
+      updateData.tagline = typeof body.tagline === 'string' ? body.tagline.trim() : null;
+    }
+
+    if (body.location !== undefined) {
+      if (typeof body.location !== 'string' || !body.location.trim()) {
+        return NextResponse.json({ error: 'Valid location is required' }, { status: 400 });
+      }
+      updateData.location = body.location.trim();
+    }
+
+    if (body.city !== undefined) {
+      if (typeof body.city !== 'string' || !body.city.trim()) {
+        return NextResponse.json({ error: 'Valid city is required' }, { status: 400 });
+      }
+      updateData.city = body.city.trim();
+    }
+
+    if (body.address !== undefined) {
+      updateData.address = typeof body.address === 'string' ? body.address.trim() : null;
+    }
+
+    if (body.mapUrl !== undefined) {
+      updateData.mapUrl = typeof body.mapUrl === 'string' ? body.mapUrl.trim() : null;
+    }
+
+    if (body.description !== undefined) {
+      updateData.description = typeof body.description === 'string' ? body.description.trim() : null;
+    }
+
+    if (body.surface !== undefined) {
+      if (typeof body.surface !== 'string' || !body.surface.trim()) {
+        return NextResponse.json({ error: 'Valid surface type is required' }, { status: 400 });
+      }
+      updateData.surface = body.surface.trim();
+    }
+
+    if (body.size !== undefined) {
+      updateData.size = typeof body.size === 'string' ? body.size.trim() : '5-a-side';
+    }
+
+    if (body.dimensions !== undefined) {
+      updateData.dimensions = typeof body.dimensions === 'string' ? body.dimensions.trim() : null;
+    }
+
+    if (body.capacity !== undefined) {
+      updateData.capacity = typeof body.capacity === 'string' ? body.capacity.trim() : null;
+    }
+
+    if (body.pricePerHour !== undefined) {
+      const price = Number(body.pricePerHour);
+      if (isNaN(price) || price <= 0) {
+        return NextResponse.json({ error: 'Price per hour must be a positive number' }, { status: 400 });
+      }
+      updateData.pricePerHour = price;
+    }
+
+    let openHour = existing.openHour;
+    let closeHour = existing.closeHour;
+
+    if (body.openHour !== undefined) {
+      const oh = Number(body.openHour);
+      if (isNaN(oh) || oh < 0 || oh > 23) {
+        return NextResponse.json({ error: 'Open hour must be between 0 and 23' }, { status: 400 });
+      }
+      openHour = oh;
+      updateData.openHour = oh;
+    }
+
+    if (body.closeHour !== undefined) {
+      const ch = Number(body.closeHour);
+      if (isNaN(ch) || ch < 0 || ch > 23) {
+        return NextResponse.json({ error: 'Close hour must be between 0 and 23' }, { status: 400 });
+      }
+      closeHour = ch;
+      updateData.closeHour = ch;
+    }
+
+    if (openHour >= closeHour) {
+      return NextResponse.json({ error: 'Close hour must be greater than open hour' }, { status: 400 });
+    }
+
+    if (body.images !== undefined) {
+      if (!Array.isArray(body.images)) {
+        return NextResponse.json({ error: 'Images must be an array' }, { status: 400 });
+      }
+      updateData.images = JSON.stringify(body.images);
+    }
+
+    if (body.amenities !== undefined) {
+      if (!Array.isArray(body.amenities)) {
+        return NextResponse.json({ error: 'Amenities must be an array' }, { status: 400 });
+      }
+      updateData.amenities = JSON.stringify(body.amenities);
+    }
+
+    if (body.sports !== undefined) {
+      if (!Array.isArray(body.sports)) {
+        return NextResponse.json({ error: 'Sports must be an array' }, { status: 400 });
+      }
+      updateData.sports = JSON.stringify(body.sports);
+    }
+
     const updated = await prisma.turf.update({
       where: { id },
-      data: {
-        ...rest,
-        ...(images !== undefined && { images: JSON.stringify(images) }),
-        ...(amenities !== undefined && { amenities: JSON.stringify(amenities) }),
-        ...(sports !== undefined && { sports: JSON.stringify(sports) }),
-      },
+      data: updateData,
     });
 
     return NextResponse.json({

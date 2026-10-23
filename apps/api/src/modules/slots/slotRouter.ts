@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import prisma from '@turf/db';
+import { isValidDateStr, validateSlotBlockInput } from '@turf/validation';
 import jwt from 'jsonwebtoken';
 
 export const slotRouter = Router();
@@ -22,8 +23,8 @@ function verifyOwner(req: Request): string | null {
 slotRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { turfId, date } = req.query;
-    if (!turfId || !date || typeof turfId !== 'string' || typeof date !== 'string') {
-      res.status(400).json({ success: false, error: 'turfId and date query parameters are required' });
+    if (!turfId || !date || typeof turfId !== 'string' || typeof date !== 'string' || !isValidDateStr(date)) {
+      res.status(400).json({ success: false, error: 'Valid turfId and date (YYYY-MM-DD) query parameters are required' });
       return;
     }
 
@@ -52,7 +53,7 @@ slotRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
-// POST /api/slots/block — owner block slot (AUTHENTICATED)
+// POST /api/slots/block — owner block slot (AUTHENTICATED & VALIDATED)
 slotRouter.post('/block', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const ownerId = verifyOwner(req);
@@ -62,10 +63,6 @@ slotRouter.post('/block', async (req: Request, res: Response, next: NextFunction
     }
 
     const { turfId, date, hour, reason } = req.body;
-    if (!turfId || !date || hour === undefined) {
-      res.status(400).json({ success: false, error: 'turfId, date, and hour are required' });
-      return;
-    }
 
     const turf = await prisma.turf.findFirst({ where: { id: turfId, ownerId } });
     if (!turf) {
@@ -73,10 +70,25 @@ slotRouter.post('/block', async (req: Request, res: Response, next: NextFunction
       return;
     }
 
+    const validation = validateSlotBlockInput({
+      turfId,
+      date,
+      hour,
+      openHour: turf.openHour,
+      closeHour: turf.closeHour,
+    });
+    if (!validation.valid) {
+      res.status(400).json({ success: false, error: validation.error });
+      return;
+    }
+
+    const hourNum = Number(hour);
+    const cleanReason = typeof reason === 'string' ? reason.slice(0, 200).trim() : null;
+
     const slot = await prisma.blockedSlot.upsert({
-      where: { turfId_date_hour: { turfId, date, hour: Number(hour) } },
-      create: { turfId, date, hour: Number(hour), reason },
-      update: { reason },
+      where: { turfId_date_hour: { turfId, date, hour: hourNum } },
+      create: { turfId, date, hour: hourNum, reason: cleanReason },
+      update: { reason: cleanReason },
     });
 
     res.json({ success: true, slot });
@@ -85,7 +97,7 @@ slotRouter.post('/block', async (req: Request, res: Response, next: NextFunction
   }
 });
 
-// DELETE /api/slots/unblock — owner unblock slot (AUTHENTICATED)
+// DELETE /api/slots/unblock — owner unblock slot (AUTHENTICATED & VALIDATED)
 slotRouter.delete('/unblock', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const ownerId = verifyOwner(req);
@@ -95,8 +107,8 @@ slotRouter.delete('/unblock', async (req: Request, res: Response, next: NextFunc
     }
 
     const { turfId, date, hour } = req.body;
-    if (!turfId || !date || hour === undefined) {
-      res.status(400).json({ success: false, error: 'turfId, date, and hour are required' });
+    if (!turfId || !date || !isValidDateStr(date)) {
+      res.status(400).json({ success: false, error: 'Valid turfId and date (YYYY-MM-DD) are required' });
       return;
     }
 
@@ -106,7 +118,24 @@ slotRouter.delete('/unblock', async (req: Request, res: Response, next: NextFunc
       return;
     }
 
-    await prisma.blockedSlot.deleteMany({ where: { turfId, date, hour: Number(hour) } });
+    if (hour === null || hour === undefined) {
+      await prisma.blockedSlot.deleteMany({ where: { turfId, date } });
+    } else {
+      const hourNum = Number(hour);
+      if (!Number.isInteger(hourNum) || hourNum < 0 || hourNum > 23) {
+        res.status(400).json({ success: false, error: 'Valid hour (0-23) is required' });
+        return;
+      }
+      if (hourNum < turf.openHour || hourNum >= turf.closeHour) {
+        res.status(400).json({
+          success: false,
+          error: `Slot hour (${hourNum}:00) is outside operating hours (${turf.openHour}:00 - ${turf.closeHour}:00)`,
+        });
+        return;
+      }
+      await prisma.blockedSlot.deleteMany({ where: { turfId, date, hour: hourNum } });
+    }
+
     res.json({ success: true, message: 'Slot unblocked successfully' });
   } catch (err) {
     next(err);
