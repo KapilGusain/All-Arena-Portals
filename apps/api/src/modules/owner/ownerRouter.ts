@@ -1,17 +1,39 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import prisma from '@turf/db';
+import jwt from 'jsonwebtoken';
 
 export const ownerRouter = Router();
 
-// GET /api/owner/turf — fetch owner's turf details
+function verifyOwner(req: Request): string | null {
+  const authHeader = req.headers.authorization;
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+  if (!token) return null;
+  const secret = process.env.OWNER_JWT_SECRET || process.env.JWT_SECRET;
+  if (!secret) return null;
+  try {
+    const payload = jwt.verify(token, secret) as { ownerId: string };
+    return payload?.ownerId || null;
+  } catch {
+    return null;
+  }
+}
+
+// GET /api/owner/turf — fetch authenticated owner's turf details
 ownerRouter.get('/turf', async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const ownerId = verifyOwner(req);
+    if (!ownerId) {
+      res.status(401).json({ success: false, error: 'Unauthorized: Owner authentication required' });
+      return;
+    }
+
     const turf = await prisma.turf.findFirst({
+      where: { ownerId },
       orderBy: { createdAt: 'asc' },
     });
 
     if (!turf) {
-      res.status(404).json({ success: false, error: 'No turf found' });
+      res.status(404).json({ success: false, error: 'No turf found for this owner' });
       return;
     }
 
@@ -29,10 +51,28 @@ ownerRouter.get('/turf', async (req: Request, res: Response, next: NextFunction)
   }
 });
 
-// PATCH /api/owner/turf — update owner turf details
+// PATCH /api/owner/turf — update authenticated owner turf details
 ownerRouter.patch('/turf', async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const ownerId = verifyOwner(req);
+    if (!ownerId) {
+      res.status(401).json({ success: false, error: 'Unauthorized: Owner authentication required' });
+      return;
+    }
+
     const { id, name, tagline, location, city, address, pricePerHour, openHour, closeHour, sports, amenities, images, isActive } = req.body;
+
+    if (!id) {
+      res.status(400).json({ success: false, error: 'Turf id is required' });
+      return;
+    }
+
+    // Verify ownership
+    const existing = await prisma.turf.findFirst({ where: { id, ownerId } });
+    if (!existing) {
+      res.status(403).json({ success: false, error: 'Forbidden: You do not own this turf' });
+      return;
+    }
 
     const data: Record<string, unknown> = {};
     if (name !== undefined) data.name = name;

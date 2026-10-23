@@ -7,98 +7,179 @@ exports.bookingRouter = void 0;
 const express_1 = require("express");
 const db_1 = __importDefault(require("@turf/db"));
 const validation_1 = require("@turf/validation");
+const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 exports.bookingRouter = (0, express_1.Router)();
 function generateRef() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const random = Array.from({ length: 8 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
     return `TRF-${random}`;
 }
-// POST /api/bookings — create booking
+// POST /api/bookings — create booking with atomic transaction and DB unique slot constraint
 exports.bookingRouter.post('/', async (req, res, next) => {
     try {
-        const { valid, errors } = (0, validation_1.validateBookingInput)(req.body);
-        if (!valid) {
-            res.status(400).json({ success: false, errors });
-            return;
-        }
-        const { turfId, date, slots, totalAmount, userName, userPhone } = req.body;
-        // Check turf
+        const { turfId, date, slots, userName, userPhone } = req.body;
         const turf = await db_1.default.turf.findUnique({ where: { id: turfId } });
         if (!turf || !turf.isActive) {
             res.status(404).json({ success: false, error: 'Turf not found or inactive' });
             return;
         }
-        // Check existing booking conflicts
-        const existing = await db_1.default.booking.findMany({
-            where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
+        // Comprehensive validation including operating hours
+        const { valid, errors } = (0, validation_1.validateBookingInput)({
+            turfId,
+            date,
+            slots,
+            userName,
+            userPhone,
+            openHour: turf.openHour,
+            closeHour: turf.closeHour,
         });
-        const bookedHours = existing.flatMap((b) => JSON.parse(b.slots));
-        const conflict = slots.some((h) => bookedHours.includes(h));
-        if (conflict) {
-            res.status(409).json({ success: false, error: 'One or more requested slots are already booked' });
+        if (!valid) {
+            res.status(400).json({ success: false, errors, error: errors[0] });
             return;
         }
-        // Check blocked slots
-        const blocked = await db_1.default.blockedSlot.findMany({
-            where: { turfId, date, hour: { in: slots } },
-        });
-        if (blocked.length > 0) {
-            res.status(409).json({ success: false, error: 'One or more slots are blocked by the owner' });
-            return;
-        }
-        const user = await db_1.default.user.upsert({
-            where: { phone: userPhone.trim() },
-            update: { name: userName.trim() },
-            create: { phone: userPhone.trim(), name: userName.trim() },
-        });
-        const booking = await db_1.default.booking.create({
-            data: {
-                bookingRef: generateRef(),
-                turfId,
-                userId: user.id,
-                userName: userName.trim(),
-                userPhone: userPhone.trim(),
-                date,
-                slots: JSON.stringify(slots.sort((a, b) => a - b)),
-                totalAmount: totalAmount ?? turf.pricePerHour * slots.length,
-                status: 'CONFIRMED',
-            },
+        const sortedSlots = [...slots].sort((a, b) => a - b);
+        // CRITICAL: totalAmount is strictly calculated server-side
+        const calculatedTotalAmount = turf.pricePerHour * sortedSlots.length;
+        // Atomic transaction backed by BookedSlot unique constraint
+        const newBooking = await db_1.default.$transaction(async (tx) => {
+            // 1. Check existing booked slot constraints
+            const existingBooked = await tx.bookedSlot.findMany({
+                where: { turfId, date, hour: { in: sortedSlots } },
+            });
+            if (existingBooked.length > 0) {
+                const err = new Error('SLOT_ALREADY_BOOKED');
+                err.statusCode = 409;
+                throw err;
+            }
+            // 2. Check blocked slots by owner
+            const blocked = await tx.blockedSlot.findMany({
+                where: { turfId, date, hour: { in: sortedSlots } },
+            });
+            if (blocked.length > 0) {
+                const err = new Error('SLOT_BLOCKED_BY_OWNER');
+                err.statusCode = 409;
+                throw err;
+            }
+            // 3. Upsert user
+            const user = await tx.user.upsert({
+                where: { phone: userPhone.trim() },
+                update: { name: userName.trim() },
+                create: { phone: userPhone.trim(), name: userName.trim() },
+            });
+            // 4. Create booking
+            const created = await tx.booking.create({
+                data: {
+                    bookingRef: generateRef(),
+                    turfId,
+                    userId: user.id,
+                    userName: userName.trim(),
+                    userPhone: userPhone.trim(),
+                    date,
+                    slots: JSON.stringify(sortedSlots),
+                    totalAmount: calculatedTotalAmount,
+                    status: 'CONFIRMED',
+                },
+            });
+            // 5. Create unique slot reservation entries
+            for (const h of sortedSlots) {
+                await tx.bookedSlot.create({
+                    data: {
+                        bookingId: created.id,
+                        turfId,
+                        date,
+                        hour: h,
+                    },
+                });
+            }
+            return created;
         });
         res.json({
             success: true,
-            bookingRef: booking.bookingRef,
-            booking,
+            bookingRef: newBooking.bookingRef,
+            booking: newBooking,
             message: 'Booking confirmed successfully',
         });
     }
     catch (err) {
+        if (err.message === 'SLOT_ALREADY_BOOKED' || err.code === 'P2002') {
+            res.status(409).json({
+                success: false,
+                error: 'One or more requested slots are already booked by another user',
+            });
+            return;
+        }
+        if (err.message === 'SLOT_BLOCKED_BY_OWNER') {
+            res.status(409).json({
+                success: false,
+                error: 'One or more requested slots are blocked by the owner',
+            });
+            return;
+        }
         next(err);
     }
 });
-// GET /api/bookings — list bookings by userPhone or turfId
+// GET /api/bookings — list bookings (Availability is public, personal history requires auth)
 exports.bookingRouter.get('/', async (req, res, next) => {
     try {
         const { turfId, phone, date, status } = req.query;
-        const where = {};
-        if (turfId && typeof turfId === 'string')
-            where.turfId = turfId;
-        if (phone && typeof phone === 'string')
-            where.userPhone = phone;
-        if (date && typeof date === 'string')
-            where.date = date;
-        if (status && typeof status === 'string' && status !== 'all') {
-            where.status = status.toUpperCase();
+        // 1. Slot availability query (Public)
+        if (turfId && date && !phone) {
+            const [booked, blocked] = await Promise.all([
+                db_1.default.bookedSlot.findMany({
+                    where: { turfId: String(turfId), date: String(date) },
+                    select: { hour: true },
+                }),
+                db_1.default.blockedSlot.findMany({
+                    where: { turfId: String(turfId), date: String(date) },
+                    select: { hour: true },
+                }),
+            ]);
+            const bookedHours = [...new Set([...booked.map((b) => b.hour), ...blocked.map((b) => b.hour)])];
+            res.json({ success: true, bookedHours });
+            return;
         }
-        const bookings = await db_1.default.booking.findMany({
-            where,
-            include: { turf: { select: { name: true, location: true, images: true } } },
-            orderBy: { createdAt: 'desc' },
-        });
-        const parsed = bookings.map((b) => ({
-            ...b,
-            slots: JSON.parse(b.slots),
-        }));
-        res.json({ success: true, bookings: parsed });
+        // 2. Personal booking query by phone (AUTHENTICATED)
+        if (phone && typeof phone === 'string') {
+            const authHeader = req.headers.authorization;
+            const token = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+            if (!token) {
+                res.status(401).json({ success: false, error: 'Unauthorized: Authentication required to view bookings' });
+                return;
+            }
+            const secret = process.env.JWT_SECRET;
+            if (!secret) {
+                res.status(500).json({ success: false, error: 'Server configuration error' });
+                return;
+            }
+            let payload;
+            try {
+                payload = jsonwebtoken_1.default.verify(token, secret);
+            }
+            catch {
+                res.status(401).json({ success: false, error: 'Unauthorized: Invalid token' });
+                return;
+            }
+            if (payload.phone !== phone && payload.role !== 'ADMIN') {
+                res.status(403).json({ success: false, error: 'Forbidden: You cannot view bookings for another user' });
+                return;
+            }
+            const where = { userPhone: phone };
+            if (status && typeof status === 'string' && status !== 'all') {
+                where.status = status.toUpperCase();
+            }
+            const bookings = await db_1.default.booking.findMany({
+                where,
+                include: { turf: { select: { name: true, location: true, images: true } } },
+                orderBy: { createdAt: 'desc' },
+            });
+            const parsed = bookings.map((b) => ({
+                ...b,
+                slots: JSON.parse(b.slots),
+            }));
+            res.json({ success: true, bookings: parsed });
+            return;
+        }
+        res.status(400).json({ success: false, error: 'Provide turfId+date or authenticated phone query' });
     }
     catch (err) {
         next(err);

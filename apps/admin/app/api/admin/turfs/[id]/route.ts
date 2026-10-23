@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { authenticateAdmin } from '@/lib/auth-guard';
 
 // GET /api/admin/turfs/[id] — full turf details + its bookings
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await authenticateAdmin(req);
+  if (!auth.success) return auth.response;
+
   try {
     const { id } = await params;
 

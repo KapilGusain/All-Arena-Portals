@@ -58,6 +58,7 @@ model Turf {
 
   bookings     Booking[]
   blockedSlots BlockedSlot[]
+  bookedSlots  BookedSlot[]
 
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -95,6 +96,8 @@ model Booking {
 
   status       BookingStatus @default(CONFIRMED)
 
+  bookedSlots  BookedSlot[]
+
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
@@ -104,6 +107,29 @@ model Booking {
   @@index([turfId, date])
   @@index([userId, date])
   @@index([status])
+}
+
+// ─── Booked Slot (Unique slot reservation constraint) ────────────────────────
+
+model BookedSlot {
+  id        String   @id @default(cuid())
+
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  turfId    String
+  turf      Turf     @relation(fields: [turfId], references: [id], onDelete: Cascade)
+
+  date      String   @db.VarChar(10)
+
+  hour      Int
+
+  createdAt DateTime @default(now())
+
+  @@unique([turfId, date, hour])
+  @@index([turfId])
+  @@index([turfId, date])
+  @@index([bookingId])
 }
 
 // ─── Blocked Slot ────────────────────────────────────────────────────────────

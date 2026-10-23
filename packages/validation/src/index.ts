@@ -10,13 +10,29 @@ export function isValidPhone(phone: string): boolean {
 export function isValidDateStr(dateStr: string): boolean {
   if (!dateStr || typeof dateStr !== 'string') return false;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
-  const d = new Date(dateStr);
-  return !isNaN(d.getTime());
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const d = new Date(year, month - 1, day);
+  return (
+    d.getFullYear() === year &&
+    d.getMonth() === month - 1 &&
+    d.getDate() === day
+  );
+}
+
+export function isPastDateStr(dateStr: string): boolean {
+  if (!isValidDateStr(dateStr)) return true;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const target = new Date(year, month - 1, day);
+  return target < today;
 }
 
 // ─── Slot Validation ──────────────────────────────────────────────────────────
 export function isValidSlots(slots: unknown): slots is number[] {
   if (!Array.isArray(slots) || slots.length === 0) return false;
+  const unique = new Set(slots);
+  if (unique.size !== slots.length) return false;
   return slots.every((s) => typeof s === 'number' && Number.isInteger(s) && s >= 0 && s <= 23);
 }
 
@@ -32,6 +48,8 @@ export function validateBookingInput(input: {
   slots?: number[];
   userName?: string;
   userPhone?: string;
+  openHour?: number;
+  closeHour?: number;
 }): BookingValidationError {
   const errors: string[] = [];
 
@@ -41,10 +59,21 @@ export function validateBookingInput(input: {
 
   if (!input.date || !isValidDateStr(input.date)) {
     errors.push('Valid date format (YYYY-MM-DD) is required');
+  } else if (isPastDateStr(input.date)) {
+    errors.push('Cannot book slots for a date in the past');
   }
 
   if (!isValidSlots(input.slots)) {
-    errors.push('At least one valid time slot (hour 0-23) must be selected');
+    errors.push('At least one valid unique time slot (hour 0-23) must be selected');
+  } else if (input.openHour !== undefined && input.closeHour !== undefined) {
+    const invalidSlot = input.slots.find(
+      (h) => h < input.openHour! || h >= input.closeHour!
+    );
+    if (invalidSlot !== undefined) {
+      errors.push(
+        `Selected slot (${invalidSlot}:00) is outside turf operating hours (${input.openHour}:00 - ${input.closeHour}:00)`
+      );
+    }
   }
 
   if (!input.userName?.trim()) {

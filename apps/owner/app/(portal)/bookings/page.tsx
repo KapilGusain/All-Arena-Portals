@@ -69,7 +69,8 @@ export default function BookingsPage() {
   useEffect(() => {
     if (!ownerId) return;
     const socket = getSocket();
-    socket.emit('join_owner_room', ownerId);
+    const token = typeof window !== 'undefined' ? localStorage.getItem('turf_owner_token') : null;
+    socket.emit('join_owner_room', { ownerId, token });
 
     const handleNewBooking = (newBooking: any) => {
       console.log('⚡ [Owner Bookings Socket] New booking:', newBooking);

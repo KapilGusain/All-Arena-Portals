@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { sendBookingConfirmationEmail } from '@/lib/email';
+import { validateBookingInput } from '@turf/validation';
+import { verifyToken } from '@/lib/jwt';
 
 function generateRef(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -10,13 +12,17 @@ function generateRef(): string {
   return `TRF-${random}`;
 }
 
-// Helper to notify Socket.IO API server for realtime UI updates
+// Helper to notify Socket.IO API server for realtime UI updates (Secured with secret)
 async function emitRealtimeEvent(event: string, turfId: string, ownerId: string | undefined, date: string, payload: unknown) {
   try {
     const apiUrl = process.env.SOCKET_API_URL || 'http://localhost:5000';
+    const secret = process.env.INTERNAL_BROADCAST_SECRET || process.env.JWT_SECRET || '';
     await fetch(`${apiUrl}/api/realtime/broadcast`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-broadcast-secret': secret,
+      },
       body: JSON.stringify({ event, turfId, ownerId, date, payload }),
     });
   } catch (err) {
@@ -24,53 +30,73 @@ async function emitRealtimeEvent(event: string, turfId: string, ownerId: string 
   }
 }
 
-// POST /api/bookings — create booking with atomic transaction (concurrency lock)
+// POST /api/bookings — create booking with strict validation, server-calculated amount & DB constraint
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { turfId, date, slots, totalAmount, userName, userPhone } = body;
-
-    if (!turfId || !date || !Array.isArray(slots) || slots.length === 0) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
-    }
-    if (!userName?.trim() || !userPhone?.trim()) {
-      return NextResponse.json({ error: 'Name and phone are required' }, { status: 400 });
-    }
+    const { turfId, date, slots, userName, userPhone } = body;
 
     const turf = await prisma.turf.findUnique({ where: { id: turfId } });
     if (!turf || !turf.isActive) {
       return NextResponse.json({ error: 'Turf not found or inactive' }, { status: 404 });
     }
 
-    // Atomic transaction ensures only ONE user can book the requested slots concurrently
-    const bookingResult = await prisma.$transaction(async (tx) => {
-      // 1. Check existing confirmed or completed bookings within transaction
-      const existingBookings = await tx.booking.findMany({
-        where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
-      });
+    // Comprehensive validation including dates, past date check, and operating hours
+    const validation = validateBookingInput({
+      turfId,
+      date,
+      slots,
+      userName,
+      userPhone,
+      openHour: turf.openHour,
+      closeHour: turf.closeHour,
+    });
 
-      const bookedHours = existingBookings.flatMap((b) => JSON.parse(b.slots) as number[]);
-      const conflictSlots = slots.filter((h: number) => bookedHours.includes(h));
-      if (conflictSlots.length > 0) {
+    if (!validation.valid) {
+      return NextResponse.json({ error: validation.errors[0], errors: validation.errors }, { status: 400 });
+    }
+
+    const sortedSlots: number[] = [...(slots as number[])].sort((a, b) => a - b);
+
+    // CRITICAL: totalAmount is strictly calculated server-side based on turf pricing
+    const calculatedTotalAmount = turf.pricePerHour * sortedSlots.length;
+
+    // Atomic transaction backed by BookedSlot @@unique([turfId, date, hour]) constraint
+    const bookingResult = await prisma.$transaction(async (tx) => {
+      // 1. Check existing booked slot constraints
+      const existingBooked = await tx.bookedSlot.findMany({
+        where: { turfId, date, hour: { in: sortedSlots } },
+      });
+      if (existingBooked.length > 0) {
         throw new Error('SLOT_ALREADY_BOOKED');
       }
 
-      // 2. Check blocked slots
+      // 2. Also check any legacy unmigrated booking rows
+      const legacyBookings = await tx.booking.findMany({
+        where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
+        select: { slots: true },
+      });
+      const legacyHours = legacyBookings.flatMap((b) => JSON.parse(b.slots) as number[]);
+      if (sortedSlots.some((h) => legacyHours.includes(h))) {
+        throw new Error('SLOT_ALREADY_BOOKED');
+      }
+
+      // 3. Check blocked slots by owner
       const blocked = await tx.blockedSlot.findMany({
-        where: { turfId, date, hour: { in: slots } },
+        where: { turfId, date, hour: { in: sortedSlots } },
       });
       if (blocked.length > 0) {
         throw new Error('SLOT_BLOCKED_BY_OWNER');
       }
 
-      // 3. Upsert user
+      // 4. Upsert user
       const user = await tx.user.upsert({
         where: { phone: userPhone.trim() },
         update: { name: userName.trim() },
         create: { phone: userPhone.trim(), name: userName.trim() },
       });
 
-      // 4. Create booking
+      // 5. Create booking record with verified amount
       const newBooking = await tx.booking.create({
         data: {
           bookingRef: generateRef(),
@@ -79,8 +105,8 @@ export async function POST(request: NextRequest) {
           userName: userName.trim(),
           userPhone: userPhone.trim(),
           date,
-          slots: JSON.stringify(slots.sort((a: number, b: number) => a - b)),
-          totalAmount: totalAmount ?? turf.pricePerHour * slots.length,
+          slots: JSON.stringify(sortedSlots),
+          totalAmount: calculatedTotalAmount,
           status: 'CONFIRMED',
         },
         include: {
@@ -90,6 +116,19 @@ export async function POST(request: NextRequest) {
         },
       });
 
+      // 6. Insert into normalized unique slot reservation table.
+      // Database engine will reject any concurrent race with unique constraint violation.
+      for (const h of sortedSlots) {
+        await tx.bookedSlot.create({
+          data: {
+            bookingId: newBooking.id,
+            turfId,
+            date,
+            hour: h,
+          },
+        });
+      }
+
       return newBooking;
     });
 
@@ -98,20 +137,19 @@ export async function POST(request: NextRequest) {
       slots: JSON.parse(bookingResult.slots) as number[],
     };
 
-    // Fetch updated booked hours for date to broadcast to all viewers
-    const allBookings = await prisma.booking.findMany({
-      where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
-      select: { slots: true },
-    });
-    const allBlocked = await prisma.blockedSlot.findMany({
-      where: { turfId, date },
-      select: { hour: true },
-    });
+    // Fetch updated booked hours for date to broadcast to viewers
+    const [allBooked, allBlocked] = await Promise.all([
+      prisma.bookedSlot.findMany({
+        where: { turfId, date },
+        select: { hour: true },
+      }),
+      prisma.blockedSlot.findMany({
+        where: { turfId, date },
+        select: { hour: true },
+      }),
+    ]);
     const updatedBookedHours = [
-      ...new Set([
-        ...allBookings.flatMap((b) => JSON.parse(b.slots) as number[]),
-        ...allBlocked.map((b) => b.hour),
-      ]),
+      ...new Set([...allBooked.map((b) => b.hour), ...allBlocked.map((b) => b.hour)]),
     ];
 
     // Trigger realtime broadcasts via Socket.IO server
@@ -124,7 +162,7 @@ export async function POST(request: NextRequest) {
       emitRealtimeEvent('booking_created', turfId, turf.ownerId, date, parsedBooking),
     ]);
 
-    // Send booking confirmation emails (non-blocking — errors are swallowed)
+    // Send booking confirmation emails asynchronously
     prisma.turf.findUnique({
       where: { id: turfId },
       select: {
@@ -163,7 +201,7 @@ export async function POST(request: NextRequest) {
       message: 'Booking confirmed successfully!',
     });
   } catch (err: any) {
-    if (err.message === 'SLOT_ALREADY_BOOKED') {
+    if (err.message === 'SLOT_ALREADY_BOOKED' || err.code === 'P2002') {
       return NextResponse.json(
         { error: 'One or more requested slots were just booked by another user. Please select a different time slot.' },
         { status: 409 }
@@ -180,8 +218,8 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// GET /api/bookings?turfId=&date= — booked hours for slot picker
-// GET /api/bookings?phone= — user's booking history
+// GET /api/bookings?turfId=&date= — booked hours for public slot picker
+// GET /api/bookings?phone= — user's private booking history (Requires User Authentication)
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const turfId = searchParams.get('turfId');
@@ -189,11 +227,12 @@ export async function GET(request: NextRequest) {
   const phone = searchParams.get('phone');
 
   try {
+    // 1. Availability query (Public: returns only numeric slot availability, no PII)
     if (turfId && date) {
-      const [bookings, blocked] = await Promise.all([
-        prisma.booking.findMany({
-          where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
-          select: { slots: true },
+      const [booked, blocked] = await Promise.all([
+        prisma.bookedSlot.findMany({
+          where: { turfId, date },
+          select: { hour: true },
         }),
         prisma.blockedSlot.findMany({
           where: { turfId, date },
@@ -201,17 +240,44 @@ export async function GET(request: NextRequest) {
         }),
       ]);
 
-      const bookedHours = bookings.flatMap((b) => JSON.parse(b.slots) as number[]);
-      const blockedHours = blocked.map((b) => b.hour);
-
       return NextResponse.json({
-        bookedHours: [...new Set([...bookedHours, ...blockedHours])],
+        bookedHours: [...new Set([...booked.map((b) => b.hour), ...blocked.map((b) => b.hour)])],
       });
     }
 
+    // 2. Personal booking history query (STRICTLY AUTHENTICATED)
     if (phone) {
+      const cookieToken = request.cookies.get('auth_token')?.value;
+      const authHeader = request.headers.get('authorization');
+      const headerToken = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+      const token = cookieToken || headerToken;
+
+      if (!token) {
+        return NextResponse.json(
+          { error: 'Unauthorized: Authentication required to access booking history' },
+          { status: 401 }
+        );
+      }
+
+      const payload = verifyToken(token);
+      if (!payload || !payload.userId) {
+        return NextResponse.json(
+          { error: 'Unauthorized: Invalid or expired session' },
+          { status: 401 }
+        );
+      }
+
+      // Restrict caller from enumerating other users' bookings
+      const cleanPhone = phone.trim();
+      if (payload.phone !== cleanPhone && payload.role !== 'ADMIN') {
+        return NextResponse.json(
+          { error: 'Forbidden: You do not have permission to access bookings for this phone number' },
+          { status: 403 }
+        );
+      }
+
       const bookings = await prisma.booking.findMany({
-        where: { userPhone: phone },
+        where: { userPhone: cleanPhone },
         include: {
           turf: {
             select: { name: true, location: true, images: true, city: true },

@@ -1,19 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { authenticateOwner } from '@/lib/auth-guard';
 
-// GET /api/bookings?ownerId=&status=&turfId= — bookings for owner's turfs
+// GET /api/bookings?status=&turfId= — bookings for authenticated owner's turfs
 export async function GET(request: NextRequest) {
+  const auth = await authenticateOwner(request);
+  if (!auth.success) return auth.response;
+
+  const ownerId = auth.owner.ownerId;
   const { searchParams } = new URL(request.url);
-  const ownerId = searchParams.get('ownerId');
   const turfId = searchParams.get('turfId');
   const status = searchParams.get('status');
 
-  if (!ownerId) {
-    return NextResponse.json({ error: 'ownerId is required' }, { status: 400 });
-  }
-
   try {
-    // Get all turfs belonging to this owner
+    // Get all turfs belonging to this authenticated owner
     const ownerTurfs = await prisma.turf.findMany({
       where: { ownerId },
       select: { id: true },
@@ -22,6 +22,10 @@ export async function GET(request: NextRequest) {
 
     if (turfIds.length === 0) {
       return NextResponse.json({ bookings: [] });
+    }
+
+    if (turfId && !turfIds.includes(turfId)) {
+      return NextResponse.json({ error: 'Access denied: Turf not owned by you' }, { status: 403 });
     }
 
     const whereClause: Record<string, unknown> = {
@@ -49,7 +53,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ bookings: parsed });
   } catch (err) {
-    console.error('[GET /api/bookings]', err);
+    console.error('[GET /api/bookings (owner)]', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

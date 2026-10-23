@@ -369,10 +369,10 @@ export default function AdminLoginPage() {
             </form>
           )}
 
-          {/* Quick Note */}
+          {/* Security Notice */}
           <div className="pt-2 border-t border-slate-800/80 text-center">
             <p className="text-[11px] text-slate-500">
-              Default administrator: <code className="text-slate-400">admin@turf.com</code> / <code className="text-slate-400">admin123</code>
+              Restricted portal · Authorized administrators only
             </p>
           </div>
         </div>

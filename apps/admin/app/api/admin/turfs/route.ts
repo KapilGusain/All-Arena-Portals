@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { authenticateAdmin } from '@/lib/auth-guard';
 
 // GET /api/admin/turfs?search=&city=&featured=
 export async function GET(request: NextRequest) {
+  const auth = await authenticateAdmin(request);
+  if (!auth.success) return auth.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const search = searchParams.get('search')?.trim() || '';
@@ -45,6 +49,9 @@ export async function GET(request: NextRequest) {
 
 // PATCH /api/admin/turfs — toggle featured/active
 export async function PATCH(request: NextRequest) {
+  const auth = await authenticateAdmin(request);
+  if (!auth.success) return auth.response;
+
   try {
     const body = await request.json();
     const { turfId, featured, isActive, badge } = body;

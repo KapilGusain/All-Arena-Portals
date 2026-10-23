@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { authenticateAdmin } from '@/lib/auth-guard';
 
 // GET /api/admin/bookings?page=1&limit=20&status=&search=
 export async function GET(request: NextRequest) {
+  const auth = await authenticateAdmin(request);
+  if (!auth.success) return auth.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
@@ -51,6 +55,9 @@ export async function GET(request: NextRequest) {
 
 // PATCH /api/admin/bookings — update booking status
 export async function PATCH(request: NextRequest) {
+  const auth = await authenticateAdmin(request);
+  if (!auth.success) return auth.response;
+
   try {
     const { bookingId, status } = await request.json();
     if (!bookingId || !['CONFIRMED', 'COMPLETED', 'CANCELLED'].includes(status)) {
@@ -60,6 +67,14 @@ export async function PATCH(request: NextRequest) {
       where: { id: bookingId },
       data: { status },
     });
+
+    // If cancelled, delete booked slots constraint rows to free slots
+    if (status === 'CANCELLED') {
+      await prisma.bookedSlot.deleteMany({
+        where: { bookingId },
+      });
+    }
+
     return NextResponse.json({ success: true, booking });
   } catch (err) {
     console.error('[PATCH /api/admin/bookings]', err);

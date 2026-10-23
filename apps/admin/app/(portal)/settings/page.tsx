@@ -138,7 +138,8 @@ export default function AdminSettingsPage() {
   ];
 
   return (
-    <div className="space-y-5 sm:space-y-6 max-w-2xl">
+    <div className="space-y-5 sm:space-y-6 ">
+      <div className="flex flex-col sm:flex-col sm:items-center justify-between gap-4">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Settings</h1>
         <p className="text-slate-400 text-xs sm:text-sm mt-1">
@@ -408,6 +409,7 @@ export default function AdminSettingsPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

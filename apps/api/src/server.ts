@@ -2,6 +2,7 @@ import express from 'express';
 import http from 'http';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import path from 'path';
 import { Server } from 'socket.io';
 
 import { loggerMiddleware } from './middleware/logger';
@@ -14,12 +15,42 @@ import { slotRouter } from './modules/slots/slotRouter';
 import { ownerRouter } from './modules/owner/ownerRouter';
 
 dotenv.config();
+// Also attempt loading project root .env if not already set
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
 const app = express();
 const server = http.createServer(app);
+
+const defaultAllowedOrigins = [
+  'http://localhost:3000',
+  'http://localhost:3001',
+  'http://localhost:3002',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:3001',
+  'http://127.0.0.1:3002',
+];
+
+const allowedOrigins: string[] = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim())
+  : defaultAllowedOrigins;
+
+const corsOptions: cors.CorsOptions = {
+  origin: (origin, callback) => {
+    // Allow non-browser requests (like server-to-server or tools) if no origin header
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS blocked for origin: ${origin}`));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+};
+
 const io = new Server(server, {
   cors: {
-    origin: '*',
+    origin: allowedOrigins.includes('*') ? '*' : allowedOrigins,
+    credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'DELETE'],
   },
 });
@@ -27,7 +58,7 @@ const io = new Server(server, {
 const PORT = process.env.PORT || 5000;
 
 // Middleware
-app.use(cors());
+app.use(cors(corsOptions));
 app.use(express.json());
 app.use(loggerMiddleware);
 
@@ -39,8 +70,19 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// Broadcast endpoint for microservices / Next.js API routes
+// Broadcast endpoint for microservices / Next.js API routes (AUTHENTICATED)
 app.post('/api/realtime/broadcast', (req, res) => {
+  const secretHeader = req.headers['x-broadcast-secret'];
+  const expectedSecret = process.env.INTERNAL_BROADCAST_SECRET || process.env.JWT_SECRET;
+
+  if (!expectedSecret || secretHeader !== expectedSecret) {
+    res.status(401).json({
+      success: false,
+      error: 'Unauthorized: Invalid or missing broadcast secret',
+    });
+    return;
+  }
+
   const { event, turfId, ownerId, date, payload } = req.body;
   if (!event) {
     res.status(400).json({ success: false, error: 'Event name required' });

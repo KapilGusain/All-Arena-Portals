@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { authenticateOwner } from '@/lib/auth-guard';
 
-// GET /api/turf?ownerId= — get the owner's turf details
+// GET /api/turf — get the authenticated owner's turf details
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const ownerId = searchParams.get('ownerId');
+  const auth = await authenticateOwner(request);
+  if (!auth.success) return auth.response;
 
-  if (!ownerId) {
-    return NextResponse.json({ error: 'ownerId is required' }, { status: 400 });
-  }
+  const ownerId = auth.owner.ownerId;
 
   try {
     const turf = await prisma.turf.findFirst({
@@ -34,12 +33,16 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST /api/turf — create turf for owner
+// POST /api/turf — create turf for authenticated owner
 export async function POST(request: NextRequest) {
+  const auth = await authenticateOwner(request);
+  if (!auth.success) return auth.response;
+
+  const ownerId = auth.owner.ownerId;
+
   try {
     const body = await request.json();
     const {
-      ownerId,
       name,
       tagline,
       location,
@@ -59,16 +62,11 @@ export async function POST(request: NextRequest) {
       images,
     } = body;
 
-    if (!ownerId) return NextResponse.json({ error: 'ownerId required' }, { status: 400 });
     if (!name?.trim()) return NextResponse.json({ error: 'Turf name is required' }, { status: 400 });
     if (!location?.trim()) return NextResponse.json({ error: 'Location is required' }, { status: 400 });
     if (!city?.trim()) return NextResponse.json({ error: 'City is required' }, { status: 400 });
     if (!surface?.trim()) return NextResponse.json({ error: 'Surface type is required' }, { status: 400 });
     if (!pricePerHour || isNaN(Number(pricePerHour))) return NextResponse.json({ error: 'Valid price per hour is required' }, { status: 400 });
-
-    // Check owner exists
-    const owner = await prisma.owner.findUnique({ where: { id: ownerId } });
-    if (!owner) return NextResponse.json({ error: 'Owner not found' }, { status: 404 });
 
     // Check owner doesn't already have a turf
     const existing = await prisma.turf.findFirst({ where: { ownerId } });
@@ -115,20 +113,22 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// PATCH /api/turf — update the owner's turf
+// PATCH /api/turf — update the authenticated owner's turf
 export async function PATCH(request: NextRequest) {
+  const auth = await authenticateOwner(request);
+  if (!auth.success) return auth.response;
+
+  const ownerId = auth.owner.ownerId;
+
   try {
     const body = await request.json();
-    const { id, ownerId, images, amenities, sports, ...rest } = body;
+    const { id, images, amenities, sports, ...rest } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'Turf ID required' }, { status: 400 });
     }
-    if (!ownerId) {
-      return NextResponse.json({ error: 'ownerId required' }, { status: 400 });
-    }
 
-    // Verify ownership
+    // Verify ownership using authenticated ownerId
     const existing = await prisma.turf.findFirst({ where: { id, ownerId } });
     if (!existing) {
       return NextResponse.json({ error: 'Turf not found or access denied' }, { status: 403 });

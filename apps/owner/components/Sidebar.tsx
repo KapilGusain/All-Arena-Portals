@@ -124,14 +124,14 @@ export default function Sidebar() {
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-[240px] shrink-0 bg-surface border-r border-[rgba(255,255,255,0.06)] min-h-screen sticky top-0">
+      <aside className="hidden md:flex flex-col w-60 shrink-0 bg-surface border-r border-[rgba(255,255,255,0.06)] min-h-screen sticky top-0">
         <NavLinks />
       </aside>
 
       {/* Mobile Top Bar */}
       <div className="md:hidden sticky top-0 z-50 flex items-center justify-between px-4 py-3 bg-[rgba(22,27,34,0.95)] backdrop-blur-md border-b border-[rgba(255,255,255,0.06)]">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center text-black font-display font-black text-base shadow-[0_0_16px_rgba(0,230,118,0.3)]">
+          <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center text-black font-display font-black shadow-[0_0_16px_rgba(0,230,118,0.3)]">
             <FaObjectGroup size={14} />
           </div>
           <div>
@@ -166,7 +166,7 @@ export default function Sidebar() {
             className="md:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40 animate-fade-in"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="md:hidden fixed top-0 left-0 h-full w-[260px] bg-surface border-r border-[rgba(255,255,255,0.06)] z-50 flex flex-col animate-slide-in-left">
+          <aside className="md:hidden fixed top-0 left-0 h-full w-65 bg-surface border-r border-[rgba(255,255,255,0.06)] z-50 flex flex-col animate-slide-in-left">
             <NavLinks />
           </aside>
         </>

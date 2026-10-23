@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { authenticateAdmin } from '@/lib/auth-guard';
 
 // GET /api/admin/owners?status=PENDING|APPROVED|REJECTED
 export async function GET(request: NextRequest) {
+  const auth = await authenticateAdmin(request);
+  if (!auth.success) return auth.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status') || '';
@@ -37,6 +41,9 @@ export async function GET(request: NextRequest) {
 
 // PATCH /api/admin/owners — approve/reject owner
 export async function PATCH(request: NextRequest) {
+  const auth = await authenticateAdmin(request);
+  if (!auth.success) return auth.response;
+
   try {
     const { ownerId, status } = await request.json();
     if (!ownerId || !['PENDING', 'APPROVED', 'REJECTED'].includes(status)) {

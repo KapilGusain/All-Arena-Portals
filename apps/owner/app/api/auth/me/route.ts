@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({ owner: owner || null });
+    return NextResponse.json({ owner: owner || null, token: token || null });
   } catch (err) {
     console.error('[GET /api/auth/me (owner)]', err);
     return NextResponse.json({ owner: null });

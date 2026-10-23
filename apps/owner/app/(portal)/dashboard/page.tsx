@@ -80,7 +80,8 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!ownerId) return;
     const socket = getSocket();
-    socket.emit('join_owner_room', ownerId);
+    const token = typeof window !== 'undefined' ? localStorage.getItem('turf_owner_token') : null;
+    socket.emit('join_owner_room', { ownerId, token });
     if (turfId) socket.emit('join_turf_room', turfId);
 
     const handleNewBooking = (newBooking: any) => {

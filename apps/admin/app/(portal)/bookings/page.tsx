@@ -169,7 +169,7 @@ export default function AdminBookingsPage() {
       {/* Desktop Table (md and up) */}
       <div className="hidden md:block bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-slate-300 min-w-[750px]">
+          <table className="w-full text-left text-sm text-slate-300 min-w-187.5">
             <thead className="bg-slate-950 text-xs uppercase text-slate-400 border-b border-slate-800">
               <tr>
                 <th className="px-5 py-3 font-semibold">Ref</th>

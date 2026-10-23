@@ -44,6 +44,7 @@ interface OwnerAuthContextType {
 
 const OwnerAuthContext = createContext<OwnerAuthContextType | undefined>(undefined);
 const STORAGE_KEY = 'turf_owner_session';
+const TOKEN_KEY = 'turf_owner_token';
 
 export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
   const [owner, setOwner] = useState<OwnerSession | null>(null);
@@ -62,9 +63,11 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
           if (data.owner) {
             setOwner(data.owner);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data.owner));
+            if (data.token) localStorage.setItem(TOKEN_KEY, data.token);
           } else if (!saved) {
             setOwner(null);
             localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem(TOKEN_KEY);
           }
         }
       } catch (e) {
@@ -104,6 +107,7 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
     if (!res.ok || !data.owner) throw new Error(data.error || 'Verification failed');
     setOwner(data.owner);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data.owner));
+    if (data.token) localStorage.setItem(TOKEN_KEY, data.token);
     return data.owner;
   };
 
@@ -123,6 +127,7 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
     }
     setOwner(data.owner);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data.owner));
+    if (data.token) localStorage.setItem(TOKEN_KEY, data.token);
     return data.owner;
   };
 
@@ -155,6 +160,7 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
     if (!res.ok || !data.owner) throw new Error(data.error || 'Verification failed');
     setOwner(data.owner);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data.owner));
+    if (data.token) localStorage.setItem(TOKEN_KEY, data.token);
     return data.owner;
   };
 
@@ -163,6 +169,7 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
     try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {}
     setOwner(null);
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(TOKEN_KEY);
   };
 
   const refreshSession = (updated: Partial<OwnerSession>) => {
