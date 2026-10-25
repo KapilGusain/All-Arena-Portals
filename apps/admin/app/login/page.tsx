@@ -21,12 +21,12 @@ export default function AdminLoginPage() {
   const [mode, setMode] = useState<LoginMode>('password');
   const [otpStep, setOtpStep] = useState<OtpStep>('email');
 
-  // Password mode states
+  // Password states
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  // OTP mode states
+  // OTP states
   const [otpEmail, setOtpEmail] = useState('');
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -56,7 +56,7 @@ export default function AdminLoginPage() {
     }
   };
 
-  // ── Password Login Handler ──────────────────────────────────────────────
+  //  Password Login Handler 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -76,7 +76,7 @@ export default function AdminLoginPage() {
     }
   };
 
-  // ── Send OTP Handler ────────────────────────────────────────────────────
+  //  Send OTP Handler 
   const handleSendOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setError('');
@@ -102,7 +102,7 @@ export default function AdminLoginPage() {
     }
   };
 
-  // ── OTP input change & paste ───────────────────────────────────────────
+  //OTP input change & paste
   const handleOtpChange = (idx: number, val: string) => {
     const digit = val.replace(/\D/g, '').slice(-1);
     const updated = [...otp];
@@ -130,7 +130,7 @@ export default function AdminLoginPage() {
     otpRefs.current[nextIdx]?.focus();
   };
 
-  // ── Verify OTP Handler ──────────────────────────────────────────────────
+  //  Verify OTP Handler
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -168,7 +168,7 @@ export default function AdminLoginPage() {
       <div className="w-full max-w-md relative z-10 animate-fade-in">
         {/* Brand Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 font-black text-2xl shadow-xl shadow-emerald-500/20 mb-3.5">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-linear-to-tr from-emerald-500 to-teal-400 text-slate-950 font-black text-2xl shadow-xl shadow-emerald-500/20 mb-3.5">
             T
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
@@ -275,14 +275,14 @@ export default function AdminLoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-bold text-sm rounded-xl transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50 cursor-pointer"
+                className="w-full py-3.5 bg-linear-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-bold text-sm rounded-xl transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? 'Authenticating...' : 'Sign In as Admin →'}
               </button>
             </form>
           )}
 
-          {/* ── Mode 2: OTP Login ────────────────────────────────────────── */}
+          {/*  Mode 2: OTP Login */}
           {mode === 'otp' && otpStep === 'email' && (
             <form onSubmit={handleSendOtp} className="space-y-4">
               <div>
@@ -306,7 +306,7 @@ export default function AdminLoginPage() {
               <button
                 type="submit"
                 disabled={loading || cooldown > 0}
-                className="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-bold text-sm rounded-xl transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50 cursor-pointer"
+                className="w-full py-3.5 bg-linear-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-bold text-sm rounded-xl transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? 'Sending Code...' : cooldown > 0 ? `Resend in ${cooldown}s` : 'Send Verification Code →'}
               </button>
@@ -348,7 +348,7 @@ export default function AdminLoginPage() {
               <button
                 type="submit"
                 disabled={loading || otp.join('').length !== 6}
-                className="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-bold text-sm rounded-xl transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50 cursor-pointer"
+                className="w-full py-3.5 bg-linear-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-bold text-sm rounded-xl transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? 'Verifying Code...' : 'Authorize & Sign In →'}
               </button>

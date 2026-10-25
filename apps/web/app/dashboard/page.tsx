@@ -6,9 +6,8 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { formatHourRange, DEFAULT_TURF_IMAGE } from '@/lib/utils';
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Types
-// ─────────────────────────────────────────────────────────────────────────────
+
 interface BookingFromDB {
   id: string;
   bookingRef: string;
@@ -23,9 +22,8 @@ interface BookingFromDB {
   createdAt: string;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // StatusBadge
-// ─────────────────────────────────────────────────────────────────────────────
+
 function StatusBadge({ status }: { status: string }) {
   const styles =
     status === 'CONFIRMED'   ? 'bg-accent/10 text-accent border-accent/30'
@@ -38,9 +36,8 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // BookingCard
-// ─────────────────────────────────────────────────────────────────────────────
+
 function BookingCard({ b }: { b: BookingFromDB }) {
   const rawImage = b.turf?.images?.[0]?.trim() || DEFAULT_TURF_IMAGE;
   const [imgSrc, setImgSrc] = useState(rawImage);
@@ -51,7 +48,7 @@ function BookingCard({ b }: { b: BookingFromDB }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={imgSrc} alt={b.turf?.name ?? 'Turf'} onError={() => setImgSrc(DEFAULT_TURF_IMAGE)}
           className="w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+        <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent" />
         <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-end justify-between">
           <div>
             <p className="font-display font-extrabold text-white text-sm leading-tight">{b.turf?.name ?? 'Sports Turf'}</p>
@@ -84,16 +81,15 @@ function BookingCard({ b }: { b: BookingFromDB }) {
         </div>
         <div className="flex items-center justify-between pt-1 border-t border-border/40 text-xs">
           <span className="text-text-secondary">Amount Paid</span>
-          <span className="font-display font-extrabold text-accent text-base">₹{b.totalAmount.toLocaleString('en-IN')}</span>
+          <span className="font-display font-extrabold text-base">₹{b.totalAmount.toLocaleString('en-IN')}</span>
         </div>
       </div>
     </div>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // StatCard
-// ─────────────────────────────────────────────────────────────────────────────
+
 function StatCard({ icon, label, value, sub }: { icon: string; label: string; value: string | number; sub?: string }) {
   return (
     <div className="bg-elevated border border-border rounded-2xl p-4 flex items-start gap-3">
@@ -107,16 +103,15 @@ function StatCard({ icon, label, value, sub }: { icon: string; label: string; va
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Unauthenticated guard
-// ─────────────────────────────────────────────────────────────────────────────
+
 function UnauthenticatedView() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-[rgba(13,15,20,0.9)] backdrop-blur-md border-b border-border py-4 px-4 flex items-center justify-between">
         <h1 className="font-display text-xl font-extrabold">👤 Dashboard</h1>
       </header>
-      <main className="pb-[100px] px-4 pt-12 max-w-md mx-auto text-center flex flex-col items-center justify-center animate-fade-in">
+      <main className="pb-25 px-4 pt-12 max-w-md mx-auto text-center flex flex-col items-center justify-center animate-fade-in">
         <div className="w-16 h-16 rounded-full bg-accent/10 border border-accent/30 text-accent text-3xl flex items-center justify-center mb-4 shadow-[0_0_20px_var(--color-accent-glow)]">🔒</div>
         <h2 className="font-display text-2xl font-bold text-white mb-2">Sign In to Access Dashboard</h2>
         <p className="text-xs text-text-secondary mb-6 leading-relaxed">Your dashboard has your profile details, booking history, and stats — all in one place.</p>
@@ -136,9 +131,8 @@ function UnauthenticatedView() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Main Dashboard
-// ─────────────────────────────────────────────────────────────────────────────
+
 export default function DashboardPage() {
   const { user, logout } = useAuth();
   const [bookings, setBookings] = useState<BookingFromDB[]>([]);
@@ -221,7 +215,7 @@ export default function DashboardPage() {
         </button>
       </header>
 
-      <main className="pb-[100px] px-4 pt-5 max-w-2xl mx-auto">
+      <main className="pb-25 px-4 pt-5 max-w-2xl mx-auto">
 
         {/* Profile Card */}
         <div className="bg-card border border-border rounded-2xl p-5 mb-5 relative overflow-hidden">
@@ -253,7 +247,7 @@ export default function DashboardPage() {
           ))}
         </div>
 
-        {/* ── Overview Tab ────────────────────────────────────────────── */}
+        {/* Overview Tab */}
         {activeTab === 'overview' && (
           <div className="space-y-4 animate-fade-in">
             <div className="grid grid-cols-2 gap-3">
@@ -304,7 +298,7 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* ── Bookings Tab ────────────────────────────────────────────── */}
+        {/* Bookings Tab  */}
         {activeTab === 'bookings' && (
           <div className="animate-fade-in">
             {error && <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs">⚠️ {error}</div>}
@@ -314,7 +308,7 @@ export default function DashboardPage() {
               <div className="flex flex-col items-center text-center gap-3 py-12">
                 <div className="text-[56px]">📋</div>
                 <div className="font-display text-xl font-bold">No Bookings Yet</div>
-                <p className="text-xs text-text-secondary max-w-[280px]">You haven&apos;t booked any sports grounds yet. Explore turfs and book your slot!</p>
+                <p className="text-xs text-text-secondary max-w-70">You haven&apos;t booked any sports grounds yet. Explore turfs and book your slot!</p>
                 <Link href="/"
                   className="no-underline flex items-center gap-2 bg-accent text-black font-display font-bold text-sm py-3 px-6 rounded-full mt-2 transition-all hover:bg-[#1aff88] shadow-[0_4px_16px_var(--color-accent-glow)]">
                   🏟️ Explore Turfs
@@ -332,7 +326,7 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* ── Profile Tab ─────────────────────────────────────────────── */}
+        {/*  Profile Tab */}
         {activeTab === 'profile' && (
           <div className="animate-fade-in space-y-4">
             {profileMsg && (

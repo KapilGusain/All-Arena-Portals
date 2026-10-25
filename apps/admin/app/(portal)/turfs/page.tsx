@@ -128,7 +128,7 @@ function TurfDrawer({ turfId, onClose }: { turfId: string; onClose: () => void }
               <div className="relative h-44 sm:h-52 overflow-hidden bg-slate-900">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={turf.images[0]} alt={turf.name} className="w-full h-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
+                <div className="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/20 to-transparent" />
               </div>
             )}
 
@@ -250,7 +250,7 @@ function TurfDrawer({ turfId, onClose }: { turfId: string; onClose: () => void }
   );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
+//  Main Page
 export default function AdminTurfsPage() {
   const [turfs, setTurfs] = useState<Turf[]>([]);
   const [loading, setLoading] = useState(true);
@@ -372,7 +372,7 @@ export default function AdminTurfsPage() {
       {/* Desktop Table View (md breakpoint and up) */}
       <div className="hidden md:block bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-slate-300 min-w-[700px]">
+          <table className="w-full text-left text-sm text-slate-300 min-w-175">
             <thead className="bg-slate-950 text-xs uppercase text-slate-400 border-b border-slate-800">
               <tr>
                 <th className="p-4 font-semibold">Turf</th>
@@ -406,7 +406,7 @@ export default function AdminTurfsPage() {
                   </td>
                   <td className="p-4 text-xs">
                     <p className="text-slate-200">{t.owner.name}</p>
-                    <p className="text-slate-500 truncate max-w-[120px]">{t.owner.email}</p>
+                    <p className="text-slate-500 truncate max-w-30">{t.owner.email}</p>
                   </td>
                   <td className="p-4 text-xs text-slate-300">{t.city}</td>
                   <td className="p-4 font-semibold text-emerald-400">₹{t.pricePerHour}</td>

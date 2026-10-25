@@ -30,21 +30,21 @@ export default function OwnerLoginPage() {
     if (owner) router.replace('/dashboard');
   }, [owner, router]);
 
-  // ── Mode / step ────────────────────────────────────────────────────────────
+  //  Mode / step 
   const [mode, setMode] = useState<LoginMode>('password');
   const [otpStep, setOtpStep] = useState<OtpStep>('email');
 
-  // ── Password mode ──────────────────────────────────────────────────────────
+  //  Password mode 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  // ── OTP mode ───────────────────────────────────────────────────────────────
+  //  OTP mode 
   const [otpEmail, setOtpEmail] = useState('');
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  // ── UI state ───────────────────────────────────────────────────────────────
+  //  UI state 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -57,7 +57,7 @@ export default function OwnerLoginPage() {
     return () => clearInterval(t);
   }, [cooldown]);
 
-  // ── Password login ─────────────────────────────────────────────────────────
+  //  Password login
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -80,7 +80,7 @@ export default function OwnerLoginPage() {
     }
   };
 
-  // ── OTP: send ─────────────────────────────────────────────────────────────
+  //  OTP: send
   const handleSendOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setError(''); setSuccessMsg('');
@@ -103,7 +103,7 @@ export default function OwnerLoginPage() {
     }
   };
 
-  // ── OTP: verify ────────────────────────────────────────────────────────────
+  //  OTP: verify 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -120,7 +120,7 @@ export default function OwnerLoginPage() {
     }
   };
 
-  // ── OTP input helpers ──────────────────────────────────────────────────────
+  //  OTP input helpers 
   const handleOtpChange = (i: number, val: string) => {
     const ch = val.replace(/\D/g, '').slice(-1);
     const u = [...otp]; u[i] = ch; setOtp(u);
@@ -205,7 +205,7 @@ export default function OwnerLoginPage() {
             </div>
           )}
 
-          {/* ══ PASSWORD MODE ══════════════════════════════════════════════════ */}
+          {/*  PASSWORD MODE*/}
           {mode === 'password' && (
             <form onSubmit={handlePasswordLogin} className="space-y-4">
               <div>
@@ -256,7 +256,7 @@ export default function OwnerLoginPage() {
             </form>
           )}
 
-          {/* ══ OTP: EMAIL STEP ════════════════════════════════════════════════ */}
+          {/*  OTP: EMAIL STEP */}
           {mode === 'otp' && otpStep === 'email' && (
             <form onSubmit={handleSendOtp} className="space-y-4 animate-fade-in">
               <div>
@@ -289,7 +289,7 @@ export default function OwnerLoginPage() {
             </form>
           )}
 
-          {/* ══ OTP: CODE STEP ════════════════════════════════════════════════ */}
+          {/*  OTP: CODE STEP  */}
           {mode === 'otp' && otpStep === 'code' && (
             <form onSubmit={handleVerifyOtp} className="space-y-5 animate-fade-in">
               <div className="flex items-center justify-between bg-elevated border border-border/80 rounded-xl p-3 text-xs">

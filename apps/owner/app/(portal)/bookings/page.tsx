@@ -149,7 +149,7 @@ export default function BookingsPage() {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-1 mb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden animate-fade-in-up delay-1">
+      <div className="flex gap-2 overflow-x-auto pb-1 mb-5 scrollbar-none [&::-webkit-scrollbar]:hidden animate-fade-in-up delay-1">
         {(['all', 'CONFIRMED', 'COMPLETED', 'CANCELLED'] as FilterStatus[]).map((s) => (
           <button
             key={s}

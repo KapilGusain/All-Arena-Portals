@@ -209,7 +209,7 @@ export default function AdminBookingsPage() {
                     <td className="px-5 py-3 text-xs">
                       <p className="text-white font-medium">{b.userName}</p>
                       <p className="text-slate-400">{b.userPhone}</p>
-                      {b.user?.email && <p className="text-slate-500 truncate max-w-[140px]">{b.user.email}</p>}
+                      {b.user?.email && <p className="text-slate-500 truncate max-w-35">{b.user.email}</p>}
                     </td>
                     <td className="px-5 py-3 text-xs">
                       <p className="font-semibold text-white">{b.date}</p>

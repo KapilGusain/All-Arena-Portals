@@ -6,9 +6,7 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import Navbar from '@/components/ui/Navbar';
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Password strength
-// ─────────────────────────────────────────────────────────────────────────────
 
 function getPasswordStrength(pw: string): { score: number; label: string; color: string } {
   if (pw.length === 0) return { score: 0, label: '', color: '' };
@@ -25,9 +23,7 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
   return { score, label: 'Strong', color: '#00e676' };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // RegisterForm
-// ─────────────────────────────────────────────────────────────────────────────
 
 function RegisterForm() {
   const router = useRouter();
@@ -40,7 +36,7 @@ function RegisterForm() {
     if (user) router.replace(redirectPath);
   }, [user, redirectPath, router]);
 
-  // ── Step 1 fields ──────────────────────────────────────────────────────────
+  // Step 1 fields 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -49,12 +45,12 @@ function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  // ── Step 2 (OTP) ───────────────────────────────────────────────────────────
+  //  Step 2 (OTP) 
   const [step, setStep] = useState<1 | 2>(1);
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  // ── UI state ───────────────────────────────────────────────────────────────
+  //  UI state 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');

@@ -162,7 +162,7 @@ export default function AdminSettingsPage() {
         ))}
       </div>
 
-      {/* ── Profile Tab ────────────────────────────────────────────────── */}
+      {/* Profile Tab */}
       {activeTab === 'profile' && (
         <div className="space-y-4 sm:space-y-5 animate-fade-in">
           {/* Real Admin Profile Card */}
@@ -320,7 +320,7 @@ export default function AdminSettingsPage() {
         </div>
       )}
 
-      {/* ── Platform Tab ───────────────────────────────────────────────── */}
+      {/* Platform Tab */}
       {activeTab === 'platform' && (
         <div className="space-y-4 sm:space-y-5 animate-fade-in">
           {/* Live System Diagnostics */}

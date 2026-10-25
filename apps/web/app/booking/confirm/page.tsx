@@ -53,7 +53,7 @@ function ConfirmContent() {
         />
 
         <div className="text-center mb-4">
-          <div className="text-[11px] text-text-muted uppercase tracking-[0.1em] mb-1.5">
+          <div className="text-[11px] text-text-muted uppercase tracking-widest mb-1.5">
             Booking Reference
           </div>
           <div className="font-display text-[28px] font-black tracking-[0.08em] text-accent">

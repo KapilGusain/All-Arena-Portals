@@ -277,7 +277,7 @@ export default function AdminDashboardPage() {
           <Link href="/bookings" className="text-xs text-emerald-400 hover:underline font-semibold">View All →</Link>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-slate-300 min-w-[640px]">
+          <table className="w-full text-left text-sm text-slate-300 min-w-160">
             <thead className="bg-slate-950 text-xs uppercase text-slate-400 border-b border-slate-800">
               <tr>
                 <th className="px-4 sm:px-6 py-3 font-semibold">Ref</th>

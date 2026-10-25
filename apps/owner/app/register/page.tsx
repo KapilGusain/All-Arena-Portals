@@ -27,7 +27,7 @@ export default function OwnerRegisterPage() {
     if (owner) router.replace('/dashboard');
   }, [owner, router]);
 
-  // ── Step 1 fields ──────────────────────────────────────────────────────────
+  //  Step 1 fields 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -36,12 +36,12 @@ export default function OwnerRegisterPage() {
   const [showPw, setShowPw] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  // ── Step 2 (OTP) ───────────────────────────────────────────────────────────
+  // Step 2 (OTP) 
   const [step, setStep] = useState<1 | 2>(1);
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  // ── UI state ───────────────────────────────────────────────────────────────
+  // UI state 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -56,7 +56,7 @@ export default function OwnerRegisterPage() {
 
   const pwStrength = getPasswordStrength(password);
 
-  // ── Submit Step 1 ──────────────────────────────────────────────────────────
+  // Submit Step 1 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -80,7 +80,7 @@ export default function OwnerRegisterPage() {
     }
   };
 
-  // ── Resend ─────────────────────────────────────────────────────────────────
+  //  Resend 
   const handleResend = async () => {
     setError(''); setSuccessMsg('');
     try {
@@ -97,7 +97,7 @@ export default function OwnerRegisterPage() {
     }
   };
 
-  // ── Verify OTP ─────────────────────────────────────────────────────────────
+  //  Verify OTP 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -115,7 +115,7 @@ export default function OwnerRegisterPage() {
     }
   };
 
-  // ── OTP helpers ────────────────────────────────────────────────────────────
+  //  OTP helpers 
   const handleOtpChange = (i: number, val: string) => {
     const ch = val.replace(/\D/g, '').slice(-1);
     const u = [...otp]; u[i] = ch; setOtp(u);
@@ -181,7 +181,7 @@ export default function OwnerRegisterPage() {
             </div>
           )}
 
-          {/* ══ STEP 1 ══════════════════════════════════════════════════════════ */}
+          {/* STEP 1 */}
           {step === 1 && (
             <form onSubmit={handleRegister} className="space-y-4">
               {/* Name */}
@@ -292,7 +292,7 @@ export default function OwnerRegisterPage() {
             </form>
           )}
 
-          {/* ══ STEP 2: OTP ══════════════════════════════════════════════════════ */}
+          {/*  STEP 2: OTP  */}
           {step === 2 && (
             <form onSubmit={handleVerify} className="space-y-5 animate-fade-in">
               <div className="flex items-center justify-between bg-elevated border border-border/80 rounded-xl p-3 text-xs">
