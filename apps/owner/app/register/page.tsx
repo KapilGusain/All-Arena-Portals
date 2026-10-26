@@ -27,7 +27,7 @@ export default function OwnerRegisterPage() {
     if (owner) router.replace('/dashboard');
   }, [owner, router]);
 
-  //  Step 1 fields 
+  //  Step-1 fields 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -36,7 +36,7 @@ export default function OwnerRegisterPage() {
   const [showPw, setShowPw] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  // Step 2 (OTP) 
+  // Step-2 OTP
   const [step, setStep] = useState<1 | 2>(1);
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -56,7 +56,7 @@ export default function OwnerRegisterPage() {
 
   const pwStrength = getPasswordStrength(password);
 
-  // Submit Step 1 
+  // Submit Step-1 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -106,7 +106,7 @@ export default function OwnerRegisterPage() {
     try {
       setLoading(true);
       const session = await verifyRegistrationOtp(email.trim().toLowerCase(), code);
-      // Go to turf setup if no turfs yet
+      // Go to turf setup if no turfs yet  
       router.replace(session.turfs.length === 0 ? '/setup-turf' : '/dashboard');
     } catch (err: any) {
       setError(err.message || 'Verification failed.');

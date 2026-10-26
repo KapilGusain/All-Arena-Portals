@@ -250,7 +250,7 @@ export default function SetupTurfPage() {
           </div>
         )}
 
-        {/* ── STEP 1: Basic Info ── */}
+        {/* STEP 1: Basic Info */}
         {step === 1 && (
           <div className="space-y-4 animate-fade-in">
             <div className="bg-card border border-border rounded-xl p-5 space-y-4">
@@ -341,7 +341,7 @@ export default function SetupTurfPage() {
           </div>
         )}
 
-        {/* ── STEP 2: Specs & Pricing ── */}
+        {/* STEP 2: Specs & Pricing  */}
         {step === 2 && (
           <div className="space-y-4 animate-fade-in">
             {/* Specs */}
@@ -479,7 +479,7 @@ export default function SetupTurfPage() {
           </div>
         )}
 
-        {/* ── STEP 3: Photos & Amenities ── */}
+        {/*  STEP 3: Photos & Amenities  */}
         {step === 3 && (
           <div className="space-y-4 animate-fade-in">
             {/* Photos */}
