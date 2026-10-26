@@ -129,7 +129,7 @@ export default function Sidebar({ mobileOpen, onClose }: SidebarProps) {
   // Close mobile drawer on route change
   useEffect(() => {
     onClose();
-  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pathname]); 
 
   // Lock body scroll when mobile menu is open
   useEffect(() => {

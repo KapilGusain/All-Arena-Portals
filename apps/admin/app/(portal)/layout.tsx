@@ -35,7 +35,7 @@ export default function AdminPortalLayout({
   }
 
   if (!admin) {
-    return null; // Will redirect in useEffect
+    return null;
   }
 
   return (

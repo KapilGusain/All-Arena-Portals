@@ -66,7 +66,7 @@ function RegisterForm() {
 
   const pwStrength = getPasswordStrength(password);
 
-  // ── Submit Step 1: register ────────────────────────────────────────────────
+  //  Submit Step 1: register 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -92,7 +92,7 @@ function RegisterForm() {
     }
   };
 
-  // ── Resend OTP ─────────────────────────────────────────────────────────────
+  // Resend OTP 
   const handleResend = async () => {
     setError('');
     setSuccessMsg('');
@@ -110,7 +110,7 @@ function RegisterForm() {
     }
   };
 
-  // ── Submit Step 2: verify OTP ──────────────────────────────────────────────
+  //  Submit Step 2: verify OTP
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -127,7 +127,7 @@ function RegisterForm() {
     }
   };
 
-  // ── OTP input helpers ──────────────────────────────────────────────────────
+  //  OTP input helpers
   const handleOtpChange = (i: number, val: string) => {
     const ch = val.replace(/\D/g, '').slice(-1);
     const updated = [...otp]; updated[i] = ch; setOtp(updated);
@@ -196,7 +196,7 @@ function RegisterForm() {
           </div>
         )}
 
-        {/* ═══ STEP 1: Registration Form ═══════════════════════════════════════ */}
+        {/*  STEP 1: Registration Form */}
         {step === 1 && (
           <form onSubmit={handleRegister} className="space-y-4">
             {/* Full Name */}
@@ -345,7 +345,7 @@ function RegisterForm() {
           </form>
         )}
 
-        {/* ═══ STEP 2: OTP Verify ══════════════════════════════════════════════ */}
+        {/* STEP 2: OTP Verify  */}
         {step === 2 && (
           <form onSubmit={handleVerify} className="space-y-5 animate-fade-in">
             {/* Email banner */}
@@ -431,9 +431,7 @@ function RegisterForm() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Page
-// ─────────────────────────────────────────────────────────────────────────────
 
 export default function RegisterPage() {
   return (

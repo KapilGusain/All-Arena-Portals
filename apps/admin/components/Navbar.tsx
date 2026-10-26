@@ -30,7 +30,8 @@ export default function Navbar({ onOpenMenu }: NavbarProps) {
       .catch(() => {});
   }, []);
 
-  // Close notifications popover on click outside
+  // Close notifications popover when clicked outside
+  
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {

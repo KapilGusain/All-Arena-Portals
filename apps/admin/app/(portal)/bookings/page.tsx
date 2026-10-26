@@ -101,7 +101,7 @@ export default function AdminBookingsPage() {
         className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-emerald-500 placeholder:text-slate-500"
       />
 
-      {/* Mobile Card List (Below md) */}
+      {/* Mobile Card List */}
       <div className="md:hidden space-y-3">
         {loading ? (
           Array.from({ length: 4 }).map((_, i) => (
@@ -166,7 +166,7 @@ export default function AdminBookingsPage() {
         })}
       </div>
 
-      {/* Desktop Table (md and up) */}
+      {/* Desktop Table */}
       <div className="hidden md:block bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-300 min-w-187.5">

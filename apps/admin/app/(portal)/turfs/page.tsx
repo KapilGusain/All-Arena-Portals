@@ -58,7 +58,7 @@ function formatHour(h: number): string {
   return `${d}:00 ${p}`;
 }
 
-// ─── Turf Detail Drawer ───────────────────────────────────────────────────────
+//  Turf Detail Drawer 
 function TurfDrawer({ turfId, onClose }: { turfId: string; onClose: () => void }) {
   const [turf, setTurf] = useState<TurfDetail | null>(null);
   const [bookings, setBookings] = useState<TurfBooking[]>([]);
@@ -369,7 +369,7 @@ export default function AdminTurfsPage() {
         ))}
       </div>
 
-      {/* Desktop Table View (md breakpoint and up) */}
+      {/* Desktop Table View  */}
       <div className="hidden md:block bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-300 min-w-175">

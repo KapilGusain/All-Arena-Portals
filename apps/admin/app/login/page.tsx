@@ -222,7 +222,7 @@ export default function AdminLoginPage() {
             </div>
           )}
 
-          {/* ── Mode 1: Password Login ───────────────────────────────────── */}
+          {/* Mode 1: Password Login */}
           {mode === 'password' && (
             <form onSubmit={handlePasswordLogin} className="space-y-4">
               <div>
