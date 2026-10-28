@@ -1,4 +1,4 @@
-// ─── Phone Number Validation ───────────────────────────────────────────────────
+// ─── Phone Number Validation
 export function isValidPhone(phone: string): boolean {
   if (!phone) return false;
   // Standard 10-digit Indian mobile number format or standard international regex
@@ -6,7 +6,7 @@ export function isValidPhone(phone: string): boolean {
   return /^[6-9]\d{9}$/.test(cleaned) || /^\d{10,12}$/.test(cleaned);
 }
 
-// ─── Date Format Validation (YYYY-MM-DD) ──────────────────────────────────────
+// ─── Date Format Validation (YYYY-MM-DD)
 export function isValidDateStr(dateStr: string): boolean {
   if (!dateStr || typeof dateStr !== 'string') return false;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
@@ -28,7 +28,7 @@ export function isPastDateStr(dateStr: string): boolean {
   return target < today;
 }
 
-// ─── Slot Validation ──────────────────────────────────────────────────────────
+// ─── Slot Validation
 export function isValidSlots(slots: unknown): slots is number[] {
   if (!Array.isArray(slots) || slots.length === 0) return false;
   const unique = new Set(slots);
@@ -36,7 +36,7 @@ export function isValidSlots(slots: unknown): slots is number[] {
   return slots.every((s) => typeof s === 'number' && Number.isInteger(s) && s >= 0 && s <= 23);
 }
 
-// ─── Slot Block/Unblock Validation ───────────────────────────────────────────
+// ─── Slot Block/Unblock Validation
 export function validateSlotBlockInput(input: {
   turfId?: string;
   date?: string;
@@ -65,7 +65,7 @@ export function validateSlotBlockInput(input: {
   return { valid: true };
 }
 
-// ─── Booking Request Validation ───────────────────────────────────────────────
+// ─── Booking Request Validation
 export interface BookingValidationError {
   valid: boolean;
   errors: string[];
@@ -119,7 +119,7 @@ export function validateBookingInput(input: {
   };
 }
 
-// ─── Turf Data Validation ──────────────────────────────────────────────────────
+// ─── Turf Data Validation
 export function validateTurfInput(input: {
   name?: string;
   city?: string;

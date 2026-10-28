@@ -1,4 +1,4 @@
-// ─── Turf Types ────────────────────────────────────────────────────────────────
+// ─── Turf Types 
 export interface TurfData {
   id: string;
   name: string;
@@ -28,7 +28,7 @@ export interface TurfData {
   updatedAt: Date | string;
 }
 
-// ─── Booking Types ─────────────────────────────────────────────────────────────
+// ─── Booking Types 
 export type BookingStatusType = 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
 
 export interface BookingData {
@@ -55,7 +55,7 @@ export interface CreateBookingInput {
   userPhone: string;
 }
 
-// ─── Slot Types ────────────────────────────────────────────────────────────────
+// ─── Slot Types
 export interface BlockedSlotData {
   id: string;
   turfId: string;
@@ -75,7 +75,7 @@ export interface SlotAvailability {
   price: number;
 }
 
-// ─── Owner & Admin Types ───────────────────────────────────────────────────────
+// ─── Owner & Admin Types 
 export interface OwnerProfile {
   id: string;
   name: string;
@@ -93,7 +93,7 @@ export interface AnalyticsStats {
   slotUtilizationPercentage: number;
 }
 
-// ─── API Response Wrappers ─────────────────────────────────────────────────────
+// ─── API Response Wrappers 
 export interface ApiResponse<T = unknown> {
   success?: boolean;
   data?: T;
