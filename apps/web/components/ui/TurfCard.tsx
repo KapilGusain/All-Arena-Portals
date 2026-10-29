@@ -1,6 +1,8 @@
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, DEFAULT_TURF_IMAGE } from '@/lib/utils';
 export interface TurfCardData {
   id: string;
   name: string;
@@ -33,6 +35,9 @@ const SPORT_ICONS: Record<string, string> = {
 };
 
 export default function TurfCard({ turf, delay = 0 }: TurfCardProps) {
+  const rawSrc = turf.images?.[0]?.trim() || '';
+  const [imgSrc, setImgSrc] = useState<string>(rawSrc || DEFAULT_TURF_IMAGE);
+
   return (
     <Link
       href={`/turfs/${turf.id}`}
@@ -42,14 +47,13 @@ export default function TurfCard({ turf, delay = 0 }: TurfCardProps) {
       aria-label={`${turf.name} in ${turf.location} — ${formatCurrency(turf.pricePerHour)} per hour`}
     >
       {/* Image */}
-      <div className="relative h-45 overflow-hidden">
-        <Image
-          src={turf.images[0]}
+      <div className="relative h-45 overflow-hidden bg-elevated">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={imgSrc}
           alt={`${turf.name} turf`}
-          fill
-          sizes="(max-width: 430px) 100vw, 430px"
+          onError={() => setImgSrc(DEFAULT_TURF_IMAGE)}
           className="w-full h-full object-cover transition-transform duration-400 ease-in-out group-hover:scale-[1.04]"
-          priority={delay === 0}
         />
         {/* Badge */}
         {turf.badge && (
