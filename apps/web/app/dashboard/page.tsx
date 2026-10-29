@@ -81,7 +81,7 @@ function BookingCard({ b }: { b: BookingFromDB }) {
         </div>
         <div className="flex items-center justify-between pt-1 border-t border-border/40 text-xs">
           <span className="text-text-secondary">Amount Paid</span>
-          <span className="font-display font-extrabold text-base">₹{b.totalAmount.toLocaleString('en-IN')}</span>
+          <span className="font-display font-extrabold text-white">₹{b.totalAmount.toLocaleString('en-IN')}</span>
         </div>
       </div>
     </div>
@@ -343,14 +343,14 @@ export default function DashboardPage() {
               <h3 className="font-display font-bold text-sm text-white">Edit Profile</h3>
 
               <div>
-                <label className="block text-[10px] uppercase tracking-wider text-text-muted mb-1.5 font-semibold">Full Name</label>
+                <label className="block text-[10px] uppercase tracking-wider text-text-secondary mb-1.5 font-semibold">Full Name</label>
                 <input type="text" value={profileName} onChange={(e) => setProfileName(e.target.value)}
                   className="w-full bg-elevated border border-border rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-accent transition-colors"
                 />
               </div>
 
               <div className="border-t border-border/40 pt-4">
-                <p className="text-[10px] uppercase tracking-wider text-text-muted mb-3 font-semibold">Change Password (optional)</p>
+                <p className="text-[10px] uppercase tracking-wider text-text-secondary mb-3 font-semibold">Change Password (optional)</p>
                 {user?.email && (
                   <div className="mb-3">
                     <label className="block text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Current Password</label>

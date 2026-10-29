@@ -174,7 +174,7 @@ export default function TurfDetailPage({ params }: PageProps) {
         <header className="sticky top-0 z-40 bg-[rgba(13,15,20,0.9)] backdrop-blur-md border-b border-border py-3 px-4 flex items-center gap-3">
           <Link
             href="/"
-            className="flex items-center justify-center w-[38px] h-[38px] bg-elevated border border-border rounded-md no-underline text-lg shrink-0"
+            className="flex items-center justify-center w-9.5 h-9.5 bg-elevated border border-border rounded-md no-underline text-lg shrink-0"
           >
             ←
           </Link>
@@ -207,7 +207,7 @@ export default function TurfDetailPage({ params }: PageProps) {
         <Link
           href="/"
           aria-label="Back to home"
-          className="flex items-center justify-center w-[38px] h-[38px] bg-elevated border border-border rounded-md no-underline text-lg shrink-0 transition-colors hover:border-accent"
+          className="flex items-center justify-center w-9.5 h-9.5 bg-elevated border border-border rounded-md no-underline text-lg shrink-0 transition-colors hover:border-accent"
         >
           ←
         </Link>
@@ -383,7 +383,7 @@ export default function TurfDetailPage({ params }: PageProps) {
       {/* ── Booking Bar ── */}
       {tab === 'book' && selectedSlots.length > 0 && (
         <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-5xl pt-3 px-4 pb-[max(12px,env(safe-area-inset-bottom))] bg-[rgba(22,27,34,0.95)] backdrop-blur-md border-t border-border z-50 animate-slide-up">
-          <div className="flex items-center justify-between mb-[66px]">
+          <div className="flex items-center justify-between mb-16.5">
             <div>
               <div className="text-xs text-text-muted">
                 {selectedSlots.length} slot{selectedSlots.length > 1 ? 's' : ''} selected

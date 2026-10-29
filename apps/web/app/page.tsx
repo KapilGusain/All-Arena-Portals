@@ -3,14 +3,13 @@
 import { useState, useMemo, useEffect } from 'react';
 import Navbar from '@/components/ui/Navbar';
 import TurfCard from '@/components/ui/TurfCard';
-import { IoMdFootball } from 'react-icons/io';
-import { IoNotificationsCircle } from 'react-icons/io5';
 import { FaObjectGroup } from 'react-icons/fa';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSith } from '@fortawesome/free-brands-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlass';
 import { useAuth } from '@/lib/auth-context';
 import AuthModal from '@/components/ui/AuthModal';
+
 
 const ALL = 'All';
 const SURFACES = [ALL, 'Artificial Turf', 'Natural Grass', 'Hybrid', 'Synthetic'];
@@ -219,117 +218,128 @@ export default function HomePage() {
           </div>
         </section> */}
 
-        {/* ── Modern Hero Section ── */}
-        <section className="relative pt-10 px-4 pb-10 md:pt-14 md:pb-14 bg-linear-to-b from-[rgba(0,230,118,0.08)] via-[rgba(124,77,255,0.03)] to-transparent overflow-hidden animate-fade-in-up border-b border-border/40">
-          {/* Subtle Glow Background Accents */}
-          <div aria-hidden="true" className="absolute -top-20 -right-20 w-72 h-72 bg-[radial-gradient(circle,rgba(0,230,118,0.18)_0%,transparent_70%)] pointer-events-none" />
-          <div aria-hidden="true" className="absolute top-1/2 -left-20 w-60 h-60 bg-[radial-gradient(circle,rgba(124,77,255,0.12)_0%,transparent_70%)] pointer-events-none" />
+        {/* ── Hero Section ── */}
+        <section className="relative pt-12 px-4 pb-14 md:pt-16 md:pb-18 overflow-hidden border-b border-border/40" aria-label="Hero">
 
-          <div className="relative max-w-4xl mx-auto">
-            {/* Live Pill */}
-            <div className="inline-flex items-center gap-2 bg-accent/10 border border-accent/30 rounded-full py-1.5 px-3.5 mb-4 text-xs font-bold text-accent">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-accent opacity-60 motion-safe:animate-ping" />
+          {/* ── Layered background glows ── */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            {/* Primary green orb — top-right */}
+            <div className="animate-glow-breathe absolute -top-24 -right-24 w-[320px] h-[320px] rounded-full bg-[radial-gradient(circle,rgba(0,230,118,0.22)_0%,transparent_70%)]" />
+            {/* Purple orb — bottom-left */}
+            <div className="animate-glow-breathe-alt absolute -bottom-16 -left-20 w-[280px] h-[280px] rounded-full bg-[radial-gradient(circle,rgba(124,77,255,0.18)_0%,transparent_70%)]" style={{ animationDelay: '1.5s' }} />
+            {/* Teal orb — center-right */}
+            <div className="animate-glow-breathe absolute top-1/2 right-0 w-[180px] h-[180px] rounded-full bg-[radial-gradient(circle,rgba(0,191,165,0.12)_0%,transparent_70%)]" style={{ animationDelay: '2.8s' }} />
+            {/* Subtle grid overlay */}
+            <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'repeating-linear-gradient(0deg,#fff 0px,transparent 1px,transparent 48px),repeating-linear-gradient(90deg,#fff 0px,transparent 1px,transparent 48px)' }} />
+            {/* Bottom fade */}
+            <div className="absolute bottom-0 inset-x-0 h-20 bg-gradient-to-t from-[#0D0F14] to-transparent" />
+          </div>
+
+          {/* ── Floating Sports Icons ── */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden select-none">
+            {/* ⚽ Football — top left */}
+            <span className="animate-float absolute top-[12%] left-[6%] text-3xl opacity-60 drop-shadow-[0_0_12px_rgba(0,230,118,0.6)]" style={{ animationDuration: '4.2s' }}>⚽</span>
+            {/* 🏏 Cricket — top right */}
+            <span className="animate-float-slow absolute top-[8%] right-[10%] text-3xl opacity-50 drop-shadow-[0_0_10px_rgba(124,77,255,0.5)]" style={{ animationDuration: '6.5s', animationDelay: '0.8s' }}>🏏</span>
+            {/* 🏸 Badminton — mid left */}
+            <span className="animate-float-drift absolute top-[40%] left-[4%] text-2xl opacity-45 drop-shadow-[0_0_8px_rgba(0,191,165,0.5)]" style={{ animationDuration: '7.1s', animationDelay: '1.2s' }}>🏸</span>
+            {/* 🏐 Volleyball — mid right */}
+            <span className="animate-float absolute top-[38%] right-[5%] text-2xl opacity-40" style={{ animationDuration: '5s', animationDelay: '2s' }}>🏐</span>
+            {/* 🎾 Tennis — bottom left */}
+            <span className="animate-float-drift absolute bottom-[18%] left-[12%] text-2xl opacity-35" style={{ animationDuration: '6s', animationDelay: '0.4s' }}>🎾</span>
+            {/* 🏑 Hockey — bottom right */}
+            <span className="animate-float-slow absolute bottom-[22%] right-[8%] text-2xl opacity-40 drop-shadow-[0_0_8px_rgba(0,230,118,0.4)]" style={{ animationDuration: '5.8s', animationDelay: '1.6s' }}>🏑</span>
+            {/* 🏉 Rugby — far top-center */}
+            <span className="animate-float absolute top-[5%] left-[45%] text-xl opacity-30" style={{ animationDuration: '4.8s', animationDelay: '3s' }}>🏉</span>
+            {/* 🏓 Ping-pong — lower center */}
+            <span className="animate-float-drift absolute bottom-[28%] left-[50%] text-xl opacity-30" style={{ animationDuration: '7.4s', animationDelay: '0.6s' }}>🏓</span>
+          </div>
+
+          {/* ── Content ── */}
+          <div className="relative max-w-4xl mx-auto text-center flex flex-col items-center">
+
+            {/* Live badge */}
+            <div className="animate-badge-pop inline-flex items-center gap-2 bg-accent/10 border border-accent/30 rounded-full py-1.5 px-4 mb-5 text-xs font-bold text-accent" style={{ animationDelay: '0.1s' }}>
+              <span className="relative flex h-2 w-2 shrink-0">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-accent opacity-60 animate-ping" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
               </span>
-              Live slot availability
+              Live slot availability — Book in seconds
             </div>
 
-            <h1 className="font-display text-4xl md:text-6xl font-black leading-[1.1] mb-3 text-text-primary tracking-tight">
-              Find &amp; book the best{' '}
-              <span className="bg-linear-to-r from-accent via-[#00BFA5] to-[#7C4DFF] bg-clip-text text-transparent">
-                sports Arenas
-              </span>{' '}
-              near you <IoMdFootball className="inline text-accent ml-1" />
+            {/* Headline */}
+            <h1 className="animate-fade-in-up font-display font-black leading-[1.08] tracking-tight text-text-primary mb-4 text-[clamp(2.2rem,9vw,3.8rem)]" style={{ animationDelay: '0.15s' }}>
+              Your Game.{' '}
+              <span
+                className="animate-gradient-shift bg-clip-text text-transparent"
+                style={{ backgroundImage: 'linear-gradient(135deg, #00E676 0%, #00BFA5 30%, #7C4DFF 60%, #00E676 100%)' }}
+              >
+                Your Arena.
+              </span>
+              <br />
+              <span className="text-text-primary">Any Sport. Anytime.</span>
             </h1>
 
-            <p className="text-sm md:text-base text-text-secondary mb-7 max-w-xl leading-relaxed">
-              Compare grounds, pick your hour and get confirmed instantly. Every slot is locked while you book, so there are no double bookings.
+            {/* Sub-copy */}
+            <p className="animate-fade-in-up text-sm md:text-base text-text-secondary mb-8 max-w-md leading-relaxed" style={{ animationDelay: '0.25s' }}>
+              Discover premium sports turfs near you. Real-time slot locking, instant confirmation — zero double-bookings.
             </p>
 
-            {/* Search Card */}
-            <form
-              action="/search"
-              method="get"
-              className="flex flex-col sm:flex-row sm:items-center gap-2 bg-elevated/60 backdrop-blur-md border border-border/60 rounded-2xl p-2 shadow-[0_8px_32px_rgba(0,0,0,0.25)]"
-            >
-              <label className="flex flex-1 items-center gap-2 rounded-xl border border-border/60 bg-elevated/10 px-3 transition-colors duration-200 hover:border-border focus-within:bg-elevated/10 focus-within:ring-2 focus-within:ring-accent/35">
-                <span aria-hidden="true" className="text-base leading-none">📍</span>
-                <span className="sr-only">Area or name</span>
-                <input
-                  type="text"
-                  name="q"
-                  placeholder="Search by area or name"
-                  className="w-full border-none bg-elevated/60 p-2.5 text-sm text-text-primary outline-none placeholder:text-text-muted autofill:bg-transparent"
-                />
-              </label>
-
-              <label className="flex items-center gap-2 rounded-xl px-3 py-2.5 sm:w-44 sm:border-l sm:border-border/60 focus-within:bg-white/5">
-                <span aria-hidden="true">🏟️</span>
-                <span className="sr-only">Sport</span>
-                <select
-                  name="sport"
-                  defaultValue=""
-                  className="w-full bg-transparent border-none outline-none text-sm text-text-primary cursor-pointer"
-                >
-                  <option value="" className="bg-elevated">All sports</option>
-                  <option value="football" className="bg-elevated">Football</option>
-                  <option value="cricket" className="bg-elevated">Cricket</option>
-                  <option value="pickleball" className="bg-elevated">Pickleball</option>
-                  <option value="badminton" className="bg-elevated">Badminton</option>
-                </select>
-              </label>
-
-              <button
-                type="submit"
-                className="inline-flex items-center justify-center gap-2 bg-accent text-black font-display font-black text-sm py-3 px-6 rounded-xl border-none cursor-pointer transition-all duration-200 shadow-[0_4px_20px_var(--color-accent-glow)] hover:bg-[#1aff88] hover:shadow-[0_6px_28px_rgba(0,230,118,0.45)] hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                🔍 Search
-              </button>
-            </form>
-
-            {/* Sport Quick Filters */}
-            <div className="flex flex-wrap items-center gap-2 mt-4">
-              <span className="text-xs text-text-secondary mr-1">Popular:</span>
+            {/* Sport-category pills */}
+            <div className="animate-fade-in-up flex flex-wrap justify-center gap-2 mb-8" style={{ animationDelay: '0.35s' }}>
               {[
-                { label: 'Football', emoji: '⚽' },
-                { label: 'Cricket', emoji: '🏏' },
-                { label: 'Pickleball', emoji: '🏓' },
-                { label: 'Badminton', emoji: '🏸' },
-              ].map((s) => (
+                { label: 'Football', emoji: '⚽', color: 'rgba(0,230,118,0.15)', border: 'rgba(0,230,118,0.35)', text: '#00E676' },
+                { label: 'Cricket', emoji: '🏏', color: 'rgba(124,77,255,0.12)', border: 'rgba(124,77,255,0.35)', text: '#7C4DFF' },
+                { label: 'Badminton', emoji: '🏸', color: 'rgba(0,191,165,0.12)', border: 'rgba(0,191,165,0.35)', text: '#00BFA5' },
+                { label: 'Futsal', emoji: '🏟️', color: 'rgba(0,230,118,0.1)', border: 'rgba(0,230,118,0.25)', text: '#00E676' },
+                { label: 'Cricket', emoji: '🏑', color: 'rgba(255,215,64,0.1)', border: 'rgba(255,215,64,0.3)', text: '#FFD740' },
+              ].filter((s, i, arr) => arr.findIndex(x => x.label === s.label) === i).map((s) => (
                 <a
                   key={s.label}
                   href={`/search?sport=${s.label.toLowerCase()}`}
-                  className="inline-flex items-center gap-1.5 bg-elevated border border-border text-text-primary text-xs font-bold py-1.5 px-3.5 rounded-full no-underline transition-colors duration-200 hover:border-accent hover:text-accent"
+                  className="inline-flex items-center gap-1.5 font-bold text-xs py-1.5 px-3.5 rounded-full no-underline transition-all duration-200 hover:scale-105 hover:brightness-110"
+                  style={{ background: s.color, border: `1px solid ${s.border}`, color: s.text }}
                 >
-                  <span aria-hidden="true">{s.emoji}</span>
-                  {s.label}
+                  <span>{s.emoji}</span>{s.label}
                 </a>
               ))}
-              <a href="#all-turfs" className="ml-auto text-xs font-bold text-accent no-underline hover:underline">
-                Browse all turfs ↓
+            </div>
+
+            {/* CTAs */}
+            <div className="animate-fade-in-up flex flex-col sm:flex-row gap-3 w-full max-w-xs sm:max-w-none sm:justify-center" style={{ animationDelay: '0.45s' }}>
+              <a
+                href="#all-turfs"
+                className="inline-flex items-center justify-center gap-2 bg-accent text-black font-display font-black text-sm py-3.5 px-7 rounded-full border-none cursor-pointer transition-all duration-200 shadow-[0_4px_24px_rgba(0,230,118,0.4)] hover:bg-[#1aff88] hover:shadow-[0_6px_32px_rgba(0,230,118,0.55)] hover:-translate-y-0.5 no-underline"
+              >
+                🏟️ Explore All Turfs
+              </a>
+              <a
+                href="/search"
+                className="inline-flex items-center justify-center gap-2 bg-elevated border border-border text-text-primary font-display font-bold text-sm py-3.5 px-7 rounded-full cursor-pointer transition-all duration-200 hover:border-accent hover:text-accent hover:-translate-y-0.5 no-underline"
+              >
+                🔍 Search
               </a>
             </div>
 
-            {/* Stats Strip */}
-            <div className="grid grid-cols-3 gap-2 md:gap-4 max-w-2xl mt-8">
-              <div className="bg-elevated/60 backdrop-blur-md border border-border/60 rounded-xl p-3 text-center">
-                <div className="font-display font-black text-xl md:text-2xl text-accent">
-                  {loading ? '…' : `${turfs.length}+`}
-                </div>
-                <div className="text-[11px] text-text-secondary mt-0.5">Verified turfs</div>
+            {/* Stats strip */}
+            <div className="animate-fade-in-up grid grid-cols-3 gap-2 md:gap-4 w-full max-w-sm md:max-w-lg mt-10" style={{ animationDelay: '0.55s' }}>
+              <div className="bg-elevated/50 backdrop-blur-md border border-border/60 rounded-2xl p-3 text-center">
+                <div className="font-display font-black text-xl text-accent">{loading ? '…' : `${turfs.length}+`}</div>
+                <div className="text-[11px] text-text-secondary mt-0.5">Verified Arenas</div>
               </div>
-              <div className="bg-elevated/60 backdrop-blur-md border border-border/60 rounded-xl p-3 text-center">
-                <div className="font-display font-black text-xl md:text-2xl text-accent">⚡ Instant</div>
-                <div className="text-[11px] text-text-secondary mt-0.5">Auto-confirmed</div>
+              <div className="bg-elevated/50 backdrop-blur-md border border-border/60 rounded-2xl p-3 text-center">
+                <div className="font-display font-black text-xl text-accent">⚡</div>
+                <div className="text-[11px] text-text-secondary mt-0.5">Instant Confirm</div>
               </div>
-              <div className="bg-elevated/60 backdrop-blur-md border border-border/60 rounded-xl p-3 text-center">
-                <div className="font-display font-black text-xl md:text-2xl text-accent">🔒 Zero</div>
-                <div className="text-[11px] text-text-secondary mt-0.5">Double bookings</div>
+              <div className="bg-elevated/50 backdrop-blur-md border border-border/60 rounded-2xl p-3 text-center">
+                <div className="font-display font-black text-xl text-accent">🔒</div>
+                <div className="text-[11px] text-text-secondary mt-0.5">No Double Slots</div>
               </div>
             </div>
+
           </div>
         </section>
+
 
         {!loading && !query && cityFilter === ALL && featuredTurfs.length > 0 && (
           <section className="my-7">
@@ -358,8 +368,8 @@ export default function HomePage() {
                 <button
                   key={s}
                   className={`shrink-0 py-1.5 px-3.5 rounded-full border-[1.5px] font-semibold cursor-pointer transition-all duration-200 whitespace-nowrap text-[11px] ${isActive
-                      ? 'border-accent text-accent bg-accent-subtle'
-                      : 'border-border bg-transparent text-text-secondary hover:border-accent hover:text-accent hover:bg-accent-subtle'
+                    ? 'border-accent text-accent bg-accent-subtle'
+                    : 'border-border bg-transparent text-text-secondary hover:border-accent hover:text-accent hover:bg-accent-subtle'
                     }`}
                   onClick={() => setSurfaceFilter(s)}
                   aria-pressed={isActive}
@@ -376,8 +386,8 @@ export default function HomePage() {
                 <button
                   key={sz}
                   className={`shrink-0 py-1.5 px-3.5 rounded-full border-[1.5px] font-semibold cursor-pointer transition-all duration-200 whitespace-nowrap text-[11px] ${isActive
-                      ? 'border-accent text-accent bg-accent-subtle'
-                      : 'border-border bg-transparent text-text-secondary hover:border-accent hover:text-accent hover:bg-accent-subtle'
+                    ? 'border-accent text-accent bg-accent-subtle'
+                    : 'border-border bg-transparent text-text-secondary hover:border-accent hover:text-accent hover:bg-accent-subtle'
                     }`}
                   onClick={() => setSizeFilter(sz)}
                   aria-pressed={isActive}
@@ -391,8 +401,8 @@ export default function HomePage() {
               <button
                 key={s}
                 className={`shrink-0 py-1.5 px-3.5 rounded-full border-[1.5px] font-semibold cursor-pointer transition-all duration-200 whitespace-nowrap text-[11px] ${sortBy === s
-                    ? 'border-accent text-accent bg-accent-subtle'
-                    : 'border-border bg-transparent text-text-secondary hover:border-accent hover:text-accent hover:bg-accent-subtle'
+                  ? 'border-accent text-accent bg-accent-subtle'
+                  : 'border-border bg-transparent text-text-secondary hover:border-accent hover:text-accent hover:bg-accent-subtle'
                   }`}
                 onClick={() => setSortBy(s)}
               >

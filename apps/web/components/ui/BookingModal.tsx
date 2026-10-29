@@ -192,7 +192,7 @@ export default function BookingModal({
 
           {/* Form */}
           <form onSubmit={handleSubmit}>
-            <div className="mb-3.5">
+            {/* <div className="mb-3.5">
               <label
                 htmlFor="booking-name"
                 className="block text-xs font-semibold text-text-secondary mb-1.5 uppercase tracking-[0.06em]"
@@ -208,9 +208,9 @@ export default function BookingModal({
                 required
                 className="w-full bg-elevated border-[1.5px] border-border rounded-md py-3 px-3.5 text-sm text-text-primary outline-none transition-colors duration-200 focus:border-accent"
               />
-            </div>
+            </div> */}
 
-            <div className="mb-5">
+            {/* <div className="mb-5">
               <label
                 htmlFor="booking-phone"
                 className="block text-xs font-semibold text-text-secondary mb-1.5 uppercase tracking-[0.06em]"
@@ -226,7 +226,7 @@ export default function BookingModal({
                 required
                 className="w-full bg-elevated border-[1.5px] border-border rounded-md py-3 px-3.5 text-sm text-text-primary outline-none transition-colors duration-200 focus:border-accent"
               />
-            </div>
+            </div> */}
 
             {error && (
               <div className="bg-danger-subtle border border-[rgba(255,82,82,0.3)] rounded-md py-2.5 px-3.5 text-[13px] text-danger mb-4">
@@ -242,7 +242,7 @@ export default function BookingModal({
             >
               {loading ? (
                 <>
-                  <span className="inline-block w-[18px] h-[18px] border-2 border-[rgba(0,0,0,0.3)] border-t-black rounded-full animate-[spin_0.7s_linear_infinite]" />
+                  <span className="inline-block w-4.5 h-4.5 border-2 border-[rgba(0,0,0,0.3)] border-t-black rounded-full animate-[spin_0.7s_linear_infinite]" />
                   Confirming Booking...
                 </>
               ) : (
