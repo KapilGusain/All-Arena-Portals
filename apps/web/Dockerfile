@@ -1,0 +1,51 @@
+# ─── Stage 1: Install dependencies ───────────────────────────────────────────
+# Use the LTS Node image on Debian Bookworm (ARM64-compatible via multi-arch manifest)
+FROM node:22-bookworm-slim AS deps
+
+WORKDIR /repo
+
+# Copy workspace manifests only (no source yet) for better layer caching
+COPY package.json package-lock.json ./
+COPY packages/db/package.json        ./packages/db/package.json
+COPY packages/types/package.json     ./packages/types/package.json
+COPY packages/validation/package.json ./packages/validation/package.json
+COPY apps/web/package.json           ./apps/web/package.json
+
+# Install all workspace deps (including devDependencies needed for the build)
+RUN npm ci --include=optional
+
+# ─── Stage 2: Build ───────────────────────────────────────────────────────────
+FROM node:22-bookworm-slim AS builder
+
+WORKDIR /repo
+
+# Copy installed node_modules from deps stage
+COPY --from=deps /repo/node_modules            ./node_modules
+COPY --from=deps /repo/apps/web/node_modules   ./apps/web/node_modules
+
+# Copy full source
+COPY . .
+
+# Generate Prisma Client for the target Linux/ARM64 environment, then build
+RUN npm run build --workspace=@turf/web
+
+# ─── Stage 3: Production runner ───────────────────────────────────────────────
+FROM node:22-bookworm-slim AS runner
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# Only copy what next start needs at runtime
+COPY --from=builder /repo/apps/web/.next/standalone   ./
+COPY --from=builder /repo/apps/web/.next/static        ./apps/web/.next/static
+COPY --from=builder /repo/apps/web/public              ./apps/web/public
+
+# prisma schema + generated client (needed if any route calls prisma at startup)
+COPY --from=builder /repo/node_modules/.prisma         ./node_modules/.prisma
+COPY --from=builder /repo/node_modules/@prisma         ./node_modules/@prisma
+
+EXPOSE 3000
+
+CMD ["node", "apps/web/server.js"]

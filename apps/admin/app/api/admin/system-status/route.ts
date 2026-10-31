@@ -112,8 +112,10 @@ export async function GET(request: NextRequest) {
   }
 
   // 4. Live Realtime Server (Socket.IO) Check
+  const socketApiUrl = process.env.SOCKET_API_URL || 'http://localhost:5000';
+  const socketPollUrl = `${socketApiUrl}/socket.io/?EIO=4&transport=polling`;
   try {
-    const socketRes = await fetch('http://localhost:5000/socket.io/?EIO=4&transport=polling', {
+    const socketRes = await fetch(socketPollUrl, {
       signal: AbortSignal.timeout(1500),
     });
     // Engine.IO responds with 200 or 400 when active
@@ -121,14 +123,14 @@ export async function GET(request: NextRequest) {
       result.realtime = {
         status: 'online',
         port: 5000,
-        details: 'Socket.IO Server Online (Port 5000)',
+        details: `Socket.IO Server Online (${socketApiUrl})`,
         ok: true,
       };
     } else {
       result.realtime = {
         status: 'idle',
         port: 5000,
-        details: `Port 5000 responded with HTTP ${socketRes.status}`,
+        details: `${socketApiUrl} responded with HTTP ${socketRes.status}`,
         ok: false,
       };
     }
@@ -136,7 +138,7 @@ export async function GET(request: NextRequest) {
     result.realtime = {
       status: 'idle',
       port: 5000,
-      details: 'Standby / Service not currently running on port 5000',
+      details: `Standby / Service unreachable at ${socketApiUrl}`,
       ok: false,
     };
   }

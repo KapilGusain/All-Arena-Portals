@@ -1,0 +1,47 @@
+# ─── Version control ──────────────────────────────────────────────────────────
+.git
+.gitignore
+
+# ─── Environment files (secrets must be injected via Docker/Coolify env vars) ─
+.env
+.env.*
+**/.env
+**/.env.*
+
+# ─── Node modules (re-installed inside the container via npm ci) ───────────────
+node_modules
+**/node_modules
+
+# ─── Next.js build output (rebuilt inside the container) ──────────────────────
+**/.next
+**/out
+
+# ─── TypeScript incremental build info ────────────────────────────────────────
+**/*.tsbuildinfo
+
+# ─── TypeScript compiled output for api (rebuilt inside the container) ────────
+apps/api/dist
+
+# ─── OS / editor artifacts ────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.pem
+
+# ─── IDE / tooling ────────────────────────────────────────────────────────────
+.vscode
+.idea
+.agents
+.agent
+
+# ─── npm / yarn debug logs ────────────────────────────────────────────────────
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ─── Test and coverage output ─────────────────────────────────────────────────
+coverage
+/generated
+
+# ─── Coolify / local deployment configs (not needed in image) ─────────────────
+docker-compose*.yml

@@ -1,0 +1,44 @@
+# ─── Stage 1: Install dependencies ───────────────────────────────────────────
+FROM node:22-bookworm-slim AS deps
+
+WORKDIR /repo
+
+COPY package.json package-lock.json ./
+COPY packages/db/package.json         ./packages/db/package.json
+COPY packages/types/package.json      ./packages/types/package.json
+COPY packages/validation/package.json ./packages/validation/package.json
+COPY apps/owner/package.json          ./apps/owner/package.json
+
+RUN npm ci --include=optional
+
+# ─── Stage 2: Build ───────────────────────────────────────────────────────────
+FROM node:22-bookworm-slim AS builder
+
+WORKDIR /repo
+
+COPY --from=deps /repo/node_modules             ./node_modules
+COPY --from=deps /repo/apps/owner/node_modules  ./apps/owner/node_modules
+
+COPY . .
+
+RUN npm run build --workspace=@turf/owner
+
+# ─── Stage 3: Production runner ───────────────────────────────────────────────
+FROM node:22-bookworm-slim AS runner
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3001
+
+COPY --from=builder /repo/apps/owner/.next/standalone   ./
+COPY --from=builder /repo/apps/owner/.next/static        ./apps/owner/.next/static
+COPY --from=builder /repo/apps/owner/public              ./apps/owner/public
+
+COPY --from=builder /repo/node_modules/.prisma   ./node_modules/.prisma
+COPY --from=builder /repo/node_modules/@prisma   ./node_modules/@prisma
+
+EXPOSE 3001
+
+CMD ["node", "apps/owner/server.js"]
