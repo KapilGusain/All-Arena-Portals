@@ -26,6 +26,9 @@ COPY --from=deps /repo/apps/web/node_modules   ./apps/web/node_modules
 # Copy full source
 COPY . .
 
+# Dummy DATABASE_URL so prisma generate succeeds at build-time without leaking secrets
+ENV DATABASE_URL="mysql://build-dummy:build-dummy@localhost:3306/build-dummy"
+
 # Generate Prisma Client for the target Linux/ARM64 environment, then build
 RUN npm run build --workspace=@turf/web
 

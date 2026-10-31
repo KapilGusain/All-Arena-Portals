@@ -21,6 +21,9 @@ COPY --from=deps /repo/apps/owner/node_modules  ./apps/owner/node_modules
 
 COPY . .
 
+# Dummy DATABASE_URL so prisma generate succeeds at build-time without leaking secrets
+ENV DATABASE_URL="mysql://build-dummy:build-dummy@localhost:3306/build-dummy"
+
 RUN npm run build --workspace=@turf/owner
 
 # ─── Stage 3: Production runner ───────────────────────────────────────────────

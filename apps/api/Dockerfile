@@ -21,6 +21,9 @@ COPY --from=deps /repo/apps/api/node_modules  ./apps/api/node_modules
 
 COPY . .
 
+# Dummy DATABASE_URL so prisma generate succeeds at build-time without leaking secrets
+ENV DATABASE_URL="mysql://build-dummy:build-dummy@localhost:3306/build-dummy"
+
 # Generate Prisma Client for the target runtime arch (linux/arm64 on OCI A1)
 RUN npx prisma generate --schema=packages/db/prisma/schema.prisma
 
