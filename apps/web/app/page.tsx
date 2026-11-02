@@ -124,7 +124,7 @@ export default function HomePage() {
                 <span className="w-5 h-5 rounded-full bg-accent/20 text-accent font-bold text-[11px] flex items-center justify-center">
                   {user.name ? user.name[0].toUpperCase() : 'U'}
                 </span>
-                <span className="text-xs font-semibold text-gray-200 max-w-[80px] truncate">
+                <span className="text-xs font-semibold text-gray-200 max-w-20 truncate">
                   {user.name.split(' ')[0]}
                 </span>
               </div>
@@ -162,77 +162,21 @@ export default function HomePage() {
 
       <main className="pb-24">
         {/* ── Modern Hero Section ── */}
-        {/* <section className="relative pt-8 px-4 pb-10 bg-linear-to-b from-[rgba(0,230,118,0.08)] via-[rgba(124,77,255,0.03)] to-transparent overflow-hidden animate-fade-in-up border-b border-border/40">
-          
-          <div aria-hidden="true" className="absolute -top-20 -right-20 w-72 h-72 bg-[radial-gradient(circle,rgba(0,230,118,0.18)_0%,transparent_70%)] pointer-events-none" />
-          <div aria-hidden="true" className="absolute top-1/2 -left-20 w-60 h-60 bg-[radial-gradient(circle,rgba(124,77,255,0.12)_0%,transparent_70%)] pointer-events-none" />
-
-          <div className="inline-flex items-center gap-2 bg-accent/10 border border-accent/30 rounded-full py-1.5 px-3.5 mb-4 text-xs font-bold text-accent">
-            <span className="w-2 h-2 rounded-full bg-accent animate-ping" />
-            <span>⚡ REAL-TIME SLOT BOOKING</span>
-          </div>
-
-          <h1 className="font-display text-3xl md:text-5xl font-black leading-[1.15] mb-3 text-text-primary tracking-tight">
-            Find &amp; Book Premier{' '}
-            <span className="bg-linear-to-r from-accent via-[#00BFA5] to-[#7C4DFF] bg-clip-text text-transparent">
-              Sports Turfs
-            </span>{' '}
-            Near You <IoMdFootball className="inline text-accent ml-1" />
-          </h1>
-
-          <p className="text-sm md:text-base text-text-secondary mb-6 max-w-xl leading-relaxed">
-            Instant confirmation &amp; real-time slot locking across {loading ? '...' : `${turfs.length}+`} verified sports grounds in India. Zero double bookings.
-          </p>
-
-          <div className="flex items-center gap-3 flex-wrap mb-8">
-            <a
-              href="/search"
-              className="inline-flex items-center justify-center gap-2 bg-accent text-black font-display font-black text-sm py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] hover:bg-[#1aff88] hover:shadow-[0_6px_28px_rgba(0,230,118,0.45)] hover:-translate-y-px no-underline"
-            >
-              🔍 Search Grounds →
-            </a>
-            <a
-              href="#all-turfs"
-              className="inline-flex items-center justify-center gap-2 bg-elevated border border-border text-text-primary font-display font-bold text-sm py-3.5 px-6 rounded-full cursor-pointer transition-all duration-200 hover:border-accent hover:text-accent no-underline"
-            >
-              🏟️ Explore All Turfs
-            </a>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 md:gap-4 max-w-2xl">
-            <div className="bg-elevated/60 backdrop-blur-md border border-border/60 rounded-xl p-3 text-center">
-              <div className="text-xl mb-1">⚡</div>
-              <div className="font-bold text-xs text-text-primary">Instant Booking</div>
-              <div className="text-[10px] text-text-secondary mt-0.5">Auto-Confirmed</div>
-            </div>
-            <div className="bg-elevated/60 backdrop-blur-md border border-border/60 rounded-xl p-3 text-center">
-              <div className="text-xl mb-1">🔒</div>
-              <div className="font-bold text-xs text-text-primary">Conflict Lock</div>
-              <div className="text-[10px] text-text-secondary mt-0.5">Single Booking</div>
-            </div>
-            <div className="bg-elevated/60 backdrop-blur-md border border-border/60 rounded-xl p-3 text-center">
-              <div className="text-xl mb-1">📍</div>
-              <div className="font-bold text-xs text-text-primary">Map GPS</div>
-              <div className="text-[10px] text-text-secondary mt-0.5">Direct Navigation</div>
-            </div>
-          </div>
-        </section> */}
-
-        {/* ── Hero Section ── */}
+        
         <section className="relative pt-12 px-4 pb-14 md:pt-16 md:pb-18 overflow-hidden border-b border-border/40" aria-label="Hero">
 
           {/* ── Layered background glows ── */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             {/* Primary green orb — top-right */}
-            <div className="animate-glow-breathe absolute -top-24 -right-24 w-[320px] h-[320px] rounded-full bg-[radial-gradient(circle,rgba(0,230,118,0.22)_0%,transparent_70%)]" />
+            <div className="animate-glow-breathe absolute -top-24 -right-24 w-[320px] h-80 rounded-full bg-[radial-gradient(circle,rgba(0,230,118,0.22)_0%,transparent_70%)]" />
             {/* Purple orb — bottom-left */}
-            <div className="animate-glow-breathe-alt absolute -bottom-16 -left-20 w-[280px] h-[280px] rounded-full bg-[radial-gradient(circle,rgba(124,77,255,0.18)_0%,transparent_70%)]" style={{ animationDelay: '1.5s' }} />
+            <div className="animate-glow-breathe-alt absolute -bottom-16 -left-20 w-70 h-70 rounded-full bg-[radial-gradient(circle,rgba(124,77,255,0.18)_0%,transparent_70%)]" style={{ animationDelay: '1.5s' }} />
             {/* Teal orb — center-right */}
-            <div className="animate-glow-breathe absolute top-1/2 right-0 w-[180px] h-[180px] rounded-full bg-[radial-gradient(circle,rgba(0,191,165,0.12)_0%,transparent_70%)]" style={{ animationDelay: '2.8s' }} />
+            <div className="animate-glow-breathe absolute top-1/2 right-0 w-45 h-45 rounded-full bg-[radial-gradient(circle,rgba(0,191,165,0.12)_0%,transparent_70%)]" style={{ animationDelay: '2.8s' }} />
             {/* Subtle grid overlay */}
             <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'repeating-linear-gradient(0deg,#fff 0px,transparent 1px,transparent 48px),repeating-linear-gradient(90deg,#fff 0px,transparent 1px,transparent 48px)' }} />
             {/* Bottom fade */}
-            <div className="absolute bottom-0 inset-x-0 h-20 bg-gradient-to-t from-[#0D0F14] to-transparent" />
+            <div className="absolute bottom-0 inset-x-0 h-20 bg-linear-to-t from-[#0D0F14] to-transparent" />
           </div>
 
           {/* ── Floating Sports Icons ── */}

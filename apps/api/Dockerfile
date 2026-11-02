@@ -17,7 +17,6 @@ FROM node:22-bookworm-slim AS builder
 WORKDIR /repo
 
 COPY --from=deps /repo/node_modules           ./node_modules
-COPY --from=deps /repo/apps/api/node_modules  ./apps/api/node_modules
 
 COPY . .
 
@@ -33,18 +32,17 @@ RUN npm run build --workspace=@turf/api
 # ─── Stage 3: Production runner ───────────────────────────────────────────────
 FROM node:22-bookworm-slim AS runner
 
-WORKDIR /app
+WORKDIR /repo
 
 ENV NODE_ENV=production
 
-# Copy compiled JS output
-COPY --from=builder /repo/apps/api/dist ./dist
+# Copy node_modules (including Prisma client), workspace packages, and compiled API dist
+COPY --from=builder /repo/node_modules          ./node_modules
+COPY --from=builder /repo/packages              ./packages
+COPY --from=builder /repo/apps/api/dist         ./apps/api/dist
+COPY --from=builder /repo/apps/api/package.json ./apps/api/package.json
 
-# Copy production dependencies only (no devDependencies)
-COPY --from=builder /repo/node_modules  ./node_modules
-
-# Copy Prisma schema for any runtime introspection
-COPY --from=builder /repo/packages/db/prisma ./prisma
+WORKDIR /repo/apps/api
 
 EXPOSE 5000
 

@@ -1,5 +1,4 @@
-// ─── Utility Functions ────────────────────────────────────────────────────────
-// These are shared helpers used across the owner portal.
+// ─── Utility Functions - Shared helpers used across the owner portal.
 
 export function formatCurrency(amount: number): string {
   return `₹${amount.toLocaleString('en-IN')}`;
