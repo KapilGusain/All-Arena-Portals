@@ -164,20 +164,24 @@ export async function POST(request: NextRequest) {
       emitRealtimeEvent('booking_created', undefined, turf.ownerId, date, parsedBooking),
     ]);
 
-    // Send booking confirmation emails asynchronously
-    prisma.turf.findUnique({
-      where: { id: turfId },
-      select: {
-        name: true, location: true, city: true,
-        owner: { select: { name: true, email: true } },
-      },
-    }).then((turfFull) => {
-      prisma.user.findUnique({
-        where: { phone: parsedBooking.userPhone },
-        select: { email: true },
-      }).then((userRecord) => {
+    // Send booking confirmation emails asynchronously (non-blocking)
+    (async () => {
+      try {
+        const turfFull = await prisma.turf.findUnique({
+          where: { id: turfId },
+          select: {
+            name: true, location: true, city: true,
+            owner: { select: { name: true, email: true } },
+          },
+        });
         if (!turfFull) return;
-        sendBookingConfirmationEmail({
+
+        const userRecord = await prisma.user.findUnique({
+          where: { phone: parsedBooking.userPhone },
+          select: { email: true },
+        });
+
+        await sendBookingConfirmationEmail({
           bookingRef: parsedBooking.bookingRef,
           turfName: turfFull.name,
           turfLocation: turfFull.location,
@@ -190,9 +194,11 @@ export async function POST(request: NextRequest) {
           userEmail: userRecord?.email ?? null,
           ownerName: turfFull.owner?.name ?? 'Turf Owner',
           ownerEmail: turfFull.owner?.email ?? null,
-        }).catch((e) => console.warn('[BookingEmail]', e));
-      });
-    }).catch((e) => console.warn('[BookingEmail:fetch]', e));
+        });
+      } catch (e) {
+        console.warn('[BookingEmail]', e);
+      }
+    })();
 
     return NextResponse.json({
       success: true,

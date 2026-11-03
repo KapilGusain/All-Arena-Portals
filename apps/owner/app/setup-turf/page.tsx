@@ -28,6 +28,7 @@ interface TurfForm {
   location: string;
   city: string;
   address: string;
+  mapUrl: string;
   description: string;
   surface: string;
   size: string;
@@ -47,6 +48,7 @@ const INITIAL_FORM: TurfForm = {
   location: '',
   city: '',
   address: '',
+  mapUrl: '',
   description: '',
   surface: 'Artificial Turf',
   size: '5-a-side',
@@ -68,12 +70,15 @@ export default function SetupTurfPage() {
   const [imageUrl, setImageUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [uploadWarning, setUploadWarning] = useState('');
 
-  // Redirect if not logged in or already has a turf
+  // Redirect if not logged in, not approved, or already has a turf
   useEffect(() => {
     if (!authLoading) {
       if (!owner) {
         router.push('/login');
+      } else if (owner.status !== 'APPROVED') {
+        router.push('/dashboard');
       } else if (owner.turfs.length > 0) {
         router.push('/dashboard');
       }
@@ -113,6 +118,29 @@ export default function SetupTurfPage() {
 
   const removeImage = (i: number) =>
     set('images', form.images.filter((_, idx) => idx !== i));
+
+  // Handle file upload: converts selected files to base64 data URLs
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    setUploadWarning('');
+    const oversized = files.filter((f) => f.size > 5 * 1024 * 1024);
+    if (oversized.length > 0) {
+      setUploadWarning(`⚠️ ${oversized.length} file(s) exceed 5 MB and were skipped.`);
+    }
+    const validFiles = files.filter((f) => f.size <= 5 * 1024 * 1024);
+    validFiles.forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target?.result as string;
+        if (dataUrl) {
+          setForm((prev) => ({ ...prev, images: [...prev.images, dataUrl] }));
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+    // Reset file input so same file can be re-selected
+    e.target.value = '';
+  };
 
   const validateStep1 = () => {
     if (!form.name.trim()) return 'Turf name is required';
@@ -157,6 +185,7 @@ export default function SetupTurfPage() {
           location: form.location.trim(),
           city: form.city.trim(),
           address: form.address.trim() || undefined,
+          mapUrl: form.mapUrl.trim() || undefined,
           description: form.description.trim() || undefined,
           surface: form.surface,
           size: form.size,
@@ -323,6 +352,22 @@ export default function SetupTurfPage() {
                   onChange={(e) => set('address', e.target.value)}
                   className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent transition-colors"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
+                  Location Link (Google Maps)
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://maps.google.com/?q=..."
+                  value={form.mapUrl}
+                  onChange={(e) => set('mapUrl', e.target.value)}
+                  className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent transition-colors"
+                />
+                <p className="text-[11px] text-text-muted mt-1">
+                  📍 Paste a Google Maps link so players can find your turf easily.
+                </p>
               </div>
 
               <div>
@@ -507,6 +552,30 @@ export default function SetupTurfPage() {
                 </div>
               )}
 
+              {/* File Upload Area */}
+              <label className="flex flex-col items-center justify-center w-full border-2 border-dashed border-border rounded-xl py-6 px-4 cursor-pointer hover:border-accent transition-colors bg-elevated mb-3 group">
+                <span className="text-3xl mb-2 group-hover:scale-110 transition-transform">📁</span>
+                <span className="text-sm font-semibold text-text-secondary group-hover:text-accent transition-colors">
+                  Click to upload photos from device
+                </span>
+                <span className="text-[11px] text-text-muted mt-1">Supports JPG, PNG, WEBP · Max 5 MB each</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={handleImageUpload}
+                />
+              </label>
+
+              {uploadWarning && (
+                <div className="mb-3 p-2.5 bg-yellow-500/10 border border-yellow-500/30 rounded-lg text-yellow-400 text-xs">
+                  {uploadWarning}
+                </div>
+              )}
+
+              {/* OR: URL input */}
+              <div className="text-[11px] text-text-muted text-center mb-2">— or paste a URL —</div>
               <div className="flex gap-2">
                 <input
                   type="url"

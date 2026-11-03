@@ -4,7 +4,7 @@ import { authenticateOwner } from '@/lib/auth-guard';
 
 // GET /api/turf — get the authenticated owner's turf details
 export async function GET(request: NextRequest) {
-  const auth = await authenticateOwner(request);
+  const auth = await authenticateOwner(request, { requireApproved: false });
   if (!auth.success) return auth.response;
 
   const ownerId = auth.owner.ownerId;

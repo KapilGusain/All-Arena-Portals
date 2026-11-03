@@ -36,9 +36,115 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+// CancelBookingModal
+
+function CancelBookingModal({
+  booking,
+  onClose,
+  onCancelled,
+}: {
+  booking: BookingFromDB;
+  onClose: () => void;
+  onCancelled: (id: string) => void;
+}) {
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState('');
+
+  // Determine refund eligibility
+  const bookingStartDateTime = (() => {
+    const earliest = Math.min(...booking.slots);
+    const [year, month, day] = booking.date.split('-').map(Number);
+    return new Date(year, month - 1, day, earliest, 0, 0);
+  })();
+  const hoursUntil = (bookingStartDateTime.getTime() - Date.now()) / (1000 * 60 * 60);
+  const refundEligible = hoursUntil >= 3;
+
+  const handleConfirm = async () => {
+    setCancelling(true);
+    setCancelError('');
+    try {
+      const res = await fetch(`/api/bookings/${booking.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'cancel' }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setCancelError(data.error || 'Failed to cancel'); setCancelling(false); return; }
+      onCancelled(booking.id);
+      onClose();
+    } catch {
+      setCancelError('Network error. Please try again.');
+      setCancelling(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
+      <div className="w-full max-w-sm bg-card border border-border rounded-2xl p-5 shadow-2xl">
+        <div className="text-2xl mb-3 text-center">⚠️</div>
+        <h3 className="font-display font-bold text-white text-lg text-center mb-1">Cancel Booking?</h3>
+        <p className="text-xs text-text-secondary text-center mb-4">
+          {booking.turf?.name ?? 'Sports Turf'} · {booking.date}
+        </p>
+
+        {/* Refund Policy */}
+        <div className="bg-elevated border border-border/60 rounded-xl p-3.5 mb-4 space-y-2">
+          <p className="text-[11px] font-bold text-text-primary">💰 Refund Policy</p>
+          <p className="text-[11px] text-text-secondary leading-relaxed">
+            Money will be refunded only if cancelled at least 3 hours before the booking time.
+            If cancelled within 3 hours of the booking, no refund will be issued.
+          </p>
+          <div className={`mt-2 text-[11px] font-bold px-3 py-1.5 rounded-lg border ${
+            refundEligible
+              ? 'bg-accent/10 border-accent/30 text-accent'
+              : 'bg-red-500/10 border-red-500/30 text-red-400'
+          }`}>
+            {refundEligible ? '✅ Eligible for refund' : '❌ Not eligible for refund (within 3-hour window)'}
+          </div>
+        </div>
+
+        {/* Booking Ref */}
+        <div className="grid grid-cols-2 gap-2 mb-4 text-[11px]">
+          <div className="bg-elevated border border-border/60 rounded-lg p-2">
+            <p className="text-text-muted mb-0.5">Ref</p>
+            <p className="font-mono font-bold text-accent">{booking.bookingRef}</p>
+          </div>
+          <div className="bg-elevated border border-border/60 rounded-lg p-2">
+            <p className="text-text-muted mb-0.5">Slots</p>
+            <p className="font-semibold text-text-primary">{booking.slots.map(formatHourRange).join(', ')}</p>
+          </div>
+        </div>
+
+        {cancelError && (
+          <div className="mb-3 p-2.5 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-xs">
+            ⚠️ {cancelError}
+          </div>
+        )}
+
+        <div className="flex gap-2">
+          <button
+            onClick={onClose}
+            disabled={cancelling}
+            className="flex-1 py-2.5 rounded-xl bg-elevated border border-border text-text-secondary text-sm font-semibold hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            Keep Booking
+          </button>
+          <button
+            onClick={handleConfirm}
+            disabled={cancelling}
+            className="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-400 text-white text-sm font-bold transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            {cancelling ? 'Cancelling...' : 'Confirm Cancellation'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // BookingCard
 
-function BookingCard({ b }: { b: BookingFromDB }) {
+function BookingCard({ b, onCancel }: { b: BookingFromDB; onCancel?: (b: BookingFromDB) => void }) {
   const rawImage = b.turf?.images?.[0]?.trim() || DEFAULT_TURF_IMAGE;
   const [imgSrc, setImgSrc] = useState(rawImage);
 
@@ -83,6 +189,14 @@ function BookingCard({ b }: { b: BookingFromDB }) {
           <span className="text-text-secondary">Amount Paid</span>
           <span className="font-display font-extrabold text-white">₹{b.totalAmount.toLocaleString('en-IN')}</span>
         </div>
+        {b.status === 'CONFIRMED' && onCancel && (
+          <button
+            onClick={() => onCancel(b)}
+            className="w-full mt-1 py-2 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 text-xs font-semibold hover:bg-red-500/20 transition-colors cursor-pointer"
+          >
+            🚫 Cancel Booking
+          </button>
+        )}
       </div>
     </div>
   );
@@ -139,6 +253,9 @@ export default function DashboardPage() {
   const [loadingBookings, setLoadingBookings] = useState(false);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<'overview' | 'bookings' | 'profile'>('overview');
+
+  // Cancellation modal state
+  const [cancelTarget, setCancelTarget] = useState<BookingFromDB | null>(null);
 
   // Profile edit
   const [profileName, setProfileName] = useState('');
@@ -206,6 +323,18 @@ export default function DashboardPage() {
 
   return (
     <>
+      {/* Cancellation Modal */}
+      {cancelTarget && (
+        <CancelBookingModal
+          booking={cancelTarget}
+          onClose={() => setCancelTarget(null)}
+          onCancelled={(id) => {
+            setBookings((prev) =>
+              prev.map((b) => (b.id === id ? { ...b, status: 'CANCELLED' } : b))
+            );
+          }}
+        />
+      )}
       {/* Header */}
       <header className="sticky top-0 z-40 bg-[rgba(13,15,20,0.92)] backdrop-blur-md border-b border-border py-3.5 px-4 flex items-center justify-between">
         <h1 className="font-display text-xl font-extrabold">👤 Dashboard</h1>
@@ -281,7 +410,7 @@ export default function DashboardPage() {
                   <h3 className="font-display font-bold text-sm text-white">Recent Booking</h3>
                   <button onClick={() => setActiveTab('bookings')} className="text-accent text-xs font-bold hover:underline cursor-pointer">View All →</button>
                 </div>
-                <BookingCard b={bookings[0]} />
+                <BookingCard b={bookings[0]} onCancel={bookings[0].status === 'CONFIRMED' ? setCancelTarget : undefined} />
               </div>
             )}
             {bookings.length === 0 && !loadingBookings && (
@@ -320,7 +449,7 @@ export default function DashboardPage() {
                   <span>{bookings.length} booking{bookings.length > 1 ? 's' : ''} • {completed} completed</span>
                   <button onClick={() => fetchBookings(user.phone)} className="text-accent hover:underline cursor-pointer">🔄 Refresh</button>
                 </div>
-                {bookings.map((b) => <BookingCard key={b.id} b={b} />)}
+                {bookings.map((b) => <BookingCard key={b.id} b={b} onCancel={b.status === 'CONFIRMED' ? setCancelTarget : undefined} />)}
               </div>
             )}
           </div>

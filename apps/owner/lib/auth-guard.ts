@@ -10,7 +10,11 @@ export type AuthOwnerResult =
  * Validates owner_auth_token cookie or Bearer authorization header.
  * Verifies JWT signature, confirms owner exists in DB, and enforces emailVerified + APPROVED status.
  */
-export async function authenticateOwner(request: NextRequest): Promise<AuthOwnerResult> {
+export async function authenticateOwner(
+  request: NextRequest,
+  options?: { requireApproved?: boolean }
+): Promise<AuthOwnerResult> {
+  const requireApproved = options?.requireApproved ?? true;
   const cookieToken = request.cookies.get('owner_auth_token')?.value;
   const authHeader = request.headers.get('authorization');
   const headerToken = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
@@ -62,7 +66,7 @@ export async function authenticateOwner(request: NextRequest): Promise<AuthOwner
     };
   }
 
-  if (ownerRecord.status !== 'APPROVED') {
+  if (requireApproved && ownerRecord.status !== 'APPROVED') {
     return {
       success: false,
       response: NextResponse.json(

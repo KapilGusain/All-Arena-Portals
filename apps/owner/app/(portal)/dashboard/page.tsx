@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useOwnerAuth } from '@/lib/auth-context';
 import { getSocket, getSocketToken } from '@/lib/socket';
 
@@ -42,8 +42,147 @@ const statusLabel: Record<string, string> = {
   CANCELLED: '❌ Cancelled',
 };
 
+// Approval Request Modal
+
+type ApprovalModalState = 'send' | 'pending' | 'rejected' | 'sending' | 'sent';
+
+function ApprovalModal({
+  status,
+  onClose,
+  onSent,
+}: {
+  status: string;
+  onClose: () => void;
+  onSent: () => void;
+}) {
+  const [modalState, setModalState] = useState<ApprovalModalState>(
+    status === 'PENDING' ? 'pending' : status === 'REJECTED' ? 'rejected' : 'send'
+  );
+  const [sendError, setSendError] = useState('');
+
+  const handleSendRequest = async () => {
+    setModalState('sending');
+    setSendError('');
+    try {
+      const res = await fetch('/api/auth/request-approval', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        setSendError(data.error || 'Failed to send request');
+        setModalState('send');
+        return;
+      }
+      setModalState('sent');
+      onSent();
+    } catch {
+      setSendError('Network error. Please try again.');
+      setModalState('send');
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in-up">
+      <div className="w-full max-w-sm bg-surface border border-[rgba(255,255,255,0.08)] rounded-2xl p-6 shadow-2xl">
+
+        {/* SEND state */}
+        {(modalState === 'send' || modalState === 'sending') && (
+          <>
+            <div className="text-3xl text-center mb-3">📋</div>
+            <h3 className="font-display font-bold text-text-primary text-lg text-center mb-1">
+              Send Approval Request
+            </h3>
+            <p className="text-xs text-text-secondary text-center mb-5 leading-relaxed">
+              Before setting up your turf, your account needs to be verified by the admin.
+              Your account details will be sent to the admin for review.
+            </p>
+            {sendError && (
+              <div className="mb-4 p-2.5 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-xs">
+                ⚠️ {sendError}
+              </div>
+            )}
+            <div className="flex gap-2">
+              <button
+                onClick={onClose}
+                disabled={modalState === 'sending'}
+                className="flex-1 py-2.5 rounded-xl bg-elevated border border-border text-text-secondary text-sm font-semibold hover:text-text-primary transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSendRequest}
+                disabled={modalState === 'sending'}
+                className="flex-1 py-2.5 rounded-xl bg-accent text-black text-sm font-bold hover:bg-[#1aff88] transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {modalState === 'sending' ? 'Sending...' : 'Send Request'}
+              </button>
+            </div>
+          </>
+        )}
+
+        {/* SENT success state */}
+        {modalState === 'sent' && (
+          <>
+            <div className="text-3xl text-center mb-3">✅</div>
+            <h3 className="font-display font-bold text-accent text-lg text-center mb-2">
+              Request Sent!
+            </h3>
+            <p className="text-xs text-text-secondary text-center mb-5 leading-relaxed">
+              You&apos;ll be notified once your account is approved by the admin.
+            </p>
+            <button
+              onClick={onClose}
+              className="w-full py-2.5 rounded-xl bg-elevated border border-border text-text-secondary text-sm font-semibold hover:text-text-primary transition-colors cursor-pointer"
+            >
+              Close
+            </button>
+          </>
+        )}
+
+        {/* PENDING state */}
+        {modalState === 'pending' && (
+          <>
+            <div className="text-3xl text-center mb-3">⏳</div>
+            <h3 className="font-display font-bold text-text-primary text-lg text-center mb-2">
+              Request Pending
+            </h3>
+            <p className="text-xs text-text-secondary text-center mb-5 leading-relaxed">
+              Your account approval request is under review. Please wait for admin approval.
+            </p>
+            <button
+              onClick={onClose}
+              className="w-full py-2.5 rounded-xl bg-elevated border border-border text-text-secondary text-sm font-semibold hover:text-text-primary transition-colors cursor-pointer"
+            >
+              Close
+            </button>
+          </>
+        )}
+
+        {/* REJECTED state */}
+        {modalState === 'rejected' && (
+          <>
+            <div className="text-3xl text-center mb-3">❌</div>
+            <h3 className="font-display font-bold text-danger text-lg text-center mb-2">
+              Request Rejected
+            </h3>
+            <p className="text-xs text-text-secondary text-center mb-5 leading-relaxed">
+              Your account approval request was rejected. Please contact support for assistance.
+            </p>
+            <button
+              onClick={onClose}
+              className="w-full py-2.5 rounded-xl bg-elevated border border-border text-text-secondary text-sm font-semibold hover:text-text-primary transition-colors cursor-pointer"
+            >
+              Close
+            </button>
+          </>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
 
 export default function DashboardPage() {
+  const router = useRouter();
   const { owner } = useOwnerAuth();
   const ownerId = owner?.id;
   const [bookings, setBookings] = useState<BookingFromAPI[]>([]);
@@ -51,6 +190,7 @@ export default function DashboardPage() {
   const [hasTurf, setHasTurf] = useState<boolean | null>(null);
   const [turfId, setTurfId] = useState<string | null>(null);
   const [realtimeToast, setRealtimeToast] = useState<string | null>(null);
+  const [showApprovalModal, setShowApprovalModal] = useState(false);
 
   const fetchData = useCallback(async () => {
     if (!ownerId) return;
@@ -106,6 +246,16 @@ export default function DashboardPage() {
 
   if (!owner) return null;
 
+  const ownerStatus = owner.status; // 'PENDING' | 'APPROVED' | 'REJECTED'
+
+  const handleSetupTurfClick = () => {
+    if (ownerStatus === 'APPROVED') {
+      router.push('/setup-turf');
+    } else {
+      setShowApprovalModal(true);
+    }
+  };
+
   const confirmed = bookings.filter((b) => b.status === 'CONFIRMED');
   const completed = bookings.filter((b) => b.status === 'COMPLETED');
   const totalEarned = completed.reduce((s, b) => s + b.totalAmount, 0);
@@ -123,6 +273,16 @@ export default function DashboardPage() {
 
   return (
     <div className="p-4 md:p-6 max-w-5xl mx-auto relative">
+
+      {/* Approval Modal */}
+      {showApprovalModal && (
+        <ApprovalModal
+          status={ownerStatus}
+          onClose={() => setShowApprovalModal(false)}
+          onSent={() => {/* modal shows success state internally */}}
+        />
+      )}
+
       {/* Realtime Toast Banner */}
       {realtimeToast && (
         <div className="fixed top-4 right-4 z-50 bg-accent text-black font-extrabold text-sm py-3 px-5 rounded-2xl shadow-[0_8px_30px_rgba(0,230,118,0.4)] border border-white/20 animate-bounce flex items-center gap-2">
@@ -149,12 +309,12 @@ export default function DashboardPage() {
             <div className="text-xs text-text-secondary mb-3">
               You don&apos;t have a turf listed yet. Add your turf details so players can discover and book it.
             </div>
-            <Link
-              href="/setup-turf"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-accent text-black font-bold text-sm rounded-lg hover:bg-[#1aff88] transition-colors no-underline"
+            <button
+              onClick={handleSetupTurfClick}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-accent text-black font-bold text-sm rounded-lg hover:bg-[#1aff88] transition-colors cursor-pointer"
             >
               Set Up My Turf →
-            </Link>
+            </button>
           </div>
         </div>
       )}
@@ -182,9 +342,9 @@ export default function DashboardPage() {
         <div className="animate-fade-in-up delay-2">
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-display text-base font-bold">📅 Recent Bookings</h2>
-            <Link href="/bookings" className="text-xs font-semibold text-accent no-underline hover:underline">
+            <a href="/bookings" className="text-xs font-semibold text-accent no-underline hover:underline">
               View all →
-            </Link>
+            </a>
           </div>
 
           {loading ? (
