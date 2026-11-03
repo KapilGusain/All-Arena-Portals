@@ -32,7 +32,9 @@ export default function AdminSettingsPage() {
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [confirmPw, setConfirmPw] = useState('');
+  const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -138,35 +140,37 @@ export default function AdminSettingsPage() {
   ];
 
   return (
-    <div className="space-y-5 sm:space-y-6 ">
-      <div className="flex flex-col sm:flex-col sm:items-center justify-between gap-4">
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Settings</h1>
-        <p className="text-slate-400 text-xs sm:text-sm mt-1">
-          Database-driven administrator profile, security, and live platform diagnostics.
-        </p>
-      </div>
+    <div className="space-y-5 sm:space-y-6 max-w-4xl mx-auto">
+      {/* Header & Tabs */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Settings</h1>
+          <p className="text-slate-400 text-xs sm:text-sm mt-1">
+            Database-driven administrator profile, security, and live platform diagnostics.
+          </p>
+        </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 bg-slate-900/60 p-1 rounded-xl border border-slate-800 w-full sm:w-fit overflow-x-auto">
-        {TABS.map(([tab, label]) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab as any)}
-            className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-              activeTab === tab ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+        {/* Tabs */}
+        <div className="flex gap-1 bg-slate-900/60 p-1 rounded-xl border border-slate-800 w-full sm:w-fit overflow-x-auto">
+          {TABS.map(([tab, label]) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab as any)}
+              className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                activeTab === tab ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Profile Tab */}
       {activeTab === 'profile' && (
         <div className="space-y-4 sm:space-y-5 animate-fade-in">
           {/* Real Admin Profile Card */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3 sm:gap-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3 sm:gap-4 shadow-lg">
             <div className="flex items-center gap-3 sm:gap-4 min-w-0">
               <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-500/10 border-2 border-emerald-500/30 text-emerald-400 font-extrabold text-lg sm:text-xl flex items-center justify-center shrink-0">
                 {initials}
@@ -179,7 +183,7 @@ export default function AdminSettingsPage() {
                     Role: {admin?.role || 'ADMIN'}
                   </span>
                   {admin?.phone && (
-                    <span className="text-[11px] text-slate-500">📞 {admin.phone}</span>
+                    <span className="text-[11px] text-slate-500 font-mono">📞 +91 {admin.phone}</span>
                   )}
                 </div>
               </div>
@@ -191,7 +195,7 @@ export default function AdminSettingsPage() {
             </div>
           </div>
 
-          <form onSubmit={handleProfileSave} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5">
+          <form onSubmit={handleProfileSave} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5 shadow-lg">
             <h3 className="font-bold text-white text-base">Edit Administrator Profile</h3>
 
             {profileMsg && (
@@ -237,19 +241,31 @@ export default function AdminSettingsPage() {
               <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-4">
                 Change Password <span className="text-slate-600 normal-case">(optional)</span>
               </p>
-              <div className="space-y-3">
+              <div className="space-y-4">
+                {/* Current password */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
                     Current Password
                   </label>
-                  <input
-                    type="password"
-                    value={currentPw}
-                    onChange={(e) => setCurrentPw(e.target.value)}
-                    placeholder="Enter current admin password"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 sm:py-3 text-sm text-white outline-none focus:border-emerald-500 transition-colors placeholder:text-slate-600"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showCurrent ? 'text' : 'password'}
+                      value={currentPw}
+                      onChange={(e) => setCurrentPw(e.target.value)}
+                      placeholder="Enter current admin password"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 sm:py-3 pr-11 text-sm text-white outline-none focus:border-emerald-500 transition-colors placeholder:text-slate-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrent((p) => !p)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white cursor-pointer"
+                    >
+                      {showCurrent ? '🙈' : '👁️'}
+                    </button>
+                  </div>
                 </div>
+
+                {/* New password */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
                     New Password
@@ -276,32 +292,43 @@ export default function AdminSettingsPage() {
                         {[1, 2, 3, 4, 5].map((n) => (
                           <div
                             key={n}
-                            className="h-1 flex-1 rounded-full transition-all"
+                            className="h-1 flex-1 rounded-full transition-all duration-300"
                             style={{
                               backgroundColor: n <= pwStrength.score ? pwStrength.color : 'rgba(255,255,255,0.08)',
                             }}
                           />
                         ))}
                       </div>
-                      <p className="text-[11px]" style={{ color: pwStrength.color }}>
-                        {pwStrength.label}
+                      <p className="text-[11px] font-semibold" style={{ color: pwStrength.color }}>
+                        Strength: {pwStrength.label}
                       </p>
                     </div>
                   )}
                 </div>
+
+                {/* Confirm password */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
                     Confirm New Password
                   </label>
-                  <input
-                    type="password"
-                    value={confirmPw}
-                    onChange={(e) => setConfirmPw(e.target.value)}
-                    placeholder="Re-enter new password"
-                    className={`w-full bg-slate-950 border rounded-xl px-4 py-2.5 sm:py-3 text-sm text-white outline-none focus:border-emerald-500 transition-colors placeholder:text-slate-600 ${
-                      confirmPw && confirmPw !== newPw ? 'border-red-500' : 'border-slate-700'
-                    }`}
-                  />
+                  <div className="relative">
+                    <input
+                      type={showConfirm ? 'text' : 'password'}
+                      value={confirmPw}
+                      onChange={(e) => setConfirmPw(e.target.value)}
+                      placeholder="Re-enter new password"
+                      className={`w-full bg-slate-950 border rounded-xl px-4 py-2.5 sm:py-3 pr-11 text-sm text-white outline-none focus:border-emerald-500 transition-colors placeholder:text-slate-600 ${
+                        confirmPw && confirmPw !== newPw ? 'border-red-500' : 'border-slate-700'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirm((p) => !p)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white cursor-pointer"
+                    >
+                      {showConfirm ? '🙈' : '👁️'}
+                    </button>
+                  </div>
                   {confirmPw && confirmPw !== newPw && (
                     <p className="text-[11px] text-red-400 mt-1">Passwords do not match</p>
                   )}
@@ -324,7 +351,7 @@ export default function AdminSettingsPage() {
       {activeTab === 'platform' && (
         <div className="space-y-4 sm:space-y-5 animate-fade-in">
           {/* Live System Diagnostics */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-white text-base">Live Infrastructure Telemetry</h3>
@@ -384,7 +411,7 @@ export default function AdminSettingsPage() {
           </div>
 
           {/* Environment Variables Reference */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4 shadow-lg">
             <h3 className="font-bold text-white text-base">Environment Configuration Reference</h3>
             <div className="space-y-3 text-sm">
               {[
@@ -409,7 +436,6 @@ export default function AdminSettingsPage() {
           </div>
         </div>
       )}
-      </div>
     </div>
   );
 }

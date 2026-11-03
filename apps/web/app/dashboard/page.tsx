@@ -22,6 +22,22 @@ interface BookingFromDB {
   createdAt: string;
 }
 
+// Password Strength Helper
+
+function getPasswordStrength(pw: string): { score: number; label: string; color: string } {
+  if (!pw) return { score: 0, label: '', color: '' };
+  let s = 0;
+  if (pw.length >= 8) s++;
+  if (pw.length >= 12) s++;
+  if (/[A-Z]/.test(pw)) s++;
+  if (/[0-9]/.test(pw)) s++;
+  if (/[^A-Za-z0-9]/.test(pw)) s++;
+  if (s <= 1) return { score: s, label: 'Weak', color: '#ff5252' };
+  if (s <= 2) return { score: s, label: 'Fair', color: '#ffb300' };
+  if (s <= 3) return { score: s, label: 'Good', color: '#64b5f6' };
+  return { score: s, label: 'Strong', color: '#00e676' };
+}
+
 // StatusBadge
 
 function StatusBadge({ status }: { status: string }) {
@@ -262,7 +278,9 @@ export default function DashboardPage() {
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [confirmPw, setConfirmPw] = useState('');
+  const [showCurrentPw, setShowCurrentPw] = useState(false);
   const [showNewPw, setShowNewPw] = useState(false);
+  const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -291,6 +309,7 @@ export default function DashboardPage() {
   const totalSpent  = bookings.filter((b) => b.status !== 'CANCELLED').reduce((s, b) => s + b.totalAmount, 0);
   const totalHours  = bookings.filter((b) => b.status !== 'CANCELLED').reduce((s, b) => s + b.slots.length, 0);
   const initials    = user.name ? user.name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2) : 'U';
+  const pwStrength  = getPasswordStrength(newPw);
 
   const handleProfileSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -455,64 +474,164 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/*  Profile Tab */}
+        {/* Profile Tab */}
         {activeTab === 'profile' && (
           <div className="animate-fade-in space-y-4">
             {profileMsg && (
-              <div className={`p-3 rounded-xl text-xs border flex items-center gap-2 ${
+              <div className={`p-3.5 rounded-xl text-xs sm:text-sm border flex items-center gap-2.5 ${
                 profileMsg.type === 'ok'
                   ? 'bg-accent/10 border-accent/30 text-accent'
                   : 'bg-red-500/10 border-red-500/30 text-red-400'
               }`}>
-                <span>{profileMsg.type === 'ok' ? '✓' : '⚠️'}</span>{profileMsg.text}
+                <span>{profileMsg.type === 'ok' ? '✓' : '⚠️'}</span>
+                <span>{profileMsg.text}</span>
               </div>
             )}
 
-            <form onSubmit={handleProfileSave} className="bg-card border border-border rounded-2xl p-4 space-y-4">
-              <h3 className="font-display font-bold text-sm text-white">Edit Profile</h3>
+            <form onSubmit={handleProfileSave} className="bg-card border border-border rounded-2xl p-4 sm:p-5 space-y-4 shadow-lg">
+              <h3 className="font-display font-bold text-sm sm:text-base text-white">Edit Profile</h3>
 
               <div>
-                <label className="block text-[10px] uppercase tracking-wider text-text-secondary mb-1.5 font-semibold">Full Name</label>
-                <input type="text" value={profileName} onChange={(e) => setProfileName(e.target.value)}
+                <label className="block text-[10px] uppercase tracking-wider text-text-secondary mb-1.5 font-semibold">
+                  Full Name <span className="text-accent">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={profileName}
+                  onChange={(e) => setProfileName(e.target.value)}
+                  required
                   className="w-full bg-elevated border border-border rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-accent transition-colors"
                 />
               </div>
 
-              <div className="border-t border-border/40 pt-4">
-                <p className="text-[10px] uppercase tracking-wider text-text-secondary mb-3 font-semibold">Change Password (optional)</p>
+              <div className="border-t border-border/40 pt-4 space-y-3.5">
+                <p className="text-[10px] uppercase tracking-wider text-text-secondary font-semibold">
+                  Change Password <span className="text-text-muted normal-case font-normal">(optional)</span>
+                </p>
                 {user?.email && (
-                  <div className="mb-3">
-                    <label className="block text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Current Password</label>
-                    <input type="password" value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} placeholder="Enter current password"
-                      className="w-full bg-elevated border border-border rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-muted"
-                    />
+                  <div>
+                    <label className="block text-[10px] uppercase tracking-wider text-text-muted mb-1.5">
+                      Current Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showCurrentPw ? 'text' : 'password'}
+                        value={currentPw}
+                        onChange={(e) => setCurrentPw(e.target.value)}
+                        placeholder="Enter current password"
+                        className="w-full bg-elevated border border-border rounded-xl px-4 py-3 pr-11 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-muted"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowCurrentPw((p) => !p)}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-white cursor-pointer"
+                      >
+                        {showCurrentPw ? '🙈' : '👁️'}
+                      </button>
+                    </div>
                   </div>
                 )}
-                <div className="mb-3">
-                  <label className="block text-[10px] uppercase tracking-wider text-text-muted mb-1.5">New Password</label>
+                <div>
+                  <label className="block text-[10px] uppercase tracking-wider text-text-muted mb-1.5">
+                    New Password
+                  </label>
                   <div className="relative">
-                    <input type={showNewPw ? 'text' : 'password'} value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder="Min 8 characters"
-                      className="w-full bg-elevated border border-border rounded-xl px-4 py-3 pr-10 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-muted"
+                    <input
+                      type={showNewPw ? 'text' : 'password'}
+                      value={newPw}
+                      onChange={(e) => setNewPw(e.target.value)}
+                      placeholder="Min 8 characters"
+                      className="w-full bg-elevated border border-border rounded-xl px-4 py-3 pr-11 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-muted"
                     />
-                    <button type="button" onClick={() => setShowNewPw((p) => !p)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted cursor-pointer">{showNewPw ? '🙈' : '👁️'}</button>
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPw((p) => !p)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-white cursor-pointer"
+                    >
+                      {showNewPw ? '🙈' : '👁️'}
+                    </button>
                   </div>
+                  {newPw.length > 0 && (
+                    <div className="mt-2">
+                      <div className="flex gap-1 mb-1">
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <div
+                            key={n}
+                            className="h-1 flex-1 rounded-full transition-all duration-300"
+                            style={{
+                              backgroundColor: n <= pwStrength.score ? pwStrength.color : 'rgba(255,255,255,0.08)',
+                            }}
+                          />
+                        ))}
+                      </div>
+                      <p className="text-[11px] font-semibold" style={{ color: pwStrength.color }}>
+                        Strength: {pwStrength.label}
+                      </p>
+                    </div>
+                  )}
                 </div>
                 <div>
-                  <label className="block text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Confirm New Password</label>
-                  <input type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} placeholder="Re-enter new password"
-                    className={`w-full bg-elevated border rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-muted ${
-                      confirmPw && confirmPw !== newPw ? 'border-red-500' : 'border-border'
-                    }`}
-                  />
+                  <label className="block text-[10px] uppercase tracking-wider text-text-muted mb-1.5">
+                    Confirm New Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showConfirmPw ? 'text' : 'password'}
+                      value={confirmPw}
+                      onChange={(e) => setConfirmPw(e.target.value)}
+                      placeholder="Re-enter new password"
+                      className={`w-full bg-elevated border rounded-xl px-4 py-3 pr-11 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-muted ${
+                        confirmPw && confirmPw !== newPw ? 'border-red-500' : 'border-border'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPw((p) => !p)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-white cursor-pointer"
+                    >
+                      {showConfirmPw ? '🙈' : '👁️'}
+                    </button>
+                  </div>
+                  {confirmPw && confirmPw !== newPw && (
+                    <p className="text-[11px] text-red-400 mt-1">Passwords do not match</p>
+                  )}
                 </div>
               </div>
 
-              <button type="submit" disabled={profileLoading || !profileName.trim()}
-                className="w-full py-3 bg-accent hover:bg-[#1aff88] text-black font-display font-bold text-sm rounded-xl transition-all disabled:opacity-50 cursor-pointer">
-                {profileLoading ? 'Saving...' : 'Save Changes'}
+              <button
+                type="submit"
+                disabled={profileLoading || !profileName.trim()}
+                className="w-full py-3 bg-accent hover:bg-[#1aff88] text-black font-display font-bold text-sm rounded-xl transition-all shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 cursor-pointer"
+              >
+                {profileLoading ? 'Saving...' : 'Save Profile Changes'}
               </button>
             </form>
+
+            {/* Read-Only Account Info Card */}
+            <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-md">
+              <h4 className="text-[10px] uppercase tracking-wider text-text-secondary font-semibold mb-3">
+                Account Information (Read-only)
+              </h4>
+              <div className="space-y-2 text-xs">
+                {[
+                  { label: 'Mobile Number', value: `+91 ${user.phone}`, icon: '📞' },
+                  { label: 'Email Address', value: user.email || 'Not configured', icon: '✉️' },
+                  { label: 'Account Role', value: user.role || 'USER', icon: '⚽' },
+                  { label: 'Account Status', value: 'Active Player', icon: '🛡️' },
+                ].map(({ label, value, icon }) => (
+                  <div key={label} className="flex items-center justify-between py-2 border-b border-border/40 last:border-0">
+                    <div className="flex items-center gap-2">
+                      <span>{icon}</span>
+                      <span className="text-text-muted">{label}</span>
+                    </div>
+                    <span className="text-white font-medium">{value}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[10px] text-text-muted mt-2.5">
+                To update your registered phone number, please contact platform support.
+              </p>
+            </div>
           </div>
         )}
       </main>
