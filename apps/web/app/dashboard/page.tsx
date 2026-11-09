@@ -5,6 +5,7 @@ import Navbar from '@/components/ui/Navbar';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { formatHourRange, DEFAULT_TURF_IMAGE } from '@/lib/utils';
+import { ImProfile } from "react-icons/im";
 
 // Types
 
@@ -239,7 +240,7 @@ function UnauthenticatedView() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-[rgba(13,15,20,0.9)] backdrop-blur-md border-b border-border py-4 px-4 flex items-center justify-between">
-        <h1 className="font-display text-xl font-extrabold">👤 Dashboard</h1>
+        <h1 className="font-display text-xl font-extrabold"><ImProfile /> Dashboard</h1>
       </header>
       <main className="pb-25 px-4 pt-12 max-w-md mx-auto text-center flex flex-col items-center justify-center animate-fade-in">
         <div className="w-16 h-16 rounded-full bg-accent/10 border border-accent/30 text-accent text-3xl flex items-center justify-center mb-4 shadow-[0_0_20px_var(--color-accent-glow)]">🔒</div>
@@ -356,7 +357,7 @@ export default function DashboardPage() {
       )}
       {/* Header */}
       <header className="sticky top-0 z-40 bg-[rgba(13,15,20,0.92)] backdrop-blur-md border-b border-border py-3.5 px-4 flex items-center justify-between">
-        <h1 className="font-display text-xl font-extrabold">👤 Dashboard</h1>
+        <h1 className="font-display text-xl font-extrabold flex items-center gap-2"><ImProfile /><span className='text-gray-300'>Dashboard</span></h1>
         <button onClick={logout}
           className="px-3 py-1.5 rounded-full text-xs font-semibold border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-all cursor-pointer">
           Logout 🚪

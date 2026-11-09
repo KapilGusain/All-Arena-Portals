@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { CgProfile } from "react-icons/cg";
+import { FaSearch } from 'react-icons/fa';
 
 const NAV_ITEMS = [
   { href: '/', icon: '⚽', label: 'Explore' },
-  { href: '/search', icon: '🔍', label: 'Search' },
-  { href: '/dashboard', icon: '👤', label: 'Dashboard' },
+  { href: '/search', icon: <FaSearch />, label: 'Search' },
+  { href: '/dashboard', icon: <CgProfile />, label: 'Dashboard' },
 ];
 
 export default function Navbar() {
@@ -14,7 +16,7 @@ export default function Navbar() {
 
   return (
     <nav 
-      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] md:max-w-[1024px] bg-[#161b22e6] backdrop-blur-[16px] border-t border-border flex items-center justify-around pb-[max(8px,env(safe-area-inset-bottom))] pt-2 z-50 md:rounded-t-[20px] md:border-l md:border-r" 
+      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-107.5 md:max-w-5xl bg-[#161b22e6] backdrop-blur-lg border-t border-border flex items-center justify-around pb-[max(8px,env(safe-area-inset-bottom))] pt-2 z-50 md:rounded-t-[20px] md:border-l md:border-r" 
       role="navigation" 
       aria-label="Main navigation"
     >
@@ -38,7 +40,7 @@ export default function Navbar() {
               {item.icon}
             </span>
             <span 
-              className={`text-[10px] font-semibold tracking-[0.05em] transition-colors duration-200 ${isActive ? 'text-accent' : 'text-text-muted'}`}
+              className={`text-[10px] font-semibold tracking-wider transition-colors duration-200 ${isActive ? 'text-accent' : 'text-text-secondary group-hover:text-text-primary'}`}
             >
               {item.label}
             </span>

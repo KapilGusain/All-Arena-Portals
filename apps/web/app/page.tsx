@@ -6,7 +6,6 @@ import TurfCard from '@/components/ui/TurfCard';
 import { FaObjectGroup } from 'react-icons/fa';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSith } from '@fortawesome/free-brands-svg-icons';
-import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlass';
 import { useAuth } from '@/lib/auth-context';
 import AuthModal from '@/components/ui/AuthModal';
 
@@ -163,7 +162,7 @@ export default function HomePage() {
       <main className="pb-24">
         {/* ── Modern Hero Section ── */}
         
-        <section className="relative pt-12 px-4 pb-14 md:pt-16 md:pb-18 overflow-hidden border-b border-border/40" aria-label="Hero">
+        <section className="relative pt-6 px-4 pb-8 md:pt-8 md:pb-6 overflow-hidden border-b border-border/40" aria-label="Hero">
 
           {/* ── Layered background glows ── */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -225,12 +224,12 @@ export default function HomePage() {
             </h1>
 
             {/* Sub-copy */}
-            <p className="animate-fade-in-up text-sm md:text-base text-text-secondary mb-8 max-w-md leading-relaxed" style={{ animationDelay: '0.25s' }}>
+            {/* <p className="animate-fade-in-up text-sm md:text-gray-400 text-text-secondary mb-8 max-w-md leading-relaxed" style={{ animationDelay: '0.25s' }}>
               Discover premium sports turfs near you. Real-time slot locking, instant confirmation — zero double-bookings.
-            </p>
+            </p> */}
 
             {/* Sport-category pills */}
-            <div className="animate-fade-in-up flex flex-wrap justify-center gap-2 mb-8" style={{ animationDelay: '0.35s' }}>
+            <div className="animate-fade-in-up flex flex-wrap justify-center pt-4 gap-2 mb-8" style={{ animationDelay: '0.35s' }}>
               {[
                 { label: 'Football', emoji: '⚽', color: 'rgba(0,230,118,0.15)', border: 'rgba(0,230,118,0.35)', text: '#00E676' },
                 { label: 'Cricket', emoji: '🏏', color: 'rgba(124,77,255,0.12)', border: 'rgba(124,77,255,0.35)', text: '#7C4DFF' },

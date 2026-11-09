@@ -25,7 +25,7 @@ export default function Header() {
                 <div className="w-6 h-6 rounded-full bg-accent/20 text-accent font-bold text-xs flex items-center justify-center">
                   {user.name ? user.name[0].toUpperCase() : 'U'}
                 </div>
-                <span className="text-xs font-semibold text-gray-200 max-w-[100px] truncate">
+                <span className="text-xs font-semibold text-gray-200 max-w-25 truncate">
                   {user.name}
                 </span>
               </div>

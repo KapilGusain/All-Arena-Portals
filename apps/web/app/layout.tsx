@@ -38,7 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="bg-base text-text-primary font-body leading-[1.6] min-h-dvh overscroll-y-none min-[600px]:bg-[#08090D]">
         <AuthProvider>
-          <div id="app-root" className="max-w-[430px] md:max-w-[1024px] mx-auto min-h-dvh relative bg-base overflow-x-hidden min-[600px]:shadow-[0_0_60px_rgba(0,0,0,0.8),0_0_0_1px_var(--border)]">
+          <div id="app-root" className="max-w-107.5 md:max-w-5xl mx-auto min-h-dvh relative bg-base overflow-x-hidden min-[600px]:shadow-[0_0_60px_rgba(0,0,0,0.8),0_0_0_1px_var(--border)]">
             {children}
           </div>
         </AuthProvider>
