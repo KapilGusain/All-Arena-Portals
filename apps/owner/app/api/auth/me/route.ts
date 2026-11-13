@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
         phone: true,
         email: true,
         status: true,
-        turfs: { select: { id: true, name: true } },
+        turfs: { select: { id: true, name: true, approvalStatus: true, isActive: true } },
       },
     });
 

@@ -7,13 +7,16 @@ import { FaObjectGroup } from 'react-icons/fa';
 import { useOwnerAuth } from '@/lib/auth-context';
 import { useRouter } from 'next/navigation';
 
-const NAV_ITEMS = [
+const NAV_ITEMS_ALWAYS = [
   { href: '/dashboard', icon: '📊', label: 'Dashboard' },
+  { href: '/settings', icon: '⚙️', label: 'Settings' },
+];
+
+const NAV_ITEMS_TURF = [
   { href: '/my-turf', icon: '🏟️', label: 'My Turf' },
   { href: '/slots', icon: '🗓️', label: 'Slot Management' },
   { href: '/bookings', icon: '📋', label: 'Bookings' },
   { href: '/earnings', icon: '💰', label: 'Earnings' },
-  { href: '/settings', icon: '⚙️', label: 'Settings' },
 ];
 
 export default function Sidebar() {
@@ -22,6 +25,22 @@ export default function Sidebar() {
   const { owner, logout } = useOwnerAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
+  // Determine which nav items to show based on turf approval status
+  const turfApproved = owner?.turfs?.[0]?.approvalStatus === 'APPROVED';
+  const NAV_ITEMS = turfApproved
+    ? [
+        { href: '/dashboard', icon: '📊', label: 'Dashboard' },
+        { href: '/my-turf', icon: '🏟️', label: 'My Turf' },
+        { href: '/slots', icon: '🗓️', label: 'Slot Management' },
+        { href: '/bookings', icon: '📋', label: 'Bookings' },
+        { href: '/earnings', icon: '💰', label: 'Earnings' },
+        { href: '/settings', icon: '⚙️', label: 'Settings' },
+      ]
+    : [
+        { href: '/dashboard', icon: '📊', label: 'Dashboard' },
+        { href: '/settings', icon: '⚙️', label: 'Settings' },
+      ];
 
   const handleLogout = async () => {
     await logout();
@@ -36,7 +55,7 @@ export default function Sidebar() {
           <FaObjectGroup />
         </div>
         <div>
-          <div className="font-display font-bold text-text-primary text-sm leading-none">TURF</div>
+          <div className="font-display font-bold text-text-primary text-sm leading-none">AllArena</div>
           <div className="text-[10px] text-text-secondary tracking-wider uppercase mt-0.5">Owner Portal</div>
         </div>
       </div>
@@ -135,7 +154,7 @@ export default function Sidebar() {
             <FaObjectGroup size={14} />
           </div>
           <div>
-            <div className="font-display font-bold text-text-primary text-sm leading-none">TURF</div>
+            <div className="font-display font-bold text-text-primary text-sm leading-none">AllArena</div>
             <div className="text-[9px] text-text-muted tracking-wider uppercase mt-0.5">Owner Portal</div>
           </div>
         </div>

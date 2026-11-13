@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TURF Admin — Control Center",
-  description: "TURF platform administration — turfs, owners, bookings & revenue",
+  title: "AllArena Admin — Control Center",
+  description: "AllArena platform administration — turfs, owners, bookings & revenue",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

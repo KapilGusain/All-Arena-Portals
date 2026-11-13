@@ -116,7 +116,7 @@ function ConfirmContent() {
           onClick={() => {
             if (navigator.share) {
               navigator.share({
-                title: 'Turf Booking',
+                title: 'AllArena Turf Booking',
                 text: `I booked ${turfName} on ${date}! Ref: ${bookingId}`,
               });
             } else {

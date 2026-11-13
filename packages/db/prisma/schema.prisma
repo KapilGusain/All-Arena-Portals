@@ -46,8 +46,9 @@ model Turf {
   rating       Float    @default(0)
   reviewCount  Int      @default(0)
 
-  featured     Boolean  @default(false)
-  isActive     Boolean  @default(true)
+  featured       Boolean           @default(false)
+  isActive       Boolean           @default(false)
+  approvalStatus TurfApprovalStatus @default(PENDING_REVIEW)
 
   // ─── Owner relation ────────────────────────────────────────────────────────
 
@@ -67,6 +68,7 @@ model Turf {
   @@index([city])
   @@index([isActive])
   @@index([featured])
+  @@index([approvalStatus])
 }
 
 // ─── Booking ─────────────────────────────────────────────────────────────────
@@ -219,7 +221,7 @@ model Owner {
 
   emailVerified Boolean    @default(false)
 
-  status    OwnerStatus @default(PENDING)
+  status    OwnerStatus @default(APPROVED)
 
   turfs     Turf[]
 
@@ -246,4 +248,10 @@ enum BookingStatus {
   CONFIRMED
   COMPLETED
   CANCELLED
+}
+
+enum TurfApprovalStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
 }

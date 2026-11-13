@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { useAdminAuth } from '@/lib/auth-context';
+import { FaObjectGroup } from 'react-icons/fa';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', href: '/dashboard', icon: '📊' },
@@ -32,11 +33,11 @@ function NavContent({ onClose }: { onClose?: () => void }) {
       {/* Brand Header */}
       <div className="p-5 border-b border-slate-800/80 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-linear-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-base shadow-lg shadow-emerald-500/20 shrink-0">
-            T
+          <div className="w-9 h-9 rounded-xl bg-linear-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-xl shadow-lg shadow-emerald-500/20 shrink-0">
+            <FaObjectGroup />
           </div>
           <div>
-            <h1 className="font-bold text-base leading-tight text-white">TURF Admin</h1>
+            <h1 className="font-bold text-base leading-tight text-white">AllArena Admin</h1>
             <p className="text-[10px] text-emerald-400 font-medium tracking-wide">Control Center</p>
           </div>
         </div>

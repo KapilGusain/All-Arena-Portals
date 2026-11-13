@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
 
 // POST /api/turf — create turf for authenticated owner
 export async function POST(request: NextRequest) {
-  const auth = await authenticateOwner(request);
+  const auth = await authenticateOwner(request, { requireApproved: false });
   if (!auth.success) return auth.response;
 
   const ownerId = auth.owner.ownerId;
@@ -74,10 +74,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Close hour must be greater than open hour' }, { status: 400 });
     }
 
-    // Check owner doesn't already have a turf
+    // Check owner doesn't already have an APPROVED turf (can still have a pending one)
     const existing = await prisma.turf.findFirst({ where: { ownerId } });
-    if (existing) {
-      return NextResponse.json({ error: 'Turf already exists. Use PATCH to update.' }, { status: 409 });
+    if (existing && existing.approvalStatus === 'APPROVED') {
+      return NextResponse.json({ error: 'Your turf is already approved. Use PATCH to update.' }, { status: 409 });
+    }
+    if (existing && existing.approvalStatus === 'PENDING_REVIEW') {
+      return NextResponse.json({ error: 'A registration request is already pending review. Use PATCH to update.' }, { status: 409 });
     }
 
     const turf = await prisma.turf.create({
@@ -99,7 +102,8 @@ export async function POST(request: NextRequest) {
         sports: JSON.stringify(Array.isArray(sports) ? sports : []),
         amenities: JSON.stringify(Array.isArray(amenities) ? amenities : []),
         images: JSON.stringify(Array.isArray(images) ? images : []),
-        isActive: true,
+        isActive: false,
+        approvalStatus: 'PENDING_REVIEW',
         ownerId,
       },
     });
@@ -121,7 +125,7 @@ export async function POST(request: NextRequest) {
 
 // PATCH /api/turf — update the authenticated owner's turf with strict allowlist
 export async function PATCH(request: NextRequest) {
-  const auth = await authenticateOwner(request);
+  const auth = await authenticateOwner(request, { requireApproved: false });
   if (!auth.success) return auth.response;
 
   const ownerId = auth.owner.ownerId;
@@ -139,6 +143,9 @@ export async function PATCH(request: NextRequest) {
     if (!existing) {
       return NextResponse.json({ error: 'Turf not found or access denied' }, { status: 403 });
     }
+
+    // Cannot edit an APPROVED turf via this route (use my-turf page)
+    // Can edit PENDING_REVIEW or REJECTED turfs
 
     // Explicit allowlist of editable fields
     const updateData: Record<string, unknown> = {};
@@ -251,6 +258,11 @@ export async function PATCH(request: NextRequest) {
         return NextResponse.json({ error: 'Sports must be an array' }, { status: 400 });
       }
       updateData.sports = JSON.stringify(body.sports);
+    }
+
+    // Allow owner to re-submit a rejected turf for review
+    if (body.resubmit === true) {
+      updateData.approvalStatus = 'PENDING_REVIEW';
     }
 
     const updated = await prisma.turf.update({

@@ -111,7 +111,7 @@ export default function HomePage() {
             <FaObjectGroup />
           </div>
           <div>
-            <div className="font-display font-extrabold text-lg leading-none">TURF</div>
+            <div className="font-display font-extrabold text-lg leading-none">AllArena</div>
             <div className="text-[11px] text-text-secondary leading-normal">Book sports grounds</div>
           </div>
         </div>

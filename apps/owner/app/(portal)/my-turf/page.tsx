@@ -57,6 +57,8 @@ export default function MyTurfPage() {
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<'details' | 'photos' | 'amenities'>('details');
   const [imageUrlInput, setImageUrlInput] = useState('');
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [uploadWarning, setUploadWarning] = useState('');
 
   const fetchTurf = useCallback(async () => {
     if (!ownerId) return;
@@ -116,7 +118,16 @@ export default function MyTurfPage() {
       if (!res.ok) throw new Error(data.error || 'Save failed');
       setTurf(data.turf);
       setEditTurf(data.turf);
-      refreshSession({ turfs: [{ id: data.turf.id, name: data.turf.name }] });
+      refreshSession({
+        turfs: [
+          {
+            id: data.turf.id,
+            name: data.turf.name,
+            approvalStatus: data.turf.approvalStatus,
+            isActive: data.turf.isActive,
+          },
+        ],
+      });
       setEditMode(false);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
@@ -155,6 +166,45 @@ export default function MyTurfPage() {
     if (!editTurf || !imageUrlInput.trim()) return;
     set('images', [...editTurf.images, imageUrlInput.trim()]);
     setImageUrlInput('');
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0 || !editTurf) return;
+    setUploadWarning('');
+
+    const oversized = files.filter((f) => f.size > 10 * 1024 * 1024);
+    if (oversized.length > 0) {
+      setUploadWarning(`⚠️ ${oversized.length} file(s) exceed 10 MB and were skipped.`);
+    }
+    const validFiles = files.filter((f) => f.size <= 10 * 1024 * 1024);
+    if (validFiles.length === 0) return;
+
+    setUploadingImages(true);
+    try {
+      const formData = new FormData();
+      validFiles.forEach((file) => formData.append('files', file));
+
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+
+      if (res.ok && data.urls && data.urls.length > 0) {
+        set('images', [...editTurf.images, ...data.urls]);
+      } else {
+        setUploadWarning(
+          data.error || 'Failed to upload images to Cloudinary. Please check .env credentials.'
+        );
+      }
+    } catch (err) {
+      console.error('Image upload failed:', err);
+      setUploadWarning('Network error while uploading images to Cloudinary.');
+    } finally {
+      setUploadingImages(false);
+      e.target.value = '';
+    }
   };
 
   const removeImage = (index: number) => {
@@ -469,7 +519,33 @@ export default function MyTurfPage() {
 
             {editMode && (
               <>
-                <div className="flex gap-2 mt-3">
+                {/* Cloudinary File Upload */}
+                <label className="flex flex-col items-center justify-center w-full border-2 border-dashed border-border rounded-xl py-5 px-4 cursor-pointer hover:border-accent transition-colors bg-elevated mb-3 group">
+                  <span className="text-2xl mb-1 group-hover:scale-110 transition-transform">
+                    {uploadingImages ? '⏳' : '☁️'}
+                  </span>
+                  <span className="text-xs font-semibold text-text-secondary group-hover:text-accent transition-colors">
+                    {uploadingImages ? 'Uploading to Cloudinary...' : 'Upload Photos to Cloudinary'}
+                  </span>
+                  <span className="text-[10px] text-text-muted mt-0.5">JPG, PNG, WEBP · Max 10 MB each</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    disabled={uploadingImages}
+                    className="hidden"
+                    onChange={handleImageUpload}
+                  />
+                </label>
+
+                {uploadWarning && (
+                  <div className="mb-3 p-2.5 bg-yellow-500/10 border border-yellow-500/30 rounded-lg text-yellow-400 text-xs">
+                    {uploadWarning}
+                  </div>
+                )}
+
+                <div className="text-[11px] text-text-muted text-center mb-2">— or paste a photo URL —</div>
+                <div className="flex gap-2">
                   <input
                     type="url"
                     placeholder="https://example.com/photo.jpg"

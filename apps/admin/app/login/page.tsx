@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAdminAuth } from '@/lib/auth-context';
+import { FaObjectGroup } from 'react-icons/fa';
 
 type LoginMode = 'password' | 'otp';
 type OtpStep = 'email' | 'code';
@@ -169,10 +170,10 @@ export default function AdminLoginPage() {
         {/* Brand Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-linear-to-tr from-emerald-500 to-teal-400 text-slate-950 font-black text-2xl shadow-xl shadow-emerald-500/20 mb-3.5">
-            T
+            <FaObjectGroup />
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            TURF Admin
+            AllArena Admin
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
             Platform Control Center &amp; Infrastructure

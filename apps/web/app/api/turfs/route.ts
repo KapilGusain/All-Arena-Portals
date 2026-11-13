@@ -5,7 +5,7 @@ import prisma from '@/lib/prisma';
 export async function GET() {
   try {
     const turfs = await prisma.turf.findMany({
-      where: { isActive: true },
+      where: { isActive: true, approvalStatus: 'APPROVED' },
       orderBy: [{ featured: 'desc' }, { rating: 'desc' }],
     });
 

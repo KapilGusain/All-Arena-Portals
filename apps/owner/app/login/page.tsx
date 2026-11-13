@@ -162,7 +162,7 @@ export default function OwnerLoginPage() {
             </h1>
             <p className="text-xs text-text-muted mt-1">
               {mode === 'password'
-                ? 'Sign in to your TURF Owner Portal'
+                ? 'Sign in to your AllArena Owner Portal'
                 : otpStep === 'email'
                 ? 'Enter your email to receive a one-time code'
                 : `Code sent to ${otpEmail}`}
@@ -342,7 +342,7 @@ export default function OwnerLoginPage() {
         </div>
 
         <p className="text-center text-[11px] text-text-muted mt-4">
-          TURF Owner Portal · Secure access for venue managers
+          AllArena Owner Portal · Secure access for venue managers
         </p>
       </div>
     </div>

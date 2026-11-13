@@ -8,7 +8,7 @@ export interface OwnerSession {
   phone: string;
   email: string;
   status: string;
-  turfs: { id: string; name: string }[];
+  turfs: { id: string; name: string; approvalStatus?: string; isActive?: boolean }[];
 }
 
 export interface SendOtpResponse {

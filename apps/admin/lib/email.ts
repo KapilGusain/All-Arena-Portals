@@ -28,7 +28,7 @@ export async function sendAdminOtpEmail(
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#020617;color:#fff;border-radius:16px;border:1px solid #1e293b;">
       <div style="text-align:center;margin-bottom:24px;">
-        <div style="font-size:26px;font-weight:900;color:#10b981;letter-spacing:-0.5px;">⚽ TURF ADMIN</div>
+        <div style="font-size:26px;font-weight:900;color:#10b981;letter-spacing:-0.5px;">⚽ ALLARENA ADMIN</div>
         <p style="color:#94a3b8;font-size:12px;margin-top:4px;">Control Center Security Verification</p>
       </div>
       <div style="background:#0f172a;border-radius:12px;padding:24px;text-align:center;border:1px solid #1e293b;margin-bottom:20px;">
@@ -40,15 +40,15 @@ export async function sendAdminOtpEmail(
         <p style="color:#f87171;font-size:11px;margin:0;">🛡️ <strong>Admin Security Notice:</strong> This code grants privileged administrative access. If you did not request this code, immediately change your admin credentials.</p>
       </div>
       <div style="text-align:center;color:#475569;font-size:10px;border-top:1px solid #1e293b;padding-top:16px;">
-        TURF Platform Security Team
+        AllArena Platform Security Team
       </div>
     </div>`;
 
   try {
     await transporter.sendMail({
-      from: `"TURF Control Center 🛡️" <${process.env.GMAIL_USER}>`,
+      from: `"AllArena Control Center 🛡️" <${process.env.GMAIL_USER}>`,
       to: email,
-      subject: `TURF Admin Verification Code: ${otp}`,
+      subject: `AllArena Admin Verification Code: ${otp}`,
       html,
     });
     return { success: true };

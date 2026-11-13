@@ -13,8 +13,8 @@ export async function GET(
       where: { id },
     });
 
-    if (!turf) {
-      return NextResponse.json({ error: 'Turf not found' }, { status: 404 });
+    if (!turf || !turf.isActive || turf.approvalStatus !== 'APPROVED') {
+      return NextResponse.json({ error: 'Turf not found or not currently active' }, { status: 404 });
     }
 
     return NextResponse.json({

@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
         phone: cleanPhone,
         passwordHash,
         emailVerified: false,
-        status: 'PENDING',
+        status: 'APPROVED',
       },
     });
 

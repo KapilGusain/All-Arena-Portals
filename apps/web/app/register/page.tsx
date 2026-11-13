@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
+import { FaObjectGroup } from 'react-icons/fa';
 import Navbar from '@/components/ui/Navbar';
 
 // Password strength
@@ -162,7 +163,7 @@ function RegisterForm() {
           </h1>
           <p className="text-xs text-text-muted mt-1 leading-relaxed">
             {step === 1
-              ? 'Join TURF — book premium sports grounds in seconds'
+              ? 'Join AllArena — book premium sports grounds in seconds'
               : `Enter the 6-digit code sent to ${email}`}
           </p>
         </div>
@@ -437,8 +438,11 @@ export default function RegisterPage() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-[#0d0f14d9] backdrop-blur-lg border-b border-border py-3 px-4 flex items-center justify-between">
-        <Link href="/" className="font-display font-black text-lg text-white flex items-center gap-2">
-          <span>⚽</span> TURF
+        <Link href="/" className="font-display font-black text-lg text-white flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-[8px] bg-linear-to-br from-accent to-[#00BFA5] flex items-center justify-center text-[16px] font-black text-black shrink-0">
+            <FaObjectGroup />
+          </div>
+          <span>AllArena</span>
         </Link>
         <Link href="/login" className="text-xs text-text-muted hover:text-white">
           Already registered? Sign In

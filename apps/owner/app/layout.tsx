@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'TURF Owner Portal',
-  description: 'Manage your turf, bookings, and earnings — all in one place.',
+  title: 'AllArena Owner Portal',
+  description: 'Manage your turf, bookings, and earnings — all in one place on AllArena.',
 };
 
 import { OwnerAuthProvider } from '@/lib/auth-context';

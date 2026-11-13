@@ -349,7 +349,7 @@ export default function OwnerRegisterPage() {
         </div>
 
         <p className="text-center text-[11px] text-text-muted mt-4">
-          TURF Owner Portal · Secure access for venue managers
+          AllArena Owner Portal · Secure access for venue managers
         </p>
       </div>
     </div>

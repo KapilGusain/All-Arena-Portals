@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAdminAuth } from '@/lib/auth-context';
+import { FaObjectGroup } from 'react-icons/fa';
 
 interface NavbarProps {
   onOpenMenu?: () => void;
@@ -75,10 +76,10 @@ export default function Navbar({ onOpenMenu }: NavbarProps) {
 
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-linear-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-sm shadow-sm lg:hidden shrink-0">
-            T
+            <FaObjectGroup size={14} />
           </div>
           <h2 className="text-sm font-semibold text-white truncate">
-            TURF Admin
+            AllArena Admin
           </h2>
           <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
             Live

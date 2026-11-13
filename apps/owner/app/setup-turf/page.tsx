@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useOwnerAuth } from '@/lib/auth-context';
+import { FaObjectGroup } from 'react-icons/fa';
 
 const SURFACE_OPTIONS = ['Natural Grass', 'Artificial Turf', 'Synthetic'];
 const SIZE_OPTIONS = ['5-a-side', '6-a-side', '7-a-side', '8-a-side', '11-a-side', 'Full Size'];
@@ -20,7 +21,7 @@ const AMENITY_OPTIONS = [
   { icon: '🧊', label: 'Ice Bath' },
 ];
 
-type Step = 1 | 2 | 3;
+type Step = 1 | 2 | 3 | 4;
 
 interface TurfForm {
   name: string;
@@ -69,27 +70,71 @@ export default function SetupTurfPage() {
   const [form, setForm] = useState<TurfForm>(INITIAL_FORM);
   const [imageUrl, setImageUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
   const [error, setError] = useState('');
   const [uploadWarning, setUploadWarning] = useState('');
+  const [existingTurfId, setExistingTurfId] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [loadingInitial, setLoadingInitial] = useState(true);
+  const [submitted, setSubmitted] = useState(false);
 
-  // Redirect if not logged in, not approved, or already has a turf
+  // Load existing turf details if editing, or check auth
   useEffect(() => {
-    if (!authLoading) {
-      if (!owner) {
-        router.push('/login');
-      } else if (owner.status !== 'APPROVED') {
-        router.push('/dashboard');
-      } else if (owner.turfs.length > 0) {
-        router.push('/dashboard');
+    if (authLoading) return;
+    if (!owner) {
+      router.push('/login');
+      return;
+    }
+
+    async function loadExistingTurf() {
+      try {
+        const res = await fetch(`/api/turf?ownerId=${owner?.id}`);
+        const data = await res.json();
+        if (data.turf) {
+          // If already approved, redirect to dashboard
+          if (data.turf.approvalStatus === 'APPROVED') {
+            router.push('/dashboard');
+            return;
+          }
+
+          // Pre-populate form for editing pending/rejected turf
+          setForm({
+            name: data.turf.name || '',
+            tagline: data.turf.tagline || '',
+            location: data.turf.location || '',
+            city: data.turf.city || '',
+            address: data.turf.address || '',
+            mapUrl: data.turf.mapUrl || '',
+            description: data.turf.description || '',
+            surface: data.turf.surface || 'Artificial Turf',
+            size: data.turf.size || '5-a-side',
+            dimensions: data.turf.dimensions || '',
+            capacity: data.turf.capacity || '',
+            pricePerHour: String(data.turf.pricePerHour || ''),
+            openHour: String(data.turf.openHour ?? 6),
+            closeHour: String(data.turf.closeHour ?? 23),
+            sports: Array.isArray(data.turf.sports) ? data.turf.sports : [],
+            amenities: Array.isArray(data.turf.amenities) ? data.turf.amenities : [],
+            images: Array.isArray(data.turf.images) ? data.turf.images : [],
+          });
+          setExistingTurfId(data.turf.id);
+          setIsEditing(true);
+        }
+      } catch (err) {
+        console.error('Failed to load turf:', err);
+      } finally {
+        setLoadingInitial(false);
       }
     }
+
+    loadExistingTurf();
   }, [owner, authLoading, router]);
 
-  if (authLoading || !owner) {
+  if (authLoading || loadingInitial || !owner) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-base text-text-muted text-sm">
         <div className="flex items-center gap-2">
-          <span className="animate-spin text-accent">⚽</span> Loading...
+          <span className="animate-spin text-accent">⚽</span> Loading arena setup...
         </div>
       </div>
     );
@@ -119,27 +164,44 @@ export default function SetupTurfPage() {
   const removeImage = (i: number) =>
     set('images', form.images.filter((_, idx) => idx !== i));
 
-  // Handle file upload: converts selected files to base64 data URLs
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Handle file upload: uploads selected photos to Cloudinary
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
     setUploadWarning('');
-    const oversized = files.filter((f) => f.size > 5 * 1024 * 1024);
+
+    const oversized = files.filter((f) => f.size > 10 * 1024 * 1024);
     if (oversized.length > 0) {
-      setUploadWarning(`⚠️ ${oversized.length} file(s) exceed 5 MB and were skipped.`);
+      setUploadWarning(`⚠️ ${oversized.length} file(s) exceed 10 MB and were skipped.`);
     }
-    const validFiles = files.filter((f) => f.size <= 5 * 1024 * 1024);
-    validFiles.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const dataUrl = ev.target?.result as string;
-        if (dataUrl) {
-          setForm((prev) => ({ ...prev, images: [...prev.images, dataUrl] }));
-        }
-      };
-      reader.readAsDataURL(file);
-    });
-    // Reset file input so same file can be re-selected
-    e.target.value = '';
+    const validFiles = files.filter((f) => f.size <= 10 * 1024 * 1024);
+    if (validFiles.length === 0) return;
+
+    setUploadingImages(true);
+    try {
+      const formData = new FormData();
+      validFiles.forEach((file) => formData.append('files', file));
+
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+
+      if (res.ok && data.urls && data.urls.length > 0) {
+        setForm((prev) => ({ ...prev, images: [...prev.images, ...data.urls] }));
+      } else {
+        setUploadWarning(
+          data.error || 'Failed to upload images to Cloudinary. Please verify Cloudinary credentials in .env.'
+        );
+      }
+    } catch (err) {
+      console.error('Upload error:', err);
+      setUploadWarning('Network error while uploading to Cloudinary.');
+    } finally {
+      setUploadingImages(false);
+      e.target.value = '';
+    }
   };
 
   const validateStep1 = () => {
@@ -158,6 +220,10 @@ export default function SetupTurfPage() {
     return '';
   };
 
+  const validateStep3 = () => {
+    return '';
+  };
+
   const goNext = () => {
     setError('');
     if (step === 1) {
@@ -168,6 +234,10 @@ export default function SetupTurfPage() {
       const err = validateStep2();
       if (err) { setError(err); return; }
       setStep(3);
+    } else if (step === 3) {
+      const err = validateStep3();
+      if (err) { setError(err); return; }
+      setStep(4);
     }
   };
 
@@ -175,37 +245,64 @@ export default function SetupTurfPage() {
     setError('');
     setSubmitting(true);
     try {
-      const res = await fetch('/api/turf', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ownerId: owner.id,
-          name: form.name.trim(),
-          tagline: form.tagline.trim() || undefined,
-          location: form.location.trim(),
-          city: form.city.trim(),
-          address: form.address.trim() || undefined,
-          mapUrl: form.mapUrl.trim() || undefined,
-          description: form.description.trim() || undefined,
-          surface: form.surface,
-          size: form.size,
-          dimensions: form.dimensions.trim() || undefined,
-          capacity: form.capacity.trim() || undefined,
-          pricePerHour: Number(form.pricePerHour),
-          openHour: Number(form.openHour),
-          closeHour: Number(form.closeHour),
-          sports: form.sports,
-          amenities: form.amenities,
-          images: form.images,
-        }),
-      });
+      const payload = {
+        name: form.name.trim(),
+        tagline: form.tagline.trim() || undefined,
+        location: form.location.trim(),
+        city: form.city.trim(),
+        address: form.address.trim() || undefined,
+        mapUrl: form.mapUrl.trim() || undefined,
+        description: form.description.trim() || undefined,
+        surface: form.surface,
+        size: form.size,
+        dimensions: form.dimensions.trim() || undefined,
+        capacity: form.capacity.trim() || undefined,
+        pricePerHour: Number(form.pricePerHour),
+        openHour: Number(form.openHour),
+        closeHour: Number(form.closeHour),
+        sports: form.sports,
+        amenities: form.amenities,
+        images: form.images,
+      };
+
+      let res: Response;
+      if (existingTurfId) {
+        res = await fetch('/api/turf', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: existingTurfId,
+            resubmit: true,
+            ...payload,
+          }),
+        });
+      } else {
+        res = await fetch('/api/turf', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ownerId: owner.id,
+            ...payload,
+          }),
+        });
+      }
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to create turf');
+      if (!res.ok) throw new Error(data.error || 'Failed to submit arena registration');
 
-      // Update session with new turf
-      refreshSession({ turfs: [{ id: data.turf.id, name: data.turf.name }] });
-      router.push('/dashboard');
+      // Update session with turf
+      refreshSession({
+        turfs: [
+          {
+            id: data.turf.id,
+            name: data.turf.name,
+            approvalStatus: 'PENDING_REVIEW',
+            isActive: false,
+          },
+        ],
+      });
+
+      setSubmitted(true);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
@@ -213,10 +310,65 @@ export default function SetupTurfPage() {
     }
   };
 
+  // SUCCESS CONFIRMATION SCREEN
+  if (submitted) {
+    return (
+      <div className="min-h-screen bg-base flex flex-col items-center justify-center p-4">
+        <div className="max-w-lg w-full bg-elevated border border-border rounded-2xl p-8 text-center shadow-2xl space-y-6 animate-fade-in-up">
+          <div className="w-20 h-20 rounded-full bg-accent/10 border border-accent/20 text-accent text-4xl flex items-center justify-center mx-auto shadow-[0_0_24px_rgba(0,230,118,0.2)]">
+            🎉
+          </div>
+
+          <div className="space-y-2">
+            <h1 className="font-display text-2xl font-extrabold text-text-primary tracking-tight">
+              Request for registering your arena is sent
+            </h1>
+            <p className="text-sm text-text-secondary leading-relaxed">
+              Your arena details for <span className="font-semibold text-accent">{form.name}</span> have been submitted to the platform admin for review and verification.
+            </p>
+          </div>
+
+          <div className="bg-surface border border-border rounded-xl p-4 text-left text-xs space-y-2 text-text-secondary">
+            <div className="flex items-center justify-between">
+              <span className="text-text-muted">Status:</span>
+              <span className="px-2.5 py-0.5 rounded-full font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 text-[11px]">
+                ⏳ Request sent for verification
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-text-muted">Arena Name:</span>
+              <span className="font-semibold text-text-primary">{form.name}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-text-muted">Location:</span>
+              <span>{form.location}, {form.city}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-text-muted">Hourly Rate:</span>
+              <span className="font-semibold text-accent">₹{form.pricePerHour}/hr</span>
+            </div>
+          </div>
+
+          <p className="text-xs text-text-muted">
+            Once approved by the admin, your arena will be listed on AllArena, and your owner management tools (My Turf, Slots, Bookings, Earnings) will automatically unlock!
+          </p>
+
+          <button
+            onClick={() => router.push('/dashboard')}
+            className="w-full py-3 px-5 rounded-xl bg-accent text-black font-display font-bold text-sm hover:bg-[#1aff88] transition-all shadow-[0_4px_20px_rgba(0,230,118,0.25)] cursor-pointer"
+          >
+            Go to Owner Dashboard →
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const STEPS = [
     { num: 1, label: 'Basic Info' },
     { num: 2, label: 'Specs & Pricing' },
     { num: 3, label: 'Photos & Amenities' },
+    { num: 4, label: 'Review & Confirm' },
   ];
 
   return (
@@ -224,16 +376,26 @@ export default function SetupTurfPage() {
       {/* Top Bar */}
       <div className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-[rgba(255,255,255,0.06)] px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center text-black font-black text-sm">
-            🏟️
+          <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center text-black font-display font-black shadow-[0_0_16px_rgba(0,230,118,0.3)]">
+            <FaObjectGroup size={14} />
           </div>
           <div>
-            <div className="font-display font-bold text-text-primary text-sm">Turf Setup</div>
-            <div className="text-[10px] text-text-muted">Step {step} of 3</div>
+            <div className="font-display font-bold text-text-primary text-sm leading-none">AllArena</div>
+            <div className="text-[10px] text-text-muted mt-0.5">
+              {isEditing ? 'Edit Arena Request' : 'Arena Registration'} · Step {step} of 4
+            </div>
           </div>
         </div>
-        <div className="text-xs text-text-muted">
-          Hi, {owner.name.split(' ')[0]} 👋
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => router.push('/dashboard')}
+            className="text-xs text-text-muted hover:text-text-primary transition-colors"
+          >
+            Dashboard
+          </button>
+          <div className="text-xs text-text-muted">
+            Hi, {owner.name.split(' ')[0]} 👋
+          </div>
         </div>
       </div>
 
@@ -242,7 +404,7 @@ export default function SetupTurfPage() {
         <div className="flex items-center gap-2 mb-6">
           {STEPS.map((s, i) => (
             <div key={s.num} className="flex items-center gap-2 flex-1">
-              <div className={`flex items-center gap-2 flex-1 ${i < STEPS.length - 1 ? '' : ''}`}>
+              <div className="flex items-center gap-2 flex-1">
                 <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 border-2 transition-all duration-300 ${
                   step > s.num
                     ? 'bg-accent border-accent text-black'
@@ -265,10 +427,16 @@ export default function SetupTurfPage() {
 
         {/* Intro Banner */}
         <div className="bg-accent/5 border border-accent/20 rounded-xl px-4 py-3 mb-5 flex items-start gap-3">
-          <span className="text-xl">🎉</span>
+          <span className="text-xl">{isEditing ? '✏️' : '🏟️'}</span>
           <div>
-            <div className="text-sm font-bold text-accent">Welcome aboard, {owner.name.split(' ')[0]}!</div>
-            <div className="text-xs text-text-secondary mt-0.5">Let&apos;s set up your turf so players can discover and book it.</div>
+            <div className="text-sm font-bold text-accent">
+              {isEditing ? 'Editing Your Arena Details' : `Welcome aboard, ${owner.name.split(' ')[0]}!`}
+            </div>
+            <div className="text-xs text-text-secondary mt-0.5">
+              {isEditing
+                ? 'Make any updates to your arena details. Once confirmed, your updated request will be reviewed by the admin.'
+                : 'Fill in your arena details and confirm before sending for admin verification.'}
+            </div>
           </div>
         </div>
 
@@ -287,7 +455,7 @@ export default function SetupTurfPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                  Turf Name <span className="text-danger normal-case font-normal">*</span>
+                  Turf / Arena Name <span className="text-danger normal-case font-normal">*</span>
                 </label>
                 <input
                   id="turf-name"
@@ -356,7 +524,7 @@ export default function SetupTurfPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                  Location Link (Google Maps)
+                  Google Maps Link
                 </label>
                 <input
                   type="url"
@@ -366,7 +534,7 @@ export default function SetupTurfPage() {
                   className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent transition-colors"
                 />
                 <p className="text-[11px] text-text-muted mt-1">
-                  📍 Paste a Google Maps link so players can find your turf easily.
+                  📍 Paste a Google Maps link so players can locate your arena.
                 </p>
               </div>
 
@@ -376,7 +544,7 @@ export default function SetupTurfPage() {
                 </label>
                 <textarea
                   rows={3}
-                  placeholder="Tell players what makes your turf special..."
+                  placeholder="Tell players what makes your arena special..."
                   value={form.description}
                   onChange={(e) => set('description', e.target.value)}
                   className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent transition-colors resize-none"
@@ -386,12 +554,12 @@ export default function SetupTurfPage() {
           </div>
         )}
 
-        {/* STEP 2: Specs & Pricing  */}
+        {/* STEP 2: Specs & Pricing */}
         {step === 2 && (
           <div className="space-y-4 animate-fade-in">
             {/* Specs */}
             <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-              <div className="text-sm font-bold text-text-primary">📐 Turf Specifications</div>
+              <div className="text-sm font-bold text-text-primary">📐 Arena Specifications</div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
@@ -509,7 +677,7 @@ export default function SetupTurfPage() {
                       key={sport}
                       type="button"
                       onClick={() => toggleSport(sport)}
-                      className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-all duration-200 ${
+                      className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-all duration-200 cursor-pointer ${
                         isSelected
                           ? 'bg-accent-subtle text-accent border-border-accent'
                           : 'bg-elevated text-text-secondary border-border hover:border-accent'
@@ -524,22 +692,24 @@ export default function SetupTurfPage() {
           </div>
         )}
 
-        {/*  STEP 3: Photos & Amenities  */}
+        {/* STEP 3: Photos & Amenities */}
         {step === 3 && (
           <div className="space-y-4 animate-fade-in">
             {/* Photos */}
             <div className="bg-card border border-border rounded-xl p-5">
-              <div className="text-sm font-bold text-text-primary mb-3">📷 Turf Photos</div>
+              <div className="text-sm font-bold text-text-primary mb-3">📷 Arena Photos</div>
 
               {form.images.length > 0 && (
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-3">
                   {form.images.map((img, i) => (
                     <div key={i} className="relative group rounded-xl overflow-hidden aspect-video bg-elevated">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={img} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                         <button
+                          type="button"
                           onClick={() => removeImage(i)}
-                          className="w-8 h-8 rounded-full bg-danger text-white flex items-center justify-center text-sm"
+                          className="w-8 h-8 rounded-full bg-danger text-white flex items-center justify-center text-sm cursor-pointer"
                         >
                           ✕
                         </button>
@@ -552,17 +722,20 @@ export default function SetupTurfPage() {
                 </div>
               )}
 
-              {/* File Upload Area */}
+              {/* File Upload Area (Cloudinary) */}
               <label className="flex flex-col items-center justify-center w-full border-2 border-dashed border-border rounded-xl py-6 px-4 cursor-pointer hover:border-accent transition-colors bg-elevated mb-3 group">
-                <span className="text-3xl mb-2 group-hover:scale-110 transition-transform">📁</span>
-                <span className="text-sm font-semibold text-text-secondary group-hover:text-accent transition-colors">
-                  Click to upload photos from device
+                <span className="text-3xl mb-2 group-hover:scale-110 transition-transform">
+                  {uploadingImages ? '⏳' : '☁️'}
                 </span>
-                <span className="text-[11px] text-text-muted mt-1">Supports JPG, PNG, WEBP · Max 5 MB each</span>
+                <span className="text-sm font-semibold text-text-secondary group-hover:text-accent transition-colors">
+                  {uploadingImages ? 'Uploading to Cloudinary...' : 'Upload photos to Cloudinary'}
+                </span>
+                <span className="text-[11px] text-text-muted mt-1">Supports JPG, PNG, WEBP · Max 10 MB each</span>
                 <input
                   type="file"
                   accept="image/*"
                   multiple
+                  disabled={uploadingImages}
                   className="hidden"
                   onChange={handleImageUpload}
                 />
@@ -589,13 +762,13 @@ export default function SetupTurfPage() {
                   type="button"
                   onClick={addImage}
                   disabled={!imageUrl.trim()}
-                  className="px-4 py-2.5 rounded-lg bg-accent text-black text-sm font-bold hover:bg-[#1aff88] transition-colors disabled:opacity-40"
+                  className="px-4 py-2.5 rounded-lg bg-accent text-black text-sm font-bold hover:bg-[#1aff88] transition-colors disabled:opacity-40 cursor-pointer"
                 >
                   Add
                 </button>
               </div>
               <div className="text-[11px] text-text-muted mt-2">
-                💡 First photo becomes the cover image. You can update these anytime in My Turf.
+                💡 First photo becomes the cover image.
               </div>
             </div>
 
@@ -610,7 +783,7 @@ export default function SetupTurfPage() {
                       key={label}
                       type="button"
                       onClick={() => toggleAmenity(label, icon)}
-                      className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all duration-200 ${
+                      className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all duration-200 cursor-pointer ${
                         isSelected
                           ? 'bg-accent-subtle border-border-accent text-accent'
                           : 'bg-elevated border-border text-text-secondary hover:border-accent'
@@ -624,17 +797,124 @@ export default function SetupTurfPage() {
                 })}
               </div>
             </div>
+          </div>
+        )}
 
-            {/* Summary Preview */}
-            <div className="bg-elevated border border-border rounded-xl p-4 text-xs text-text-secondary space-y-1.5">
-              <div className="font-bold text-text-primary text-sm mb-2">📋 Summary</div>
-              <div><span className="text-text-muted">Name:</span> {form.name}</div>
-              <div><span className="text-text-muted">Location:</span> {form.location}, {form.city}</div>
-              <div><span className="text-text-muted">Surface:</span> {form.surface} · {form.size}</div>
-              <div><span className="text-text-muted">Price:</span> ₹{Number(form.pricePerHour).toLocaleString('en-IN')} / hr</div>
-              <div><span className="text-text-muted">Sports:</span> {form.sports.join(', ') || '—'}</div>
-              <div><span className="text-text-muted">Photos:</span> {form.images.length}</div>
-              <div><span className="text-text-muted">Amenities:</span> {form.amenities.map((a) => a.label).join(', ') || '—'}</div>
+        {/* STEP 4: Review & Confirm */}
+        {step === 4 && (
+          <div className="space-y-4 animate-fade-in">
+            <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-lg">
+              {/* Cover Image or Placeholder */}
+              <div className="relative h-44 bg-elevated overflow-hidden">
+                {form.images.length > 0 ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={form.images[0]} alt={form.name} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-4xl text-text-muted">
+                    🏟️
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/30 to-transparent" />
+                <div className="absolute bottom-3 left-4 right-4">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                    Awaiting Verification
+                  </span>
+                  <h2 className="text-xl font-bold text-white mt-1 truncate">{form.name || 'Unnamed Arena'}</h2>
+                  {form.tagline && <p className="text-xs text-white/80 truncate">{form.tagline}</p>}
+                </div>
+              </div>
+
+              {/* Review Sections */}
+              <div className="p-5 space-y-4 text-xs">
+                {/* Location & Address */}
+                <div className="bg-elevated border border-border rounded-xl p-3.5 space-y-2">
+                  <div className="font-bold text-text-primary text-sm flex items-center gap-2">
+                    <span>📍</span> Location &amp; Contact
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-text-secondary">
+                    <div><span className="text-text-muted">City:</span> {form.city}</div>
+                    <div><span className="text-text-muted">Area:</span> {form.location}</div>
+                  </div>
+                  {form.address && (
+                    <div className="text-text-secondary">
+                      <span className="text-text-muted">Address:</span> {form.address}
+                    </div>
+                  )}
+                  {form.mapUrl && (
+                    <div className="text-text-secondary truncate">
+                      <span className="text-text-muted">Map:</span>{' '}
+                      <a href={form.mapUrl} target="_blank" rel="noopener noreferrer" className="text-accent underline">
+                        {form.mapUrl}
+                      </a>
+                    </div>
+                  )}
+                </div>
+
+                {/* Specs & Pricing */}
+                <div className="bg-elevated border border-border rounded-xl p-3.5 space-y-2">
+                  <div className="font-bold text-text-primary text-sm flex items-center gap-2">
+                    <span>📐</span> Specifications &amp; Pricing
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-text-secondary">
+                    <div><span className="text-text-muted">Surface:</span> {form.surface}</div>
+                    <div><span className="text-text-muted">Format:</span> {form.size}</div>
+                    <div><span className="text-text-muted">Rate:</span> <strong className="text-accent">₹{form.pricePerHour}/hr</strong></div>
+                    <div><span className="text-text-muted">Hours:</span> {form.openHour}:00 – {form.closeHour}:00</div>
+                    {form.dimensions && <div><span className="text-text-muted">Dimensions:</span> {form.dimensions}</div>}
+                    {form.capacity && <div><span className="text-text-muted">Capacity:</span> {form.capacity}</div>}
+                  </div>
+                </div>
+
+                {/* Sports */}
+                <div className="bg-elevated border border-border rounded-xl p-3.5 space-y-2">
+                  <div className="font-bold text-text-primary text-sm flex items-center gap-2">
+                    <span>⚽</span> Sports Supported ({form.sports.length})
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {form.sports.length > 0 ? (
+                      form.sports.map((sport) => (
+                        <span key={sport} className="px-2 py-0.5 rounded-md bg-accent-subtle text-accent border border-border-accent font-semibold text-[11px]">
+                          {sport}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-text-muted">No sports selected</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Amenities */}
+                <div className="bg-elevated border border-border rounded-xl p-3.5 space-y-2">
+                  <div className="font-bold text-text-primary text-sm flex items-center gap-2">
+                    <span>✨</span> Amenities ({form.amenities.length})
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {form.amenities.length > 0 ? (
+                      form.amenities.map((a) => (
+                        <span key={a.label} className="px-2 py-0.5 rounded-md bg-card border border-border text-text-secondary text-[11px] flex items-center gap-1">
+                          <span>{a.icon}</span>
+                          <span>{a.label}</span>
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-text-muted">None specified</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Photos Count */}
+                <div className="bg-elevated border border-border rounded-xl p-3.5 flex items-center justify-between text-text-secondary">
+                  <span className="font-bold text-text-primary text-sm flex items-center gap-2">
+                    <span>📷</span> Photos
+                  </span>
+                  <span>{form.images.length} photo(s) uploaded</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Confirmation Note */}
+            <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 text-xs text-amber-300 leading-relaxed">
+              ⚠️ <strong>Please review carefully before confirming.</strong> After you confirm, this request will be sent to the AllArena admin team for verification. You can modify these details anytime using the &quot;Edit Request&quot; option on your dashboard while under review.
             </div>
           </div>
         )}
@@ -645,22 +925,22 @@ export default function SetupTurfPage() {
             <button
               type="button"
               onClick={() => { setStep((s) => (s - 1) as Step); setError(''); }}
-              className="px-5 py-3 rounded-xl bg-elevated border border-border text-text-secondary font-semibold text-sm hover:text-text-primary transition-colors"
+              className="px-5 py-3 rounded-xl bg-elevated border border-border text-text-secondary font-semibold text-sm hover:text-text-primary transition-colors cursor-pointer"
             >
               ← Back
             </button>
           )}
           <button
-            id={step === 3 ? 'btn-create-turf' : 'btn-next-step'}
+            id={step === 4 ? 'btn-confirm-submit-turf' : 'btn-next-step'}
             type="button"
-            onClick={step === 3 ? handleSubmit : goNext}
+            onClick={step === 4 ? handleSubmit : goNext}
             disabled={submitting}
-            className="flex-1 py-3 rounded-xl bg-accent hover:bg-[#1aff88] text-black font-display font-bold text-sm transition-all duration-200 shadow-[0_4px_20px_rgba(0,230,118,0.25)] disabled:opacity-50"
+            className="flex-1 py-3 rounded-xl bg-accent hover:bg-[#1aff88] text-black font-display font-bold text-sm transition-all duration-200 shadow-[0_4px_20px_rgba(0,230,118,0.25)] disabled:opacity-50 cursor-pointer"
           >
             {submitting
-              ? 'Creating turf...'
-              : step === 3
-              ? '🚀 Create My Turf'
+              ? 'Submitting request...'
+              : step === 4
+              ? isEditing ? '✅ Confirm & Update Request' : '🚀 Confirm & Send Request to Admin'
               : 'Next →'}
           </button>
         </div>

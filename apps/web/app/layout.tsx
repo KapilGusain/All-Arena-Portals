@@ -6,13 +6,13 @@ config.autoAddCss = false;
 
 
 export const metadata: Metadata = {
-  title: "TURF — Book Sports Grounds Near You",
+  title: "AllArena — Book Sports Grounds Near You",
   description:
     "Browse and book premium sports turfs near you. Real-time availability, instant booking, and seamless experience.",
-  keywords: "turf booking, sports ground, football turf, book turf online",
+  keywords: "turf booking, sports ground, football turf, book turf online, allarena",
   openGraph: {
-    title: "TURF — Book Sports Grounds Near You",
-    description: "Browse and book premium sports turfs near you.",
+    title: "AllArena — Book Sports Grounds Near You",
+    description: "Browse and book premium sports turfs near you on AllArena.",
     type: "website",
   },
 };

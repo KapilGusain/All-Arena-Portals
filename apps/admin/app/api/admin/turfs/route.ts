@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { authenticateAdmin } from '@/lib/auth-guard';
 
-// GET /api/admin/turfs?search=&city=&featured=
+// GET /api/admin/turfs?search=&city=&featured=&approvalStatus=
 export async function GET(request: NextRequest) {
   const auth = await authenticateAdmin(request);
   if (!auth.success) return auth.response;
@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get('search')?.trim() || '';
     const city = searchParams.get('city')?.trim() || '';
     const featured = searchParams.get('featured');
+    const approvalStatus = searchParams.get('approvalStatus');
 
     const where: any = {};
     if (search) {
@@ -23,6 +24,7 @@ export async function GET(request: NextRequest) {
     }
     if (city) where.city = { contains: city };
     if (featured === 'true') where.featured = true;
+    if (approvalStatus) where.approvalStatus = approvalStatus;
 
     const turfs = await prisma.turf.findMany({
       where,
@@ -54,7 +56,7 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { turfId, featured, isActive, badge } = body;
+    const { turfId, featured, isActive, badge, approvalStatus } = body;
 
     if (!turfId) return NextResponse.json({ error: 'turfId required' }, { status: 400 });
 
@@ -62,6 +64,16 @@ export async function PATCH(request: NextRequest) {
     if (featured !== undefined) data.featured = featured;
     if (isActive !== undefined) data.isActive = isActive;
     if (badge !== undefined) data.badge = badge || null;
+    if (approvalStatus !== undefined) {
+      if (!['PENDING_REVIEW', 'APPROVED', 'REJECTED'].includes(approvalStatus)) {
+        return NextResponse.json({ error: 'Invalid approvalStatus' }, { status: 400 });
+      }
+      data.approvalStatus = approvalStatus;
+      // When approving, also activate the turf
+      if (approvalStatus === 'APPROVED') data.isActive = true;
+      // When rejecting, deactivate the turf
+      if (approvalStatus === 'REJECTED') data.isActive = false;
+    }
 
     const turf = await prisma.turf.update({ where: { id: turfId }, data });
     return NextResponse.json({ success: true, turf });

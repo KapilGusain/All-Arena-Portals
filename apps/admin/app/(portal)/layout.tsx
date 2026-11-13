@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
 import Navbar from '@/components/Navbar';
 import { useAdminAuth } from '@/lib/auth-context';
+import { FaObjectGroup } from 'react-icons/fa';
 
 export default function AdminPortalLayout({
   children,
@@ -24,8 +25,8 @@ export default function AdminPortalLayout({
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center gap-3">
-        <div className="w-10 h-10 rounded-2xl bg-linear-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-lg shadow-lg shadow-emerald-500/20 animate-pulse">
-          T
+        <div className="w-10 h-10 rounded-2xl bg-linear-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-xl shadow-lg shadow-emerald-500/20 animate-pulse">
+          <FaObjectGroup />
         </div>
         <p className="text-xs text-slate-500 tracking-wider uppercase font-semibold">
           Loading Control Center...
