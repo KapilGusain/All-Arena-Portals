@@ -100,6 +100,7 @@ function ConfirmContent() {
         <span className="text-[18px] shrink-0">💡</span>
         <p className="text-[13px] text-text-secondary leading-[1.6]">
           Your booking is <strong className="text-accent">Auto-Confirmed in Real-Time</strong> with Reference <strong className="text-accent">{bookingId}</strong>. The owner has been notified automatically!
+          {' '}Booked as guest? Save your reference — you can look it up anytime on the <strong className="text-accent">Dashboard</strong>.
         </p>
       </div>
 

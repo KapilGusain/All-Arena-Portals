@@ -43,9 +43,9 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
 
 function StatusBadge({ status }: { status: string }) {
   const styles =
-    status === 'CONFIRMED'   ? 'bg-accent/10 text-accent border-accent/30'
-    : status === 'COMPLETED' ? 'bg-blue-500/10 text-blue-400 border-blue-500/30'
-    : 'bg-red-500/10 text-red-400 border-red-500/30';
+    status === 'CONFIRMED' ? 'bg-accent/10 text-accent border-accent/30'
+      : status === 'COMPLETED' ? 'bg-blue-500/10 text-blue-400 border-blue-500/30'
+        : 'bg-red-500/10 text-red-400 border-red-500/30';
   return (
     <span className={`inline-block px-2.5 py-1 text-[10px] font-bold rounded-full border ${styles}`}>
       {status === 'CONFIRMED' ? '✅ CONFIRMED' : status === 'COMPLETED' ? '🏁 COMPLETED' : '❌ CANCELLED'}
@@ -111,11 +111,10 @@ function CancelBookingModal({
             Money will be refunded only if cancelled at least 3 hours before the booking time.
             If cancelled within 3 hours of the booking, no refund will be issued.
           </p>
-          <div className={`mt-2 text-[11px] font-bold px-3 py-1.5 rounded-lg border ${
-            refundEligible
-              ? 'bg-accent/10 border-accent/30 text-accent'
-              : 'bg-red-500/10 border-red-500/30 text-red-400'
-          }`}>
+          <div className={`mt-2 text-[11px] font-bold px-3 py-1.5 rounded-lg border ${refundEligible
+            ? 'bg-accent/10 border-accent/30 text-accent'
+            : 'bg-red-500/10 border-red-500/30 text-red-400'
+            }`}>
             {refundEligible ? '✅ Eligible for refund' : '❌ Not eligible for refund (within 3-hour window)'}
           </div>
         </div>
@@ -165,6 +164,18 @@ function BookingCard({ b, onCancel }: { b: BookingFromDB; onCancel?: (b: Booking
   const rawImage = b.turf?.images?.[0]?.trim() || DEFAULT_TURF_IMAGE;
   const [imgSrc, setImgSrc] = useState(rawImage);
 
+  // Check if the booking's last slot has already ended
+  const isEnded = (() => {
+    if (!b.slots.length) return false;
+    const lastSlot = Math.max(...b.slots);
+    const [year, month, day] = b.date.split('-').map(Number);
+    const endTime = new Date(year, month - 1, day, lastSlot + 1, 0, 0);
+    return endTime <= new Date();
+  })();
+
+  // Treat past CONFIRMED bookings as COMPLETED for display
+  const displayStatus = b.status === 'CONFIRMED' && isEnded ? 'COMPLETED' : b.status;
+
   return (
     <div className="bg-elevated border border-border rounded-2xl overflow-hidden shadow-lg animate-fade-in">
       <div className="relative h-28 overflow-hidden bg-card">
@@ -177,7 +188,7 @@ function BookingCard({ b, onCancel }: { b: BookingFromDB; onCancel?: (b: Booking
             <p className="font-display font-extrabold text-white text-sm leading-tight">{b.turf?.name ?? 'Sports Turf'}</p>
             <p className="text-[11px] text-text-secondary mt-0.5">📍 {b.turf?.location ?? 'Location'}</p>
           </div>
-          <StatusBadge status={b.status} />
+          <StatusBadge status={displayStatus} />
         </div>
       </div>
       <div className="p-3.5 space-y-2.5">
@@ -206,7 +217,7 @@ function BookingCard({ b, onCancel }: { b: BookingFromDB; onCancel?: (b: Booking
           <span className="text-text-secondary">Amount Paid</span>
           <span className="font-display font-extrabold text-white">₹{b.totalAmount.toLocaleString('en-IN')}</span>
         </div>
-        {b.status === 'CONFIRMED' && onCancel && (
+        {displayStatus === 'CONFIRMED' && !isEnded && onCancel && (
           <button
             onClick={() => onCancel(b)}
             className="w-full mt-1 py-2 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 text-xs font-semibold hover:bg-red-500/20 transition-colors cursor-pointer"
@@ -234,19 +245,49 @@ function StatCard({ icon, label, value, sub }: { icon: string; label: string; va
   );
 }
 
-// Unauthenticated guard
+// Unauthenticated guard — with guest booking lookup
 
 function UnauthenticatedView() {
+  const [phone, setPhone] = useState('');
+  const [ref, setRef] = useState('');
+  const [looking, setLooking] = useState(false);
+  const [lookupResult, setLookupResult] = useState<BookingFromDB | null>(null);
+  const [lookupError, setLookupError] = useState('');
+
+  const handleLookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLookupError('');
+    setLookupResult(null);
+    if (!phone.trim() || !ref.trim()) {
+      setLookupError('Please enter both phone number and booking reference.');
+      return;
+    }
+    setLooking(true);
+    try {
+      const res = await fetch(`/api/bookings/lookup?phone=${encodeURIComponent(phone.trim())}&ref=${encodeURIComponent(ref.trim().toUpperCase())}`);
+      const data = await res.json();
+      if (!res.ok) { setLookupError(data.error || 'Booking not found.'); return; }
+      const b = data.booking;
+      setLookupResult({ ...b, slots: Array.isArray(b.slots) ? b.slots : JSON.parse(b.slots) });
+    } catch {
+      setLookupError('Network error. Please try again.');
+    } finally {
+      setLooking(false);
+    }
+  };
+
   return (
     <>
       <header className="sticky top-0 z-40 bg-[rgba(13,15,20,0.9)] backdrop-blur-md border-b border-border py-4 px-4 flex items-center justify-between">
         <h1 className="font-display text-xl font-extrabold"><ImProfile /> Dashboard</h1>
       </header>
-      <main className="pb-25 px-4 pt-12 max-w-md mx-auto text-center flex flex-col items-center justify-center animate-fade-in">
+      <main className="pb-25 px-4 pt-8 max-w-md mx-auto flex flex-col items-center animate-fade-in">
+
+        {/* Sign-in CTA */}
         <div className="w-16 h-16 rounded-full bg-accent/10 border border-accent/30 text-accent text-3xl flex items-center justify-center mb-4 shadow-[0_0_20px_var(--color-accent-glow)]">🔒</div>
-        <h2 className="font-display text-2xl font-bold text-white mb-2">Sign In to Access Dashboard</h2>
-        <p className="text-xs text-text-secondary mb-6 leading-relaxed">Your dashboard has your profile details, booking history, and stats — all in one place.</p>
-        <div className="flex flex-col gap-3 w-full">
+        <h2 className="font-display text-2xl font-bold text-white mb-2 text-center">Sign In to Access Dashboard</h2>
+        <p className="text-xs text-text-secondary mb-5 leading-relaxed text-center">Your dashboard has your profile details, booking history, and stats — all in one place.</p>
+        <div className="flex flex-col gap-3 w-full mb-8">
           <Link href="/login?redirect=/dashboard"
             className="w-full py-3.5 bg-accent hover:bg-[#1aff88] text-black font-display font-bold text-sm rounded-xl transition-all shadow-[0_4px_20px_var(--color-accent-glow)] flex items-center justify-center">
             Sign In →
@@ -255,6 +296,75 @@ function UnauthenticatedView() {
             className="w-full py-3 bg-elevated border border-border text-white font-semibold text-sm rounded-xl hover:border-accent flex items-center justify-center">
             Create Account
           </Link>
+        </div>
+
+        {/* Divider */}
+        <div className="flex items-center gap-3 w-full mb-6">
+          <div className="flex-1 h-px bg-border" />
+          <span className="text-[11px] text-text-muted uppercase tracking-widest">or find a guest booking</span>
+          <div className="flex-1 h-px bg-border" />
+        </div>
+
+        {/* Guest Booking Lookup */}
+        <div className="w-full bg-elevated border border-border rounded-2xl p-5">
+          <h3 className="font-display font-bold text-white text-base mb-1">📋 Track Your Booking</h3>
+          <p className="text-[12px] text-text-secondary mb-4 leading-relaxed">
+            Booked without an account? Enter your phone number and booking reference to view it.
+          </p>
+          <form onSubmit={handleLookup} className="flex flex-col gap-3">
+            <input
+              type="tel"
+              placeholder="Phone number used while booking"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent transition-colors"
+            />
+            <input
+              type="text"
+              placeholder="Booking reference (e.g. TRF-AB12CD34)"
+              value={ref}
+              onChange={(e) => setRef(e.target.value.toUpperCase())}
+              className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent transition-colors font-mono"
+            />
+            {lookupError && (
+              <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">⚠️ {lookupError}</p>
+            )}
+            <button
+              type="submit"
+              disabled={looking}
+              className="w-full py-3 bg-accent hover:bg-[#1aff88] text-black font-display font-bold text-sm rounded-xl transition-all shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-60 cursor-pointer"
+            >
+              {looking ? 'Searching…' : '🔍 Find Booking'}
+            </button>
+          </form>
+
+          {/* Lookup Result */}
+          {lookupResult && (
+            <div className="mt-5 bg-card border border-border-accent rounded-xl p-4 animate-fade-in">
+              <div className="flex items-center justify-between mb-3">
+                <span className="font-display font-extrabold text-accent text-base">{lookupResult.bookingRef}</span>
+                <StatusBadge status={lookupResult.status} />
+              </div>
+              <div className="space-y-1.5 text-[13px]">
+                <p className="text-text-primary font-semibold">🏟️ {lookupResult.turf?.name ?? 'Sports Turf'}</p>
+                <p className="text-text-secondary">📍 {lookupResult.turf?.location ?? '—'}</p>
+                <p className="text-text-secondary">📅 {lookupResult.date}</p>
+                <p className="text-text-secondary">
+                  ⏰ {lookupResult.slots.map(formatHourRange).join(', ')}
+                </p>
+                <p className="text-text-secondary">👤 {lookupResult.userName}</p>
+                <p className="font-display font-extrabold text-white text-sm mt-2">
+                  ₹{lookupResult.totalAmount.toLocaleString('en-IN')}
+                </p>
+              </div>
+              <div className="mt-3 pt-3 border-t border-border">
+                <p className="text-[11px] text-text-muted text-center">
+                  Want full booking history?{' '}
+                  <Link href="/register" className="text-accent underline underline-offset-2">Create a free account</Link>
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       </main>
       <Navbar />
@@ -305,12 +415,12 @@ export default function DashboardPage() {
 
   if (!user) return <UnauthenticatedView />;
 
-  const confirmed   = bookings.filter((b) => b.status === 'CONFIRMED').length;
-  const completed   = bookings.filter((b) => b.status === 'COMPLETED').length;
-  const totalSpent  = bookings.filter((b) => b.status !== 'CANCELLED').reduce((s, b) => s + b.totalAmount, 0);
-  const totalHours  = bookings.filter((b) => b.status !== 'CANCELLED').reduce((s, b) => s + b.slots.length, 0);
-  const initials    = user.name ? user.name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2) : 'U';
-  const pwStrength  = getPasswordStrength(newPw);
+  const confirmed = bookings.filter((b) => b.status === 'CONFIRMED').length;
+  const completed = bookings.filter((b) => b.status === 'COMPLETED').length;
+  const totalSpent = bookings.filter((b) => b.status !== 'CANCELLED').reduce((s, b) => s + b.totalAmount, 0);
+  const totalHours = bookings.filter((b) => b.status !== 'CANCELLED').reduce((s, b) => s + b.slots.length, 0);
+  const initials = user.name ? user.name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2) : 'U';
+  const pwStrength = getPasswordStrength(newPw);
 
   const handleProfileSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -388,9 +498,8 @@ export default function DashboardPage() {
         <div className="flex rounded-xl overflow-hidden border border-border mb-5">
           {TABS.map(([tab, label]) => (
             <button key={tab} type="button" onClick={() => setActiveTab(tab as any)}
-              className={`flex-1 py-2.5 text-xs font-bold transition-colors ${
-                activeTab === tab ? 'bg-accent text-black' : 'bg-elevated text-text-muted hover:text-white'
-              }`}>
+              className={`flex-1 py-2.5 text-xs font-bold transition-colors ${activeTab === tab ? 'bg-accent text-black' : 'bg-elevated text-text-muted hover:text-white'
+                }`}>
               {label}
             </button>
           ))}
@@ -479,11 +588,10 @@ export default function DashboardPage() {
         {activeTab === 'profile' && (
           <div className="animate-fade-in space-y-4">
             {profileMsg && (
-              <div className={`p-3.5 rounded-xl text-xs sm:text-sm border flex items-center gap-2.5 ${
-                profileMsg.type === 'ok'
-                  ? 'bg-accent/10 border-accent/30 text-accent'
-                  : 'bg-red-500/10 border-red-500/30 text-red-400'
-              }`}>
+              <div className={`p-3.5 rounded-xl text-xs sm:text-sm border flex items-center gap-2.5 ${profileMsg.type === 'ok'
+                ? 'bg-accent/10 border-accent/30 text-accent'
+                : 'bg-red-500/10 border-red-500/30 text-red-400'
+                }`}>
                 <span>{profileMsg.type === 'ok' ? '✓' : '⚠️'}</span>
                 <span>{profileMsg.text}</span>
               </div>
@@ -581,9 +689,8 @@ export default function DashboardPage() {
                       value={confirmPw}
                       onChange={(e) => setConfirmPw(e.target.value)}
                       placeholder="Re-enter new password"
-                      className={`w-full bg-elevated border rounded-xl px-4 py-3 pr-11 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-muted ${
-                        confirmPw && confirmPw !== newPw ? 'border-red-500' : 'border-border'
-                      }`}
+                      className={`w-full bg-elevated border rounded-xl px-4 py-3 pr-11 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-muted ${confirmPw && confirmPw !== newPw ? 'border-red-500' : 'border-border'
+                        }`}
                     />
                     <button
                       type="button"

@@ -50,6 +50,17 @@ export async function PATCH(
       return NextResponse.json({ error: 'Only confirmed bookings can be cancelled' }, { status: 400 });
     }
 
+    // Prevent cancellation of bookings whose last slot has already ended
+    const slots = JSON.parse(booking.slots as unknown as string) as number[];
+    const lastSlot = Math.max(...slots);
+    const [year, month, day] = booking.date.split('-').map(Number);
+    const endTime = new Date(year, month - 1, day, lastSlot + 1, 0, 0);
+    if (endTime <= new Date()) {
+      // Auto-complete it in DB and reject the cancel
+      await prisma.booking.update({ where: { id }, data: { status: 'COMPLETED' } });
+      return NextResponse.json({ error: 'This booking has already ended and cannot be cancelled' }, { status: 400 });
+    }
+
     // Cancel the booking
     await prisma.$transaction(async (tx) => {
       await tx.booking.update({

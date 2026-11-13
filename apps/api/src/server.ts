@@ -91,7 +91,7 @@ app.post('/api/realtime/broadcast', (req, res) => {
 
   // CRITICAL PRIVACY CONTROL:
   // Customer personal details (booking_created) must NEVER be broadcast to public turf rooms.
-  // They are strictly routed to the authenticated owner room (owner:{ownerId}).
+
   if (event === 'booking_created') {
     if (ownerId) {
       io.to(`owner:${ownerId}`).emit('booking_created', payload);

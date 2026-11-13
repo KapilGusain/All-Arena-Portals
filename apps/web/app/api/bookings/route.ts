@@ -25,8 +25,10 @@ async function emitRealtimeEvent(event: string, turfId: string | undefined, owne
       },
       body: JSON.stringify({ event, turfId, ownerId, date, payload }),
     });
-  } catch (err) {
-    console.warn('[Realtime Broadcast Warning]', err);
+  } catch (err: any) {
+    // Only log a one-liner — full stack on ECONNREFUSED is noise when API server isn't running
+    const reason = err?.cause?.code ?? err?.code ?? err?.message ?? 'unknown';
+    console.warn(`[Realtime] broadcast skipped — ${reason}`);
   }
 }
 
@@ -295,13 +297,40 @@ export async function GET(request: NextRequest) {
         take: 50,
       });
 
-      const parsed = bookings.map((b: any) => ({
-        ...b,
-        slots: JSON.parse(b.slots) as number[],
-        turf: b.turf
-          ? { ...b.turf, images: JSON.parse(b.turf.images) as string[] }
-          : null,
-      }));
+      const now = new Date();
+
+      // Auto-complete any CONFIRMED bookings whose last slot has already ended
+      const toComplete: string[] = [];
+      for (const b of bookings) {
+        if (b.status !== 'CONFIRMED') continue;
+        const slots = JSON.parse(b.slots as unknown as string) as number[];
+        const lastSlot = Math.max(...slots);
+        // Booking ends at lastSlot + 1 hour (e.g. slot 19 = 19:00–20:00)
+        const [year, month, day] = b.date.split('-').map(Number);
+        const endTime = new Date(year, month - 1, day, lastSlot + 1, 0, 0);
+        if (endTime <= now) toComplete.push(b.id);
+      }
+
+      if (toComplete.length > 0) {
+        await prisma.booking.updateMany({
+          where: { id: { in: toComplete } },
+          data: { status: 'COMPLETED' },
+        });
+      }
+
+      const parsed = bookings.map((b: any) => {
+        const slots = JSON.parse(b.slots) as number[];
+        const effectiveStatus =
+          toComplete.includes(b.id) ? 'COMPLETED' : b.status;
+        return {
+          ...b,
+          status: effectiveStatus,
+          slots,
+          turf: b.turf
+            ? { ...b.turf, images: JSON.parse(b.turf.images) as string[] }
+            : null,
+        };
+      });
 
       return NextResponse.json({ bookings: parsed });
     }
