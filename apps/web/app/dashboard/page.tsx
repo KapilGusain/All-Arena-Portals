@@ -279,7 +279,7 @@ function UnauthenticatedView() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-[rgba(13,15,20,0.9)] backdrop-blur-md border-b border-border py-4 px-4 flex items-center justify-between">
-        <h1 className="font-display text-xl font-extrabold"><ImProfile /> Dashboard</h1>
+        <h1 className="font-display text-xl font-extrabold flex items-center gap-2"><ImProfile /><span className='text-gray-300'>Dashboard</span></h1>
       </header>
       <main className="pb-25 px-4 pt-8 max-w-md mx-auto flex flex-col items-center animate-fade-in">
 
