@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import TurfDrawer from '@/components/TurfDrawer';
 
 interface Owner {
   id: string;
@@ -9,7 +10,16 @@ interface Owner {
   phone: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   createdAt: string;
-  turfs: { id: string; name: string; isActive: boolean; featured: boolean; _count: { bookings: number } }[];
+  turfs: {
+    id: string;
+    name: string;
+    city?: string;
+    location?: string;
+    approvalStatus?: string;
+    isActive: boolean;
+    featured: boolean;
+    _count: { bookings: number };
+  }[];
 }
 
 function formatDate(iso: string): string {
@@ -31,6 +41,7 @@ export default function AdminOwnersPage() {
   const [search, setSearch] = useState('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [selectedTurfId, setSelectedTurfId] = useState<string | null>(null);
 
   const fetchOwners = useCallback(async () => {
     setLoading(true);
@@ -137,6 +148,19 @@ export default function AdminOwnersPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
+                    {owner.turfs?.some((t) => t.approvalStatus === 'PENDING_REVIEW') && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const pt = owner.turfs.find((t) => t.approvalStatus === 'PENDING_REVIEW');
+                          if (pt) setSelectedTurfId(pt.id);
+                        }}
+                        className="px-2.5 py-1.5 bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 font-bold text-xs rounded-lg border border-amber-500/40 transition-colors cursor-pointer flex items-center gap-1"
+                        title="Review full arena details"
+                      >
+                        <span>📋</span> Review Turf
+                      </button>
+                    )}
                     {owner.status === 'PENDING' && (
                       <>
                         <button
@@ -212,6 +236,15 @@ export default function AdminOwnersPage() {
           );
         })}
       </div>
+
+      {/* Turf Review Drawer */}
+      {selectedTurfId && (
+        <TurfDrawer
+          turfId={selectedTurfId}
+          onClose={() => { setSelectedTurfId(null); fetchOwners(); }}
+          onUpdated={fetchOwners}
+        />
+      )}
     </div>
   );
 }

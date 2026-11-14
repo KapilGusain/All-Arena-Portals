@@ -217,7 +217,7 @@ export default function BookingsPage() {
                         { label: 'Time', value: `${formatHour(booking.slots[0])} – ${formatHour(booking.slots[booking.slots.length - 1] + 1)}` },
                         { label: 'Amount', value: formatCurrency(booking.totalAmount) },
                         { label: 'Booked At', value: new Date(booking.createdAt).toLocaleString('en-IN') },
-                        { label: 'Turf', value: booking.turf.name },
+                        { label: 'Turf', value: booking.turf?.name ?? '—' },
                       ].map(({ label, value }) => (
                         <div key={label}>
                           <div className="text-[10px] uppercase tracking-wider font-semibold text-text-muted mb-0.5">{label}</div>

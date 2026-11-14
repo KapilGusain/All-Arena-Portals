@@ -76,6 +76,20 @@ export async function PATCH(request: NextRequest) {
     }
 
     const turf = await prisma.turf.update({ where: { id: turfId }, data });
+
+    // Sync owner status when turf approval status changes
+    if (approvalStatus === 'APPROVED' && turf.ownerId) {
+      await prisma.owner.update({
+        where: { id: turf.ownerId },
+        data: { status: 'APPROVED' },
+      });
+    } else if (approvalStatus === 'REJECTED' && turf.ownerId) {
+      await prisma.owner.update({
+        where: { id: turf.ownerId },
+        data: { status: 'REJECTED' },
+      });
+    }
+
     return NextResponse.json({ success: true, turf });
   } catch (err) {
     console.error('[PATCH /api/admin/turfs]', err);

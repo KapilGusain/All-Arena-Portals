@@ -81,11 +81,11 @@ model Booking {
   // ─── Turf ──────────────────────────────────────────────────────────────────
 
   turfId       String
-  turf         Turf          @relation(fields: [turfId], references: [id])
+  turf         Turf?         @relation(fields: [turfId], references: [id], onDelete: Cascade)
 
   // ─── Customer ──────────────────────────────────────────────────────────────
   userId       String
-  user         User          @relation(fields: [userId], references: [id])
+  user         User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
   userName     String        @db.VarChar(120)
   userPhone    String        @db.VarChar(20)
 
@@ -221,7 +221,7 @@ model Owner {
 
   emailVerified Boolean    @default(false)
 
-  status    OwnerStatus @default(APPROVED)
+  status    OwnerStatus @default(PENDING)
 
   turfs     Turf[]
 

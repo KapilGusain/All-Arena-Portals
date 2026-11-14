@@ -189,7 +189,7 @@ export default function DashboardPage() {
           <div className="flex items-start gap-4">
             <div className="text-4xl shrink-0">⏳</div>
             <div className="flex-1">
-              <div className="font-bold text-amber-400 text-base mb-1">Arena Registration Under Review</div>
+              <div className="font-bold text-amber-400 mb-1">Arena Registration Under Review</div>
               <div className="text-sm text-text-secondary mb-1">
                 Your request to register <span className="font-semibold text-text-primary">{turf?.name}</span> has been sent to the admin.
               </div>
@@ -218,7 +218,7 @@ export default function DashboardPage() {
           <div className="flex items-start gap-4">
             <div className="text-4xl shrink-0">❌</div>
             <div className="flex-1">
-              <div className="font-bold text-red-400 text-base mb-1">Arena Registration Rejected</div>
+              <div className="font-bold text-red-400 mb-1">Arena Registration Rejected</div>
               <div className="text-sm text-text-secondary mb-4">
                 Your arena registration for <span className="font-semibold text-text-primary">{turf?.name}</span> was reviewed and rejected by the admin. Please update your details and resubmit.
               </div>

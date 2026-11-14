@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import TurfDrawer from '@/components/TurfDrawer';
 
 interface Stats {
   totalTurfs: number;
@@ -61,6 +62,7 @@ export default function AdminDashboardPage() {
   const [loadingStats, setLoadingStats] = useState(true);
   const [pendingOwners, setPendingOwners] = useState<any[]>([]);
   const [approving, setApproving] = useState<string | null>(null);
+  const [selectedTurfId, setSelectedTurfId] = useState<string | null>(null);
 
   // Live system status states
   const [systemStatus, setSystemStatus] = useState<SystemStatusData | null>(null);
@@ -150,31 +152,59 @@ export default function AdminDashboardPage() {
           {pendingOwners.length === 0 ? (
             <div className="text-center py-8 text-slate-500 text-sm">✅ No pending requests</div>
           ) : (
-            <div className="space-y-3 max-h-72 overflow-y-auto">
-              {pendingOwners.map((o) => (
-                <div key={o.id} className="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-sm text-white truncate">{o.name}</p>
-                    <p className="text-xs text-slate-400 truncate">{o.email} · {o.phone}</p>
+            <div className="space-y-3 max-h-80 overflow-y-auto">
+              {pendingOwners.map((o) => {
+                const pendingTurf = o.turfs?.find((t: any) => t.approvalStatus === 'PENDING_REVIEW') || o.turfs?.[0];
+                return (
+                  <div key={o.id} className="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="font-semibold text-sm text-white truncate">{o.name}</p>
+                        {pendingTurf?.approvalStatus === 'PENDING_REVIEW' ? (
+                          <span className="px-2 py-0.5 text-[10px] rounded-full font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            Arena Request
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 text-[10px] rounded-full font-bold bg-slate-800 text-slate-400 border border-slate-700">
+                            New Owner
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-400 truncate mt-0.5">{o.email} · {o.phone}</p>
+                      {pendingTurf && (
+                        <p className="text-xs text-emerald-400 font-medium truncate mt-1 flex items-center gap-1.5">
+                          <span>🏟️</span> {pendingTurf.name} {pendingTurf.city ? `· ${pendingTurf.city}` : ''}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                      {pendingTurf && (
+                        <button
+                          onClick={() => setSelectedTurfId(pendingTurf.id)}
+                          className="px-2.5 py-1.5 bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 font-bold text-xs rounded-lg border border-amber-500/40 transition-colors cursor-pointer flex items-center gap-1"
+                          title="Review full arena details"
+                        >
+                          <span>📋</span> Review Turf
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handleOwnerStatus(o.id, 'APPROVED')}
+                        disabled={approving === o.id}
+                        className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        {approving === o.id ? '...' : 'Approve'}
+                      </button>
+                      <button
+                        onClick={() => handleOwnerStatus(o.id, 'REJECTED')}
+                        disabled={approving === o.id}
+                        className="px-3 py-1.5 bg-slate-800 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 border border-slate-700 text-slate-300 font-medium text-xs rounded-lg transition-colors cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex gap-2 shrink-0 self-end sm:self-auto">
-                    <button
-                      onClick={() => handleOwnerStatus(o.id, 'APPROVED')}
-                      disabled={approving === o.id}
-                      className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
-                    >
-                      {approving === o.id ? '...' : 'Approve'}
-                    </button>
-                    <button
-                      onClick={() => handleOwnerStatus(o.id, 'REJECTED')}
-                      disabled={approving === o.id}
-                      className="px-3 py-1.5 bg-slate-800 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 border border-slate-700 text-slate-300 font-medium text-xs rounded-lg transition-colors cursor-pointer"
-                    >
-                      Reject
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
           <Link href="/owners" className="block text-center text-xs text-emerald-400 hover:underline font-semibold pt-1">
@@ -323,6 +353,15 @@ export default function AdminDashboardPage() {
           </table>
         </div>
       </div>
+
+      {/* Turf Review Drawer */}
+      {selectedTurfId && (
+        <TurfDrawer
+          turfId={selectedTurfId}
+          onClose={() => { setSelectedTurfId(null); fetchAll(); }}
+          onUpdated={fetchAll}
+        />
+      )}
     </div>
   );
 }

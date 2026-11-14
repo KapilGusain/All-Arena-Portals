@@ -43,13 +43,13 @@ export default function Navbar({ onOpenMenu }: NavbarProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/turfs?search=${encodeURIComponent(searchQuery.trim())}`);
-      setSearchQuery('');
-    }
-  };
+  // const handleSearchSubmit = (e: React.FormEvent) => {
+  //   e.preventDefault();
+  //   if (searchQuery.trim()) {
+  //     router.push(`/turfs?search=${encodeURIComponent(searchQuery.trim())}`);
+  //     setSearchQuery('');
+  //   }
+  // };
 
   const displayName = admin?.name || 'Administrator';
   const initials = displayName
@@ -90,7 +90,7 @@ export default function Navbar({ onOpenMenu }: NavbarProps) {
       {/* Right: Search & Actions */}
       <div className="flex items-center gap-2 sm:gap-3">
         {/* Working Global Search */}
-        <form onSubmit={handleSearchSubmit} className="relative hidden md:block">
+        {/* <form onSubmit={handleSearchSubmit} className="relative hidden md:block">
           <input
             type="text"
             value={searchQuery}

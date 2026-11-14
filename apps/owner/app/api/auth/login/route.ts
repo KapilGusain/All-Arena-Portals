@@ -52,20 +52,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (owner.status === 'PENDING') {
-      return NextResponse.json(
-        { error: 'Your account is pending administrator approval. Access will be unlocked once approved.', pendingApproval: true },
-        { status: 403 }
-      );
-    }
-
-    if (owner.status === 'REJECTED') {
-      return NextResponse.json(
-        { error: 'Your registration was rejected by the platform administrator.', rejected: true },
-        { status: 403 }
-      );
-    }
-
     const token = signOwnerToken({
       ownerId: owner.id,
       email: owner.email,

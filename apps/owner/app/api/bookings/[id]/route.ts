@@ -28,7 +28,7 @@ export async function PATCH(
       return NextResponse.json({ error: 'Booking not found' }, { status: 404 });
     }
 
-    if (booking.turf.ownerId !== auth.owner.ownerId) {
+    if (!booking.turf || booking.turf.ownerId !== auth.owner.ownerId) {
       return NextResponse.json({ error: 'Access denied: You do not own this booking' }, { status: 403 });
     }
 
@@ -73,7 +73,7 @@ export async function GET(
       return NextResponse.json({ error: 'Booking not found' }, { status: 404 });
     }
 
-    if (booking.turf.ownerId !== auth.owner.ownerId) {
+    if (!booking.turf || booking.turf.ownerId !== auth.owner.ownerId) {
       return NextResponse.json({ error: 'Access denied: You do not own this booking' }, { status: 403 });
     }
 

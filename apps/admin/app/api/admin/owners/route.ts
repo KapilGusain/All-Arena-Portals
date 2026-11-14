@@ -14,20 +14,45 @@ export async function GET(request: NextRequest) {
 
     const where: any = {};
     if (status && ['PENDING', 'APPROVED', 'REJECTED'].includes(status)) {
-      where.status = status;
+      if (status === 'PENDING') {
+        where.OR = [
+          { status: 'PENDING' },
+          { turfs: { some: { approvalStatus: 'PENDING_REVIEW' } } },
+        ];
+      } else {
+        where.status = status;
+      }
     }
     if (search) {
-      where.OR = [
-        { name: { contains: search } },
-        { email: { contains: search } },
-        { phone: { contains: search } },
+      where.AND = [
+        ...(where.OR ? [{ OR: where.OR }] : []),
+        {
+          OR: [
+            { name: { contains: search } },
+            { email: { contains: search } },
+            { phone: { contains: search } },
+          ],
+        },
       ];
+      delete where.OR;
     }
 
     const owners = await prisma.owner.findMany({
       where,
       include: {
-        turfs: { select: { id: true, name: true, isActive: true, featured: true, _count: { select: { bookings: true } } } },
+        turfs: {
+          select: {
+            id: true,
+            name: true,
+            city: true,
+            location: true,
+            pricePerHour: true,
+            approvalStatus: true,
+            isActive: true,
+            featured: true,
+            _count: { select: { bookings: true } },
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -53,6 +78,20 @@ export async function PATCH(request: NextRequest) {
       where: { id: ownerId },
       data: { status },
     });
+
+    // Keep owner's turfs in sync when approving/rejecting from owner actions
+    if (status === 'APPROVED') {
+      await prisma.turf.updateMany({
+        where: { ownerId, approvalStatus: 'PENDING_REVIEW' },
+        data: { approvalStatus: 'APPROVED', isActive: true },
+      });
+    } else if (status === 'REJECTED') {
+      await prisma.turf.updateMany({
+        where: { ownerId, approvalStatus: 'PENDING_REVIEW' },
+        data: { approvalStatus: 'REJECTED', isActive: false },
+      });
+    }
+
     return NextResponse.json({ success: true, owner });
   } catch (err) {
     console.error('[PATCH /api/admin/owners]', err);

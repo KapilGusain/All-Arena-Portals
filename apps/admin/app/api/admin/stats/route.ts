@@ -13,7 +13,14 @@ export async function GET(request: NextRequest) {
         prisma.turf.count(),
         prisma.turf.count({ where: { isActive: true } }),
         prisma.owner.count(),
-        prisma.owner.count({ where: { status: 'PENDING' } }),
+        prisma.owner.count({
+          where: {
+            OR: [
+              { status: 'PENDING' },
+              { turfs: { some: { approvalStatus: 'PENDING_REVIEW' } } },
+            ],
+          },
+        }),
         prisma.booking.count({ where: { status: { in: ['CONFIRMED', 'COMPLETED'] } } }),
         prisma.user.count(),
         prisma.booking.aggregate({
