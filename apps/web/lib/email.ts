@@ -176,7 +176,7 @@ export async function sendBookingConfirmationEmail(
   if (data.userEmail) {
     emailJobs.push(
       transporter.sendMail({
-        from: `"TURF ⚽" <${process.env.GMAIL_USER}>`,
+        from: `"AllArena ⚽" <${process.env.GMAIL_USER}>`,
         to: data.userEmail,
         subject: subjectUser,
         html: buildBookingHtml(data, 'user'),
@@ -188,7 +188,7 @@ export async function sendBookingConfirmationEmail(
   if (data.ownerEmail) {
     emailJobs.push(
       transporter.sendMail({
-        from: `"TURF ⚽" <${process.env.GMAIL_USER}>`,
+        from: `"AllArena 🏟️" <${process.env.GMAIL_USER}>`,
         to: data.ownerEmail,
         subject: subjectOwner,
         html: buildBookingHtml(data, 'owner'),

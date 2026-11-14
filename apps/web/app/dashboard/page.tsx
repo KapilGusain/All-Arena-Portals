@@ -307,7 +307,7 @@ function UnauthenticatedView() {
 
         {/* Guest Booking Lookup */}
         <div className="w-full bg-elevated border border-border rounded-2xl p-5">
-          <h3 className="font-display font-bold text-white text-base mb-1">📋 Track Your Booking</h3>
+          <h3 className="font-display font-bold text-white mb-1">📋 Track Your Booking</h3>
           <p className="text-[12px] text-text-secondary mb-4 leading-relaxed">
             Booked without an account? Enter your phone number and booking reference to view it.
           </p>
@@ -342,7 +342,7 @@ function UnauthenticatedView() {
           {lookupResult && (
             <div className="mt-5 bg-card border border-border-accent rounded-xl p-4 animate-fade-in">
               <div className="flex items-center justify-between mb-3">
-                <span className="font-display font-extrabold text-accent text-base">{lookupResult.bookingRef}</span>
+                <span className="font-display font-extrabold text-accent">{lookupResult.bookingRef}</span>
                 <StatusBadge status={lookupResult.status} />
               </div>
               <div className="space-y-1.5 text-[13px]">

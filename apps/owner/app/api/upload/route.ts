@@ -119,10 +119,14 @@ export async function POST(request: NextRequest) {
       url: uploadedUrls[0],
       urls: uploadedUrls,
     });
-  } catch (err: unknown) {
-    const errorMessage = err instanceof Error ? err.message : 'Unknown upload error';
+  } catch (err: any) {
+    const rawMsg = err?.error?.message || err?.message || 'Failed to upload image to Cloudinary';
+    let userMsg = rawMsg;
+    if (rawMsg.includes('missing permissions') || rawMsg.includes('403') || err?.http_code === 403) {
+      userMsg = `Cloudinary 403 Forbidden: ${rawMsg}. Your Cloudinary API Key is missing upload/create permissions. In Cloudinary Console, ensure your Access Key has 'create' (upload) permission, or use the primary API Key from your Cloudinary Dashboard.`;
+    }
     console.error('[POST /api/upload]', err);
-    return NextResponse.json({ error: errorMessage || 'Failed to upload image to Cloudinary' }, { status: 500 });
+    return NextResponse.json({ error: userMsg }, { status: 500 });
   }
 }
 
