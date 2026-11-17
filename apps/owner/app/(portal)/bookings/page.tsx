@@ -215,7 +215,9 @@ export default function BookingsPage() {
                         { label: 'Date', value: formatDate(booking.date) },
                         { label: 'Duration', value: `${booking.slots.length} hour${booking.slots.length > 1 ? 's' : ''}` },
                         { label: 'Time', value: `${formatHour(booking.slots[0])} – ${formatHour(booking.slots[booking.slots.length - 1] + 1)}` },
-                        { label: 'Amount', value: formatCurrency(booking.totalAmount) },
+                        { label: 'Total Amount', value: formatCurrency(booking.totalAmount) },
+                        { label: 'Paid Online (Advance)', value: '₹100' },
+                        { label: 'Collect at Venue', value: formatCurrency(Math.max(0, booking.totalAmount - 100)) },
                         { label: 'Booked At', value: new Date(booking.createdAt).toLocaleString('en-IN') },
                         { label: 'Turf', value: booking.turf?.name ?? '—' },
                       ].map(({ label, value }) => (

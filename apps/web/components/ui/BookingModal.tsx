@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatCurrency, formatDate, formatHour } from '@/lib/utils';
 import { useAuth } from '@/lib/auth-context';
@@ -19,6 +18,8 @@ interface BookingModalProps {
   onClose: () => void;
 }
 
+const BOOKING_FEE = 100;
+
 export default function BookingModal({
   turf,
   selectedDate,
@@ -27,69 +28,51 @@ export default function BookingModal({
 }: BookingModalProps) {
   const router = useRouter();
   const { user } = useAuth();
-  const [name, setName] = useState(user?.name || '');
-  const [phone, setPhone] = useState(user?.phone || '');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
 
   const totalAmount = turf.pricePerHour * selectedSlots.length;
+  const dueAtVenue = totalAmount - BOOKING_FEE;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
+  const sortedSlots = [...selectedSlots].sort((a, b) => a - b);
+  const timeDisplay =
+    sortedSlots.length === 1
+      ? `${formatHour(sortedSlots[0])} – ${formatHour(sortedSlots[0] + 1)}`
+      : `${formatHour(sortedSlots[0])} – ${formatHour(sortedSlots[sortedSlots.length - 1] + 1)} (${sortedSlots.length} hrs)`;
 
-    // Must be logged in to book
+  function handleProceedToPayment() {
     if (!user) {
       router.push(`/login?redirect=${encodeURIComponent(`/turfs/${turf.id}`)}`);
       return;
     }
 
-    if (!name.trim()) { setError('Please enter your name'); return; }
-    if (!phone.trim() || phone.replace(/\D/g, '').length < 10) {
-      setError('Please enter a valid 10-digit phone number');
-      return;
-    }
+    const params = new URLSearchParams({
+      turfId: turf.id,
+      turf: turf.name,
+      date: selectedDate,
+      slots: sortedSlots.join(','),
+      location: turf.location,
+      pricePerHour: String(turf.pricePerHour),
+    });
 
-    setLoading(true);
-    try {
-      const res = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          turfId: turf.id,
-          turfName: turf.name,
-          date: selectedDate,
-          slots: selectedSlots,
-          totalAmount,
-          userName: name.trim(),
-          userPhone: phone.trim(),
-        }),
-      });
-
-      if (!res.ok) throw new Error('Booking failed');
-      const data = await res.json();
-
-      // Navigate to confirmation
-      router.push(
-        `/booking/confirm?id=${data.bookingId}&turf=${encodeURIComponent(turf.name)}&date=${selectedDate}&slots=${selectedSlots.join(',')}&amount=${totalAmount}&name=${encodeURIComponent(name.trim())}&location=${encodeURIComponent(turf.location)}`
-      );
-    } catch {
-      setError('Something went wrong. Please try again.');
-      setLoading(false);
-    }
-  };
+    router.push(`/payment?${params.toString()}`);
+  }
 
   return (
     <>
       {/* Overlay */}
-      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-100 animate-fade-in" onClick={onClose} role="button" aria-label="Close booking" tabIndex={0} />
+      <div
+        className="fixed inset-0 bg-black/70 backdrop-blur-sm z-100 animate-fade-in"
+        onClick={onClose}
+        role="button"
+        aria-label="Close booking"
+        tabIndex={0}
+      />
 
       {/* Bottom Sheet */}
       <div
         className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-107.5 md:max-w-125 bg-surface rounded-t-3xl md:rounded-3xl border-t md:border border-border z-101 animate-slide-up max-h-[90dvh] overflow-y-auto md:bottom-6 md:shadow-[0_16px_40px_rgba(0,0,0,0.5)]"
         role="dialog"
         aria-modal="true"
-        aria-label="Confirm your booking"
+        aria-label="Booking summary"
       >
         <div className="w-10 h-1 bg-border rounded-full mx-auto mt-3" aria-hidden="true" />
 
@@ -97,9 +80,7 @@ export default function BookingModal({
           {/* Header */}
           <div className="flex items-center justify-between mb-5">
             <div>
-              <h2 className="font-display text-[20px] font-extrabold mb-0.5">
-                Confirm Booking
-              </h2>
+              <h2 className="font-display text-[20px] font-extrabold mb-0.5">Booking Summary</h2>
               <div className="text-[13px] text-text-secondary">{turf.name}</div>
             </div>
             <button
@@ -114,11 +95,11 @@ export default function BookingModal({
           {/* Auth Banner if not logged in */}
           {!user ? (
             <div className="bg-accent/10 border border-accent/30 rounded-xl p-3.5 mb-4 text-xs">
-              <div className="font-bold text-accent mb-1 flex items-center justify-between">
-                <span>🔒 Account Required for Booking</span>
+              <div className="font-bold text-accent mb-1 flex items-center gap-1.5">
+                <span>🔒</span> Sign in to Complete Booking
               </div>
               <p className="text-text-secondary mb-2">
-                Enter your details below to log in / create an account instantly, or use dedicated pages:
+                You need an account to pay and confirm your slot.
               </p>
               <div className="flex gap-2">
                 <a
@@ -153,107 +134,70 @@ export default function BookingModal({
           )}
 
           {/* Booking Summary */}
-          <div className="bg-elevated border border-border rounded-md py-3.5 px-4 mb-5">
+          <div className="bg-elevated border border-border rounded-xl py-3.5 px-4 mb-4">
             <div className="font-display text-[13px] font-semibold text-text-secondary mb-2.5 uppercase tracking-[0.06em]">
-              Booking Summary
+              Slot Details
             </div>
 
             {[
               { label: '📅 Date', value: formatDate(selectedDate) },
-              {
-                label: '⏰ Time',
-                value:
-                  selectedSlots.length === 1
-                    ? `${formatHour(selectedSlots[0])} – ${formatHour(selectedSlots[0] + 1)}`
-                    : `${formatHour(selectedSlots[0])} – ${formatHour(selectedSlots[selectedSlots.length - 1] + 1)} (${selectedSlots.length} hrs)`,
-              },
+              { label: '⏰ Time', value: timeDisplay },
               { label: '📍 Location', value: turf.location },
             ].map(({ label, value }) => (
-              <div
-                key={label}
-                className="flex justify-between items-start mb-2 gap-2"
-              >
+              <div key={label} className="flex justify-between items-start mb-2 gap-2">
                 <span className="text-[13px] text-text-secondary shrink-0">{label}</span>
-                <span className="text-[13px] font-medium text-right text-text-primary">
-                  {value}
-                </span>
+                <span className="text-[13px] font-medium text-right text-text-primary">{value}</span>
               </div>
             ))}
 
             <div className="h-px bg-border my-3" />
 
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-text-secondary">Total Amount</span>
-              <span className="font-display text-[22px] font-extrabold text-accent">
+            <div className="flex justify-between items-center mb-1">
+              <span className="text-sm text-text-secondary">Total booking cost</span>
+              <span className="font-display text-[20px] font-extrabold text-accent">
                 {formatCurrency(totalAmount)}
               </span>
             </div>
           </div>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit}>
-            {/* <div className="mb-3.5">
-              <label
-                htmlFor="booking-name"
-                className="block text-xs font-semibold text-text-secondary mb-1.5 uppercase tracking-[0.06em]"
-              >
-                Your Name
-              </label>
-              <input
-                id="booking-name"
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Enter your full name"
-                required
-                className="w-full bg-elevated border-[1.5px] border-border rounded-md py-3 px-3.5 text-sm text-text-primary outline-none transition-colors duration-200 focus:border-accent"
-              />
-            </div> */}
+          {/* Payment Breakdown */}
+          <div className="bg-card border border-border rounded-xl px-4 py-3.5 mb-5 space-y-2.5">
+            <div className="text-[11px] font-bold text-text-secondary uppercase tracking-wider mb-1">
+              💳 Payment Breakdown
+            </div>
 
-            {/* <div className="mb-5">
-              <label
-                htmlFor="booking-phone"
-                className="block text-xs font-semibold text-text-secondary mb-1.5 uppercase tracking-[0.06em]"
-              >
-                Phone Number
-              </label>
-              <input
-                id="booking-phone"
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+91 XXXXX XXXXX"
-                required
-                className="w-full bg-elevated border-[1.5px] border-border rounded-md py-3 px-3.5 text-sm text-text-primary outline-none transition-colors duration-200 focus:border-accent"
-              />
-            </div> */}
-
-            {error && (
-              <div className="bg-danger-subtle border border-[rgba(255,82,82,0.3)] rounded-md py-2.5 px-3.5 text-[13px] text-danger mb-4">
-                ⚠️ {error}
+            <div className="flex justify-between items-center">
+              <div>
+                <div className="text-sm font-semibold text-text-primary">Pay Now (Razorpay)</div>
+                <div className="text-[11px] text-text-muted">Booking confirmation fee</div>
               </div>
-            )}
+              <span className="text-accent font-display font-black text-lg">{formatCurrency(BOOKING_FEE)}</span>
+            </div>
 
-            <button
-              type="submit"
-              className="w-full flex items-center justify-center gap-2 bg-accent text-black font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-13 hover:bg-[#1aff88] hover:shadow-[0_6px_28px_rgba(0,230,118,0.45)] hover:-translate-y-px disabled:bg-text-secondary disabled:shadow-none disabled:transform-none disabled:cursor-not-allowed disabled:text-[#666]"
-              disabled={loading}
-              id="confirm-booking-btn"
-            >
-              {loading ? (
-                <>
-                  <span className="inline-block w-4.5 h-4.5 border-2 border-[rgba(0,0,0,0.3)] border-t-black rounded-full animate-[spin_0.7s_linear_infinite]" />
-                  Confirming Booking...
-                </>
-              ) : (
-                <>🏟️ Confirm Booking</>
-              )}
-            </button>
+            <div className="h-px bg-border" />
 
-            <p className="text-[11px] text-text-secondary text-center mt-2.5">
-              ✅ Slots are auto-confirmed instantly — no waiting required.
-            </p>
-          </form>
+            <div className="flex justify-between items-center">
+              <div>
+                <div className="text-sm font-semibold text-text-primary">Pay at Venue</div>
+                <div className="text-[11px] text-text-muted">Cash / UPI directly to owner</div>
+              </div>
+              <span className="text-text-primary font-display font-bold text-base">{formatCurrency(dueAtVenue)}</span>
+            </div>
+          </div>
+
+          {/* CTA */}
+          <button
+            onClick={handleProceedToPayment}
+            className="w-full flex items-center justify-center gap-2 bg-accent text-black font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-13 hover:bg-[#1aff88] hover:shadow-[0_6px_28px_rgba(0,230,118,0.45)] hover:-translate-y-px"
+          >
+            🔐 Proceed to Pay {formatCurrency(BOOKING_FEE)}
+          </button>
+
+          <p className="text-[11px] text-text-secondary text-center mt-2.5">
+            Secure checkout powered by{' '}
+            <span className="font-semibold text-text-primary">Razorpay</span>
+            {' '}· Slots locked instantly after payment
+          </p>
         </div>
       </div>
     </>

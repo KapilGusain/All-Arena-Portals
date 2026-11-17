@@ -255,3 +255,50 @@ enum TurfApprovalStatus {
   APPROVED
   REJECTED
 }
+
+// ─── Payment ──────────────────────────────────────────────────────────────────
+
+model Payment {
+  id               String        @id @default(cuid())
+
+  // Razorpay identifiers
+  razorpayOrderId  String        @unique @db.VarChar(100)
+  razorpayPaymentId String?      @db.VarChar(100)
+  razorpaySignature String?      @db.VarChar(300)
+
+  // Amount paid now (booking fee = 100 INR, stored in paise so 10000)
+  amountPaid       Int           // in paise (₹1 = 100 paise)
+
+  // The full booking amount for display
+  totalAmount      Int           // in INR
+
+  status           PaymentStatus @default(PENDING)
+
+  // Snapshot of booking intent (before booking is created)
+  turfId           String        @db.VarChar(36)
+  turfName         String        @db.VarChar(120)
+  date             String        @db.VarChar(10)
+  slots            String        @db.Text         // JSON array of slot hours
+  userName         String        @db.VarChar(120)
+  userPhone        String        @db.VarChar(20)
+  userEmail        String?       @db.VarChar(120)
+  userId           String?       @db.VarChar(36)
+
+  // Linked booking (set after payment verified and booking created)
+  bookingId        String?       @unique @db.VarChar(36)
+
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([razorpayOrderId])
+  @@index([status])
+  @@index([userPhone])
+  @@index([turfId, date])
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}

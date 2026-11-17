@@ -71,6 +71,8 @@ export interface BookingEmailData {
   date: string;
   slots: number[];          // e.g. [18, 19, 20]
   totalAmount: number;
+  paidOnline?: number;
+  dueAtVenue?: number;
   userName: string;
   userPhone: string;
   userEmail?: string | null;
@@ -129,7 +131,11 @@ function buildBookingHtml(data: BookingEmailData, recipient: 'user' | 'owner'): 
           { icon: '📅', label: 'Date', value: formattedDate },
           { icon: '⏰', label: 'Time', value: `${startTime} – ${endTime} (${duration} hour${duration > 1 ? 's' : ''})` },
           { icon: '👤', label: 'Player', value: `${data.userName} · +91 ${data.userPhone}` },
-          { icon: '💰', label: 'Amount', value: `₹${data.totalAmount.toLocaleString('en-IN')}` },
+          { icon: '💰', label: 'Total Amount', value: `₹${data.totalAmount.toLocaleString('en-IN')}` },
+          ...(data.paidOnline !== undefined && data.paidOnline > 0 ? [
+            { icon: '✅', label: 'Paid Online (Booking Fee)', value: `₹${data.paidOnline.toLocaleString('en-IN')}` },
+            { icon: '🏟️', label: 'Due at Venue (To Owner)', value: `₹${(data.dueAtVenue ?? (data.totalAmount - data.paidOnline)).toLocaleString('en-IN')}` },
+          ] : []),
         ].map(({ icon, label, value }, i) => `
           <div style="display:flex;align-items:center;gap:14px;padding:14px 20px;${i > 0 ? 'border-top:1px solid rgba(255,255,255,0.06);' : ''}">
             <span style="font-size:18px;width:24px;text-align:center;flex-shrink:0;">${icon}</span>
