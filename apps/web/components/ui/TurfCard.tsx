@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { formatCurrency, DEFAULT_TURF_IMAGE } from '@/lib/utils';
+import { formatCurrency, DEFAULT_TURF_IMAGE, slugify } from '@/lib/utils';
 export interface TurfCardData {
   id: string;
+  slug?: string | null;
   name: string;
   location: string;
   city: string;
@@ -37,10 +38,11 @@ const SPORT_ICONS: Record<string, string> = {
 export default function TurfCard({ turf, delay = 0 }: TurfCardProps) {
   const rawSrc = turf.images?.[0]?.trim() || '';
   const [imgSrc, setImgSrc] = useState<string>(rawSrc || DEFAULT_TURF_IMAGE);
+  const turfSlug = turf.slug || slugify(turf.name) || turf.id;
 
   return (
     <Link
-      href={`/turfs/${turf.id}`}
+      href={`/turfs/${turfSlug}`}
       className="group block bg-card border border-border rounded-sm overflow-hidden cursor-pointer transition-all duration-250 ease-in-out hover:border-accent/20 hover:-translate-y-0.5 hover:shadow-[0_8px_32px_rgba(0,0,0,0.3)] animate-fade-in-up"
       id={`turf-card-${turf.id}`}
       style={{ animationDelay: `${delay * 0.07}s` }}

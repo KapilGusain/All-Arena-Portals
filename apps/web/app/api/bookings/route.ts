@@ -239,13 +239,24 @@ export async function GET(request: NextRequest) {
   try {
     // 1. Availability query (Public: returns only numeric slot availability, no PII)
     if (turfId && date) {
+      let resolvedTurfId = turfId;
+      const turfRecord = await prisma.turf.findFirst({
+        where: {
+          OR: [{ id: turfId }, { slug: turfId }],
+        },
+        select: { id: true },
+      });
+      if (turfRecord) {
+        resolvedTurfId = turfRecord.id;
+      }
+
       const [booked, blocked] = await Promise.all([
         prisma.bookedSlot.findMany({
-          where: { turfId, date },
+          where: { turfId: resolvedTurfId, date },
           select: { hour: true },
         }),
         prisma.blockedSlot.findMany({
-          where: { turfId, date },
+          where: { turfId: resolvedTurfId, date },
           select: { hour: true },
         }),
       ]);

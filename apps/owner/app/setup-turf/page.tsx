@@ -753,12 +753,12 @@ export default function SetupTurfPage() {
                   {form.images.map((mediaUrl, i) => {
                     const isVid = isVideoUrl(mediaUrl);
                     return (
-                      <div key={i} className="relative group rounded-xl overflow-hidden aspect-video bg-elevated border border-border">
+                      <div key={i} className="relative group rounded-xl overflow-hidden aspect-video bg-black/50 border border-border flex items-center justify-center">
                         {isVid ? (
-                          <video src={mediaUrl} className="w-full h-full object-cover" muted playsInline />
+                          <video src={mediaUrl} className="w-full h-full object-contain" muted playsInline />
                         ) : (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={mediaUrl} alt={`Media ${i + 1}`} className="w-full h-full object-cover" />
+                          <img src={mediaUrl} alt={`Media ${i + 1}`} className="w-full h-full object-contain" />
                         )}
                         <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                           <button
@@ -873,13 +873,13 @@ export default function SetupTurfPage() {
           <div className="space-y-4 animate-fade-in">
             <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-lg">
               {/* Cover Image or Placeholder */}
-              <div className="relative h-44 bg-elevated overflow-hidden">
+              <div className="relative h-44 bg-black/60 overflow-hidden flex items-center justify-center">
                 {form.images.length > 0 ? (
                   isVideoUrl(form.images[0]) ? (
-                    <video src={form.images[0]} className="w-full h-full object-cover" muted playsInline autoPlay loop />
+                    <video src={form.images[0]} className="w-full h-full object-contain" muted playsInline autoPlay loop />
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={form.images[0]} alt={form.name} className="w-full h-full object-cover" />
+                    <img src={form.images[0]} alt={form.name} className="w-full h-full object-contain" />
                   )
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-4xl text-text-muted">

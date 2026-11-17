@@ -1,11 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { formatCurrency, formatDate, formatHour } from '@/lib/utils';
+import { formatCurrency, formatDate, formatHour, slugify } from '@/lib/utils';
 import { useAuth } from '@/lib/auth-context';
 
 export interface BookingTurfData {
   id: string;
+  slug?: string | null;
   name: string;
   location: string;
   pricePerHour: number;
@@ -38,15 +39,18 @@ export default function BookingModal({
       ? `${formatHour(sortedSlots[0])} – ${formatHour(sortedSlots[0] + 1)}`
       : `${formatHour(sortedSlots[0])} – ${formatHour(sortedSlots[sortedSlots.length - 1] + 1)} (${sortedSlots.length} hrs)`;
 
+  const turfSlug = turf.slug || slugify(turf.name) || turf.id;
+
   function handleProceedToPayment() {
     if (!user) {
-      router.push(`/login?redirect=${encodeURIComponent(`/turfs/${turf.id}`)}`);
+      router.push(`/login?redirect=${encodeURIComponent(`/turfs/${turfSlug}`)}`);
       return;
     }
 
     const params = new URLSearchParams({
       turfId: turf.id,
       turf: turf.name,
+      slug: turfSlug,
       date: selectedDate,
       slots: sortedSlots.join(','),
       location: turf.location,
@@ -103,13 +107,13 @@ export default function BookingModal({
               </p>
               <div className="flex gap-2">
                 <a
-                  href={`/login?redirect=${encodeURIComponent(`/turfs/${turf.id}`)}`}
+                  href={`/login?redirect=${encodeURIComponent(`/turfs/${turfSlug}`)}`}
                   className="px-3 py-1 bg-elevated border border-border rounded-lg text-white font-semibold hover:border-accent"
                 >
                   Sign In →
                 </a>
                 <a
-                  href={`/register?redirect=${encodeURIComponent(`/turfs/${turf.id}`)}`}
+                  href={`/register?redirect=${encodeURIComponent(`/turfs/${turfSlug}`)}`}
                   className="px-3 py-1 bg-accent/20 border border-accent/40 text-accent rounded-lg font-bold hover:bg-accent hover:text-black"
                 >
                   Register →

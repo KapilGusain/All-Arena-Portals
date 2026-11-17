@@ -543,17 +543,17 @@ export default function MyTurfPage() {
                 {display.images.map((img, i) => {
                   const isVideo = isVideoUrl(img);
                   return (
-                    <div key={i} className="relative group rounded-xl overflow-hidden aspect-video bg-elevated border border-border">
+                    <div key={i} className="relative group rounded-xl overflow-hidden aspect-video bg-black/50 border border-border flex items-center justify-center">
                       {isVideo ? (
                         <div className="relative w-full h-full bg-black/60 flex items-center justify-center">
-                          <video src={img} className="w-full h-full object-cover" muted playsInline />
+                          <video src={img} className="w-full h-full object-contain" muted playsInline />
                           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                             <span className="w-10 h-10 rounded-full bg-black/70 border border-white/20 flex items-center justify-center text-white text-base">▶</span>
                           </div>
                         </div>
                       ) : (
                         /* eslint-disable-next-line @next/next/no-img-element */
-                        <img src={img} alt={`Turf media ${i + 1}`} className="w-full h-full object-cover" />
+                        <img src={img} alt={`Turf media ${i + 1}`} className="w-full h-full object-contain" />
                       )}
                       {editMode && (
                         <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">

@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { formatCurrency, formatDate, formatHour } from '@/lib/utils';
+import { formatCurrency, formatDate, formatHour, slugify } from '@/lib/utils';
 import Navbar from '@/components/ui/Navbar';
 
 declare global {
@@ -65,11 +65,12 @@ function PaymentContent() {
   useEffect(() => {
     if (!user && !turfId) return;
     if (!user) {
+      const slug = params.get('slug') || (turfName ? slugify(turfName) : turfId);
       router.replace(
-        `/login?redirect=${encodeURIComponent(`/turfs/${turfId}`)}`
+        `/login?redirect=${encodeURIComponent(`/turfs/${slug}`)}`
       );
     }
-  }, [user, turfId, router]);
+  }, [user, turfId, turfName, params, router]);
 
   // Guard: missing params
   if (!turfId || !date || slots.length === 0) {

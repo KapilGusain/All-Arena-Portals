@@ -13,6 +13,7 @@ datasource db {
 model Turf {
   id           String   @id @default(cuid())
   name         String   @db.VarChar(120)
+  slug         String?  @unique @db.VarChar(140)
   tagline      String?  @db.VarChar(200)
 
   location     String   @db.VarChar(200)

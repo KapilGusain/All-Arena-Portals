@@ -171,7 +171,7 @@ export default function TurfDrawer({
                       <img
                         src={turf.images[selectedMediaIdx] || turf.images[0]}
                         alt={turf.name}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                       />
                       <div className="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/20 to-transparent pointer-events-none" />
                     </>

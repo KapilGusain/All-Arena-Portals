@@ -2,6 +2,19 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { authenticateOwner } from '@/lib/auth-guard';
 
+function generateSlug(text: string): string {
+  if (!text) return '';
+  return text
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[^\w\-]+/g, '')
+    .replace(/\-\-+/g, '-')
+    .replace(/^-+/, '')
+    .replace(/-+$/, '');
+}
+
 // GET /api/turf — get the authenticated owner's turf details
 export async function GET(request: NextRequest) {
   const auth = await authenticateOwner(request, { requireApproved: false });
@@ -87,9 +100,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'A registration request is already pending review. Use PATCH to update.' }, { status: 409 });
     }
 
+    let slug = generateSlug(name) || `turf-${Date.now().toString().slice(-6)}`;
+    const slugCollision = await prisma.turf.findUnique({ where: { slug } });
+    if (slugCollision) {
+      slug = `${slug}-${Date.now().toString().slice(-4)}`;
+    }
+
     const turf = await prisma.turf.create({
       data: {
         name: name.trim(),
+        slug,
         tagline: tagline?.trim() || null,
         location: location.trim(),
         city: city.trim(),
@@ -159,6 +179,16 @@ export async function PATCH(request: NextRequest) {
         return NextResponse.json({ error: 'Valid turf name is required' }, { status: 400 });
       }
       updateData.name = body.name.trim();
+      let newSlug = generateSlug(body.name);
+      if (newSlug) {
+        const collision = await prisma.turf.findFirst({
+          where: { slug: newSlug, id: { not: existing.id } },
+        });
+        if (collision) {
+          newSlug = `${newSlug}-${Date.now().toString().slice(-4)}`;
+        }
+        updateData.slug = newSlug;
+      }
     }
 
     if (body.tagline !== undefined) {

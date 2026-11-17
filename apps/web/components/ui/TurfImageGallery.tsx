@@ -36,13 +36,20 @@ export default function TurfImageGallery({ images, turfName, badge }: TurfImageG
           const actualSrc = failedImages[i] || !src || src.trim() === '' ? DEFAULT_TURF_IMAGE : src;
           return (
             <div className="shrink-0 w-full" key={i}>
-              <div className="relative h-70 md:h-115 bg-elevated">
+              <div className="relative h-72 sm:h-96 md:h-120 bg-[#07090e] flex items-center justify-center overflow-hidden">
+                {/* Ambient blurred backdrop so letterbox margins blend gracefully */}
+                {!isVideo && (
+                  <div
+                    className="absolute inset-0 bg-center bg-cover blur-2xl opacity-20 scale-110 pointer-events-none"
+                    style={{ backgroundImage: `url(${actualSrc})` }}
+                  />
+                )}
                 {isVideo ? (
                   <video
                     src={actualSrc}
                     controls
                     playsInline
-                    className="object-cover block w-full h-full"
+                    className="relative z-1 object-contain w-full h-full max-h-full"
                   />
                 ) : (
                   /* eslint-disable-next-line @next/next/no-img-element */
@@ -50,13 +57,11 @@ export default function TurfImageGallery({ images, turfName, badge }: TurfImageG
                     src={actualSrc}
                     alt={`${turfName} photo ${i + 1}`}
                     onError={() => setFailedImages((prev) => ({ ...prev, [i]: true }))}
-                    className="object-cover block w-full h-full"
+                    className="relative z-1 object-contain w-full h-full max-h-full"
                   />
                 )}
-                {/* Gradient overlay - only if not playing video controls */}
-                {!isVideo && (
-                  <div className="absolute inset-0 bg-linear-to-t from-[#0d0f14b3] via-transparent to-transparent pointer-events-none" />
-                )}
+                {/* Smooth bottom gradient into page content */}
+                <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-[#0d0f14] to-transparent pointer-events-none z-2" />
               </div>
             </div>
           );

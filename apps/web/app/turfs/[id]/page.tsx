@@ -7,7 +7,7 @@ import Navbar from '@/components/ui/Navbar';
 import TurfImageGallery from '@/components/ui/TurfImageGallery';
 import DateTimePicker from '@/components/ui/DateTimePicker';
 import BookingModal from '@/components/ui/BookingModal';
-import { formatCurrency, getNext14Days } from '@/lib/utils';
+import { formatCurrency, getNext14Days, slugify } from '@/lib/utils';
 import { TbPlayFootball } from 'react-icons/tb';
 import { RxDimensions } from 'react-icons/rx';
 import { FaPeopleLine } from 'react-icons/fa6';
@@ -24,6 +24,7 @@ interface PageProps {
 
 interface TurfFromDB {
   id: string;
+  slug?: string | null;
   name: string;
   tagline?: string | null;
   location: string;
@@ -85,11 +86,19 @@ export default function TurfDetailPage({ params }: PageProps) {
 
   // Fetch turf from DB
   useEffect(() => {
-    fetch(`/api/turfs/${id}`)
+    fetch(`/api/turfs/${encodeURIComponent(id)}`)
       .then((r) => r.json())
       .then((d) => {
-        if (d.turf) setTurf(d.turf);
-        else notFound();
+        if (d.turf) {
+          setTurf(d.turf);
+          // If URL was opened using CUID or non-canonical format, cleanly update address bar to slug
+          const cleanSlug = d.turf.slug || slugify(d.turf.name);
+          if (cleanSlug && typeof window !== 'undefined' && decodeURIComponent(id) !== cleanSlug) {
+            window.history.replaceState(null, '', `/turfs/${cleanSlug}`);
+          }
+        } else {
+          notFound();
+        }
         setLoading(false);
       })
       .catch(() => {
@@ -100,8 +109,10 @@ export default function TurfDetailPage({ params }: PageProps) {
 
   const fetchBookedHours = useCallback(
     async (date: string) => {
+      const targetId = turf?.id || id;
+      if (!targetId) return;
       try {
-        const res = await fetch(`/api/bookings?turfId=${id}&date=${date}`);
+        const res = await fetch(`/api/bookings?turfId=${encodeURIComponent(targetId)}&date=${date}`);
         if (!res.ok) return;
         const data = await res.json();
         setBookedHoursByDate((prev) => ({ ...prev, [date]: data.bookedHours ?? [] }));
@@ -109,13 +120,13 @@ export default function TurfDetailPage({ params }: PageProps) {
         // Silent fallback
       }
     },
-    [id]
+    [turf?.id, id]
   );
 
   useEffect(() => {
     days.slice(0, 4).forEach((d) => fetchBookedHours(d.dateStr));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [turf?.id]);
 
   useEffect(() => {
     fetchBookedHours(selectedDate);
@@ -123,12 +134,13 @@ export default function TurfDetailPage({ params }: PageProps) {
 
   // Realtime Socket Listener for slot updates
   useEffect(() => {
-    if (!id) return;
+    const targetId = turf?.id || id;
+    if (!targetId) return;
     const socket = getSocket();
-    socket.emit('join_turf_room', id);
+    socket.emit('join_turf_room', targetId);
 
     const handleSlotUpdated = (data: { turfId: string; date: string; payload?: { bookedHours?: number[] } | unknown }) => {
-      if (data.turfId === id) {
+      if (data.turfId === targetId || (turf && data.turfId === turf.id)) {
         const updatedDate = data.date;
         const updatedHours = (data.payload as any)?.bookedHours ?? (data as any)?.bookedHours;
 
@@ -159,9 +171,9 @@ export default function TurfDetailPage({ params }: PageProps) {
 
     return () => {
       socket.off('slot_updated', handleSlotUpdated);
-      socket.emit('leave_turf_room', id);
+      socket.emit('leave_turf_room', targetId);
     };
-  }, [id, selectedDate, fetchBookedHours]);
+  }, [turf?.id, id, selectedDate, fetchBookedHours]);
 
   const handleSelectionChange = (date: string, slots: number[]) => {
     setSelectedDate(date);
