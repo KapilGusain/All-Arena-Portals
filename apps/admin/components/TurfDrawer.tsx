@@ -49,6 +49,10 @@ function formatHour(h: number): string {
   return `${d}:00 ${p}`;
 }
 
+const isVideoUrl = (url: string) => {
+  return /\.(mp4|webm|mov|mkv|avi|m4v)/i.test(url) || url.includes('/video/upload/');
+};
+
 export default function TurfDrawer({
   turfId,
   onClose,
@@ -63,6 +67,7 @@ export default function TurfDrawer({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [badge, setBadge] = useState('');
+  const [selectedMediaIdx, setSelectedMediaIdx] = useState(0);
 
   useEffect(() => {
     fetch(`/api/admin/turfs/${turfId}`)
@@ -148,20 +153,58 @@ export default function TurfDrawer({
           <div className="flex-1 flex items-center justify-center text-slate-500 text-sm animate-pulse">Loading details...</div>
         ) : turf ? (
           <div className="flex-1 overflow-y-auto">
-            {/* Image Gallery */}
+            {/* Media Gallery */}
             {turf.images && turf.images.length > 0 && (
               <div className="relative bg-slate-900 border-b border-slate-800">
-                <div className="relative h-44 sm:h-52 overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={turf.images[0]} alt={turf.name} className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/20 to-transparent" />
+                <div className="relative h-44 sm:h-56 overflow-hidden bg-black flex items-center justify-center">
+                  {isVideoUrl(turf.images[selectedMediaIdx] || turf.images[0]) ? (
+                    <video
+                      key={turf.images[selectedMediaIdx] || turf.images[0]}
+                      src={turf.images[selectedMediaIdx] || turf.images[0]}
+                      controls
+                      playsInline
+                      className="w-full h-full object-contain"
+                    />
+                  ) : (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={turf.images[selectedMediaIdx] || turf.images[0]}
+                        alt={turf.name}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/20 to-transparent pointer-events-none" />
+                    </>
+                  )}
                 </div>
                 {turf.images.length > 1 && (
-                  <div className="p-3 flex gap-2 overflow-x-auto bg-slate-950/80 border-t border-slate-800/60">
-                    {turf.images.map((img, i) => (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img key={i} src={img} alt={`Thumbnail ${i + 1}`} className="w-14 h-14 object-cover rounded-lg border border-slate-700 shrink-0" />
-                    ))}
+                  <div className="p-2.5 flex gap-2 overflow-x-auto bg-slate-950/80 border-t border-slate-800/60">
+                    {turf.images.map((mediaUrl, i) => {
+                      const isVid = isVideoUrl(mediaUrl);
+                      const isSelected = (selectedMediaIdx === i);
+                      return (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setSelectedMediaIdx(i)}
+                          className={`relative w-14 h-14 rounded-lg overflow-hidden border shrink-0 transition-all cursor-pointer ${
+                            isSelected ? 'border-emerald-400 ring-2 ring-emerald-400/30' : 'border-slate-700 opacity-70 hover:opacity-100'
+                          }`}
+                        >
+                          {isVid ? (
+                            <div className="w-full h-full bg-slate-900 flex items-center justify-center">
+                              <span className="text-xs">🎥</span>
+                            </div>
+                          ) : (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img src={mediaUrl} alt={`Thumbnail ${i + 1}`} className="w-full h-full object-cover" />
+                          )}
+                          <span className="absolute bottom-0.5 right-0.5 bg-black/70 text-[9px] px-1 rounded text-white font-mono">
+                            {isVid ? 'vid' : i + 1}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>

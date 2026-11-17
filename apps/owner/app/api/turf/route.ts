@@ -74,6 +74,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Close hour must be greater than open hour' }, { status: 400 });
     }
 
+    if (images && Array.isArray(images) && images.length > 8) {
+      return NextResponse.json({ error: 'Maximum 8 images allowed per turf' }, { status: 400 });
+    }
+
     // Check owner doesn't already have an APPROVED turf (can still have a pending one)
     const existing = await prisma.turf.findFirst({ where: { ownerId } });
     if (existing && existing.approvalStatus === 'APPROVED') {
@@ -242,6 +246,9 @@ export async function PATCH(request: NextRequest) {
     if (body.images !== undefined) {
       if (!Array.isArray(body.images)) {
         return NextResponse.json({ error: 'Images must be an array' }, { status: 400 });
+      }
+      if (body.images.length > 8) {
+        return NextResponse.json({ error: 'Maximum 8 images allowed per turf' }, { status: 400 });
       }
       updateData.images = JSON.stringify(body.images);
     }

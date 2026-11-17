@@ -155,27 +155,64 @@ export default function SetupTurfPage() {
       : [...form.amenities, { icon, label }]);
   };
 
-  const addImage = () => {
-    if (!imageUrl.trim()) return;
-    set('images', [...form.images, imageUrl.trim()]);
-    setImageUrl('');
+  const isVideoUrl = (url: string) => {
+    return /\.(mp4|webm|mov|mkv|avi|m4v)/i.test(url) || url.includes('/video/upload/');
   };
 
-  const removeImage = (i: number) =>
-    set('images', form.images.filter((_, idx) => idx !== i));
+  const addImage = () => {
+    if (!imageUrl.trim()) return;
+    if (form.images.length >= 8) {
+      setUploadWarning('⚠️ Maximum 8 media items allowed per arena.');
+      return;
+    }
+    set('images', [...form.images, imageUrl.trim()]);
+    setImageUrl('');
+    setUploadWarning('');
+  };
 
-  // Handle file upload: uploads selected photos to Cloudinary
+  const removeImage = (i: number) => {
+    set('images', form.images.filter((_, idx) => idx !== i));
+    setUploadWarning('');
+  };
+
+  // Handle file upload: uploads selected photos and videos to Cloudinary
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    if (files.length === 0) return;
+    const rawFiles = Array.from(e.target.files ?? []);
+    if (rawFiles.length === 0) return;
     setUploadWarning('');
 
-    const oversized = files.filter((f) => f.size > 10 * 1024 * 1024);
-    if (oversized.length > 0) {
-      setUploadWarning(`⚠️ ${oversized.length} file(s) exceed 10 MB and were skipped.`);
+    const currentCount = form.images.length;
+    if (currentCount >= 8) {
+      setUploadWarning('⚠️ Maximum 8 items allowed per arena. Please remove an existing item first.');
+      e.target.value = '';
+      return;
     }
-    const validFiles = files.filter((f) => f.size <= 10 * 1024 * 1024);
-    if (validFiles.length === 0) return;
+
+    const availableSlots = 8 - currentCount;
+    let files = rawFiles;
+    if (rawFiles.length > availableSlots) {
+      files = rawFiles.slice(0, availableSlots);
+      setUploadWarning(`⚠️ Only ${availableSlots} item(s) could be selected (maximum 8 allowed).`);
+    }
+
+    const validFiles: File[] = [];
+    for (const f of files) {
+      const isVideo = f.type.startsWith('video/') || /\.(mp4|webm|mov|mkv|avi|m4v)$/i.test(f.name);
+      if (isVideo && f.size > 10 * 1024 * 1024) {
+        setUploadWarning(`⚠️ Video "${f.name}" exceeds 10 MB limit (${(f.size / (1024 * 1024)).toFixed(1)} MB). Videos must be under 10 MB.`);
+        continue;
+      }
+      if (!isVideo && f.size > 10 * 1024 * 1024) {
+        setUploadWarning(`⚠️ File "${f.name}" exceeds 10 MB limit.`);
+        continue;
+      }
+      validFiles.push(f);
+    }
+
+    if (validFiles.length === 0) {
+      e.target.value = '';
+      return;
+    }
 
     setUploadingImages(true);
     try {
@@ -189,10 +226,13 @@ export default function SetupTurfPage() {
       const data = await res.json();
 
       if (res.ok && data.urls && data.urls.length > 0) {
-        setForm((prev) => ({ ...prev, images: [...prev.images, ...data.urls] }));
+        setForm((prev) => ({
+          ...prev,
+          images: [...prev.images, ...data.urls].slice(0, 8),
+        }));
       } else {
         setUploadWarning(
-          data.error || 'Failed to upload images to Cloudinary. Please verify Cloudinary credentials in .env.'
+          data.error || 'Failed to upload media to Cloudinary. Please verify Cloudinary credentials in .env.'
         );
       }
     } catch (err) {
@@ -695,51 +735,75 @@ export default function SetupTurfPage() {
         {/* STEP 3: Photos & Amenities */}
         {step === 3 && (
           <div className="space-y-4 animate-fade-in">
-            {/* Photos */}
+            {/* Photos & Videos */}
             <div className="bg-card border border-border rounded-xl p-5">
-              <div className="text-sm font-bold text-text-primary mb-3">📷 Arena Photos</div>
+              <div className="flex items-center justify-between mb-3">
+                <div className="text-sm font-bold text-text-primary">📷 Arena Media</div>
+                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                  form.images.length >= 8
+                    ? 'bg-danger/10 text-danger border border-danger/30'
+                    : 'bg-elevated text-text-muted border border-border'
+                }`}>
+                  {form.images.length} / 8 uploaded
+                </span>
+              </div>
 
               {form.images.length > 0 && (
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-3">
-                  {form.images.map((img, i) => (
-                    <div key={i} className="relative group rounded-xl overflow-hidden aspect-video bg-elevated">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={img} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <button
-                          type="button"
-                          onClick={() => removeImage(i)}
-                          className="w-8 h-8 rounded-full bg-danger text-white flex items-center justify-center text-sm cursor-pointer"
-                        >
-                          ✕
-                        </button>
+                  {form.images.map((mediaUrl, i) => {
+                    const isVid = isVideoUrl(mediaUrl);
+                    return (
+                      <div key={i} className="relative group rounded-xl overflow-hidden aspect-video bg-elevated border border-border">
+                        {isVid ? (
+                          <video src={mediaUrl} className="w-full h-full object-cover" muted playsInline />
+                        ) : (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={mediaUrl} alt={`Media ${i + 1}`} className="w-full h-full object-cover" />
+                        )}
+                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <button
+                            type="button"
+                            onClick={() => removeImage(i)}
+                            className="w-8 h-8 rounded-full bg-danger text-white flex items-center justify-center text-sm cursor-pointer shadow-lg hover:scale-110 transition-transform"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                        <div className="absolute top-2 left-2 bg-black/70 text-white text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1">
+                          {isVid ? '🎬 Video' : i === 0 ? 'Cover' : `Photo ${i + 1}`}
+                        </div>
                       </div>
-                      <div className="absolute top-2 left-2 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-full">
-                        {i === 0 ? 'Cover' : `Photo ${i + 1}`}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
               {/* File Upload Area (Cloudinary) */}
-              <label className="flex flex-col items-center justify-center w-full border-2 border-dashed border-border rounded-xl py-6 px-4 cursor-pointer hover:border-accent transition-colors bg-elevated mb-3 group">
-                <span className="text-3xl mb-2 group-hover:scale-110 transition-transform">
-                  {uploadingImages ? '⏳' : '☁️'}
-                </span>
-                <span className="text-sm font-semibold text-text-secondary group-hover:text-accent transition-colors">
-                  {uploadingImages ? 'Uploading to Cloudinary...' : 'Upload photos to Cloudinary'}
-                </span>
-                <span className="text-[11px] text-text-muted mt-1">Supports JPG, PNG, WEBP · Max 10 MB each</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  disabled={uploadingImages}
-                  className="hidden"
-                  onChange={handleImageUpload}
-                />
-              </label>
+              {form.images.length < 8 ? (
+                <label className="flex flex-col items-center justify-center w-full border-2 border-dashed border-border rounded-xl py-6 px-4 cursor-pointer hover:border-accent transition-colors bg-elevated mb-3 group">
+                  <span className="text-3xl mb-2 group-hover:scale-110 transition-transform">
+                    {uploadingImages ? '⏳' : '☁️'}
+                  </span>
+                  <span className="text-sm font-semibold text-text-secondary group-hover:text-accent transition-colors">
+                    {uploadingImages ? 'Uploading to Cloudinary...' : 'Upload photos or video to Cloudinary'}
+                  </span>
+                  <span className="text-[11px] text-text-muted mt-1 text-center">
+                    Max 8 items · Supports JPG, PNG, WEBP, MP4 · Video must be under 10 MB
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    multiple
+                    disabled={uploadingImages}
+                    className="hidden"
+                    onChange={handleImageUpload}
+                  />
+                </label>
+              ) : (
+                <div className="py-3 px-4 bg-accent-subtle/40 border border-border-accent rounded-xl text-center text-xs text-text-secondary mb-3">
+                  ✅ Maximum 8 media items reached. Remove an item to upload another.
+                </div>
+              )}
 
               {uploadWarning && (
                 <div className="mb-3 p-2.5 bg-yellow-500/10 border border-yellow-500/30 rounded-lg text-yellow-400 text-xs">
@@ -748,25 +812,29 @@ export default function SetupTurfPage() {
               )}
 
               {/* OR: URL input */}
-              <div className="text-[11px] text-text-muted text-center mb-2">— or paste a URL —</div>
-              <div className="flex gap-2">
-                <input
-                  type="url"
-                  placeholder="Paste image URL (https://...)"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addImage())}
-                  className="flex-1 bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={addImage}
-                  disabled={!imageUrl.trim()}
-                  className="px-4 py-2.5 rounded-lg bg-accent text-black text-sm font-bold hover:bg-[#1aff88] transition-colors disabled:opacity-40 cursor-pointer"
-                >
-                  Add
-                </button>
-              </div>
+              {form.images.length < 8 && (
+                <>
+                  <div className="text-[11px] text-text-muted text-center mb-2">— or paste a media URL —</div>
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      placeholder="Paste image/video URL (https://...)"
+                      value={imageUrl}
+                      onChange={(e) => setImageUrl(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addImage())}
+                      className="flex-1 bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent transition-colors"
+                    />
+                    <button
+                      type="button"
+                      onClick={addImage}
+                      disabled={!imageUrl.trim()}
+                      className="px-4 py-2.5 rounded-lg bg-accent text-black text-sm font-bold hover:bg-[#1aff88] transition-colors disabled:opacity-40 cursor-pointer"
+                    >
+                      Add
+                    </button>
+                  </div>
+                </>
+              )}
               <div className="text-[11px] text-text-muted mt-2">
                 💡 First photo becomes the cover image.
               </div>
@@ -807,8 +875,12 @@ export default function SetupTurfPage() {
               {/* Cover Image or Placeholder */}
               <div className="relative h-44 bg-elevated overflow-hidden">
                 {form.images.length > 0 ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={form.images[0]} alt={form.name} className="w-full h-full object-cover" />
+                  isVideoUrl(form.images[0]) ? (
+                    <video src={form.images[0]} className="w-full h-full object-cover" muted playsInline autoPlay loop />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={form.images[0]} alt={form.name} className="w-full h-full object-cover" />
+                  )
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-4xl text-text-muted">
                     🏟️
