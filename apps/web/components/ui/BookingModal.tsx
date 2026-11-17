@@ -185,7 +185,7 @@ export default function BookingModal({
                 <div className="text-sm font-semibold text-text-primary">Pay at Venue</div>
                 <div className="text-[11px] text-text-muted">Cash / UPI directly to owner</div>
               </div>
-              <span className="text-text-primary font-display font-bold text-base">{formatCurrency(dueAtVenue)}</span>
+              <span className="text-text-primary font-display font-bold">{formatCurrency(dueAtVenue)}</span>
             </div>
           </div>
 

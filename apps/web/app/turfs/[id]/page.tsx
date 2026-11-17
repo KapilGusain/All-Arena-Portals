@@ -332,7 +332,7 @@ export default function TurfDetailPage({ params }: PageProps) {
             {/* Amenities */}
             {turf.amenities.length > 0 && (
               <div className="px-4 pb-5">
-                <div className="mb-3 text-sm font-bold text-text-primary font-display">◻️ Amenities</div>
+                <div className="mb-3 text-sm font-bold text-text-primary font-display">◻️ Facilites</div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                   {turf.amenities.map((a) => (
                     <div
