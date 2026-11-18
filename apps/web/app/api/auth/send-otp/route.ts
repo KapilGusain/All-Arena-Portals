@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
 
     // 5. Invalidate existing active OTPs for this email
     await prisma.emailOtp.updateMany({
-      where: { email: trimmedEmail, verified: false },
+      where: { email: trimmedEmail, verified: false, scope: 'USER' },
       data: { verified: true }, // mark previous OTPs as consumed so only latest is valid
     });
 
@@ -107,6 +107,7 @@ export async function POST(request: NextRequest) {
         expiresAt,
         verified: false,
         attempts: 0,
+        scope: 'USER',
       },
     });
 

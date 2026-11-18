@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import crypto from 'crypto';
 import { sendAdminOtpEmail } from '@/lib/email';
 import { ensureAdminUser } from '@/lib/admin-user';
 
@@ -60,6 +61,7 @@ export async function POST(request: NextRequest) {
       where: {
         email: trimmedEmail,
         verified: false,
+        scope: 'ADMIN',
       },
       data: {
         verified: true, // expire old ones
@@ -67,7 +69,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Generate secure 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = crypto.randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
 
     await prisma.emailOtp.create({
@@ -76,6 +78,7 @@ export async function POST(request: NextRequest) {
         otp,
         expiresAt,
         verified: false,
+        scope: 'ADMIN',
       },
     });
 

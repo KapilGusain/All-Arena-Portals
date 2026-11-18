@@ -57,11 +57,11 @@ export async function POST(request: NextRequest) {
     const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
 
     await prisma.emailOtp.updateMany({
-      where: { email: trimmedEmail, verified: false },
+      where: { email: trimmedEmail, verified: false, scope: 'OWNER' },
       data: { verified: true },
     });
     await prisma.emailOtp.create({
-      data: { email: trimmedEmail, otp, expiresAt, verified: false, attempts: 0 },
+      data: { email: trimmedEmail, otp, expiresAt, verified: false, attempts: 0, scope: 'OWNER' },
     });
     await prisma.otpRateLimit.create({ data: { email: trimmedEmail, ip: null } });
 

@@ -124,9 +124,18 @@ export default function TurfDetailPage({ params }: PageProps) {
   );
 
   useEffect(() => {
-    days.slice(0, 4).forEach((d) => fetchBookedHours(d.dateStr));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [turf?.id]);
+    const targetId = turf?.id || id;
+    if (!targetId) return;
+    const datesToFetch = days.slice(0, 7).map((d) => d.dateStr);
+    fetch(`/api/bookings/availability?turfId=${encodeURIComponent(targetId)}&dates=${datesToFetch.join(',')}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.availability) {
+          setBookedHoursByDate((prev) => ({ ...prev, ...data.availability }));
+        }
+      })
+      .catch(() => {});
+  }, [turf?.id, id]);
 
   useEffect(() => {
     fetchBookedHours(selectedDate);

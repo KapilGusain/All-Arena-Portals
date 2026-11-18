@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
 
     // ── Get latest unverified OTP ─────────────────────────────────────────────
     const otpRecord = await prisma.emailOtp.findFirst({
-      where: { email: trimmedEmail, verified: false },
+      where: { email: trimmedEmail, verified: false, scope: 'OWNER' },
       orderBy: { createdAt: 'desc' },
     });
 

@@ -32,11 +32,67 @@ async function emitRealtimeEvent(event: string, turfId: string | undefined, owne
   }
 }
 
-// POST /api/bookings — create booking with strict validation, server-calculated amount & DB constraint
+// POST /api/bookings — RESTRICTED: Only allowed when linked to a verified PAID Payment record.
+// Unauthenticated or unpaid requests are rejected with 403.
 export async function POST(request: NextRequest) {
   try {
+    // ── Auth ──────────────────────────────────────────────────────────────────
+    const cookieToken = request.cookies.get('auth_token')?.value;
+    const authHeader = request.headers.get('authorization');
+    const headerToken = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+    const token = cookieToken || headerToken;
+
+    if (!token) {
+      return NextResponse.json(
+        { error: 'Unauthorized: Authentication required to create a booking.' },
+        { status: 401 }
+      );
+    }
+    const authPayload = verifyToken(token);
+    if (!authPayload?.userId) {
+      return NextResponse.json(
+        { error: 'Unauthorized: Invalid or expired session.' },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
-    const { turfId, date, slots, userName, userPhone } = body;
+    const { turfId, date, slots, userName, userPhone, paymentRecordId } = body;
+
+    // ── Require a paid Payment record ─────────────────────────────────────────
+    // Admins may omit paymentRecordId (e.g. offline/walk-in bookings for their own turf).
+    const isAdmin = authPayload.role === 'ADMIN';
+    if (!paymentRecordId && !isAdmin) {
+      return NextResponse.json(
+        { error: 'Forbidden: A verified payment record is required to create a booking.' },
+        { status: 403 }
+      );
+    }
+
+    if (paymentRecordId) {
+      const paymentRecord = await prisma.payment.findUnique({
+        where: { id: paymentRecordId },
+      });
+      if (!paymentRecord) {
+        return NextResponse.json(
+          { error: 'Forbidden: Payment record not found.' },
+          { status: 403 }
+        );
+      }
+      if (paymentRecord.status !== 'PAID') {
+        return NextResponse.json(
+          { error: 'Forbidden: Payment has not been confirmed. Please complete your payment via the checkout flow.' },
+          { status: 403 }
+        );
+      }
+      // Prevent reuse of the same payment record for multiple bookings
+      if (paymentRecord.bookingId) {
+        return NextResponse.json(
+          { error: 'Forbidden: This payment record is already linked to a booking.' },
+          { status: 403 }
+        );
+      }
+    }
 
     const turf = await prisma.turf.findUnique({ where: { id: turfId } });
     if (!turf || !turf.isActive) {
@@ -128,6 +184,14 @@ export async function POST(request: NextRequest) {
             date,
             hour: h,
           },
+        });
+      }
+
+      // 7. Link payment record if provided
+      if (paymentRecordId) {
+        await tx.payment.update({
+          where: { id: paymentRecordId },
+          data: { bookingId: newBooking.id },
         });
       }
 

@@ -43,12 +43,56 @@ function uploadBase64ToCloudinary(
 
 const MAX_VIDEO_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_FILES_PER_REQUEST = 8;
+
+const ALLOWED_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
+const ALLOWED_IMAGE_EXTS = /\.(jpe?g|png|webp|avif)$/i;
+
+const ALLOWED_VIDEO_MIMES = ['video/mp4', 'video/webm', 'video/quicktime'];
+const ALLOWED_VIDEO_EXTS = /\.(mp4|webm|mov)$/i;
 
 function isVideoFile(fileName: string, mimeType: string): boolean {
   return (
-    mimeType.startsWith('video/') ||
-    /\.(mp4|webm|mov|mkv|avi|m4v|3gp)$/i.test(fileName)
+    ALLOWED_VIDEO_MIMES.includes(mimeType) ||
+    ALLOWED_VIDEO_EXTS.test(fileName)
   );
+}
+
+function isAllowedFile(fileName: string, mimeType: string): boolean {
+  const isImg = ALLOWED_IMAGE_MIMES.includes(mimeType) || ALLOWED_IMAGE_EXTS.test(fileName);
+  const isVid = ALLOWED_VIDEO_MIMES.includes(mimeType) || ALLOWED_VIDEO_EXTS.test(fileName);
+  // Specifically exclude SVGs, HTML, and script types
+  if (mimeType.includes('svg') || fileName.toLowerCase().endsWith('.svg') || mimeType.includes('html')) {
+    return false;
+  }
+  return isImg || isVid;
+}
+
+function isSafeRemoteUrl(urlStr: string): boolean {
+  try {
+    const parsed = new URL(urlStr);
+    if (parsed.protocol !== 'https:') return false;
+    const hostname = parsed.hostname.toLowerCase();
+    // Block internal, loopback, and cloud metadata hostnames
+    if (
+      hostname === 'localhost' ||
+      hostname.endsWith('.local') ||
+      hostname.endsWith('.internal') ||
+      hostname === '169.254.169.254' ||
+      hostname.startsWith('127.') ||
+      hostname.startsWith('10.') ||
+      hostname.startsWith('192.168.') ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(hostname)
+    ) {
+      return false;
+    }
+    // Only allow URLs with valid image/video extensions or trusted domains
+    const isTrustedDomain = hostname.endsWith('cloudinary.com') || hostname.endsWith('unsplash.com');
+    const hasMediaExt = ALLOWED_IMAGE_EXTS.test(parsed.pathname) || ALLOWED_VIDEO_EXTS.test(parsed.pathname);
+    return isTrustedDomain || hasMediaExt;
+  } catch {
+    return false;
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -85,7 +129,18 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'No files provided in form data' }, { status: 400 });
       }
 
+      if (files.length > MAX_FILES_PER_REQUEST) {
+        return NextResponse.json({ error: `Maximum ${MAX_FILES_PER_REQUEST} files allowed per upload` }, { status: 400 });
+      }
+
       for (const file of files) {
+        if (!isAllowedFile(file.name, file.type)) {
+          return NextResponse.json(
+            { error: `File "${file.name}" has an unsupported format. Only JPEG, PNG, WebP, AVIF images and MP4, WebM, MOV videos are allowed.` },
+            { status: 400 }
+          );
+        }
+
         const isVideo = isVideoFile(file.name, file.type);
         if (isVideo && file.size > MAX_VIDEO_BYTES) {
           return NextResponse.json(
@@ -124,9 +179,17 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'No media data provided' }, { status: 400 });
       }
 
+      if (rawItems.length > MAX_FILES_PER_REQUEST) {
+        return NextResponse.json({ error: `Maximum ${MAX_FILES_PER_REQUEST} items allowed per upload` }, { status: 400 });
+      }
+
       for (const item of rawItems) {
         if (typeof item === 'string') {
           if (item.startsWith('data:image/') || item.startsWith('data:video/')) {
+            // Block SVGs and non-standard MIME data URLs
+            if (item.startsWith('data:image/svg') || item.includes('xml')) {
+              return NextResponse.json({ error: 'SVG images are not permitted for security reasons.' }, { status: 400 });
+            }
             const isVideo = item.startsWith('data:video/');
             const approxBytes = Math.round((item.length * 3) / 4);
             if (isVideo && approxBytes > MAX_VIDEO_BYTES) {
@@ -140,6 +203,12 @@ export async function POST(request: NextRequest) {
               uploadedUrls.push(result.secure_url);
             }
           } else if (item.startsWith('http://') || item.startsWith('https://')) {
+            if (!isSafeRemoteUrl(item)) {
+              return NextResponse.json(
+                { error: 'Invalid or disallowed remote URL. Only secure HTTPS URLs from trusted media hosts or with valid image/video extensions are allowed.' },
+                { status: 400 }
+              );
+            }
             const isVideo = /\.(mp4|webm|mov|mkv|avi|m4v)/i.test(item) || item.includes('/video/upload/');
             const result = await cloudinary.uploader.upload(item, {
               folder: 'allarena/turfs',

@@ -37,13 +37,37 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // ── Brute-force protection ─────────────────────────────────────────────────
+    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
+    const failedAttempts = await prisma.otpRateLimit.count({
+      where: {
+        email: `ownerlogin:${trimmedEmail}`,
+        createdAt: { gte: fifteenMinutesAgo },
+      },
+    });
+
+    if (failedAttempts >= 5) {
+      return NextResponse.json(
+        { error: 'Too many failed login attempts. Please wait 15 minutes before trying again.' },
+        { status: 429 }
+      );
+    }
+
     const isValid = await bcrypt.compare(password, owner.passwordHash);
     if (!isValid) {
+      await prisma.otpRateLimit.create({
+        data: { email: `ownerlogin:${trimmedEmail}`, ip: null },
+      });
       return NextResponse.json(
         { error: 'Incorrect password. Please try again or use OTP login.' },
         { status: 401 }
       );
     }
+
+    // Clear failed attempts on success
+    await prisma.otpRateLimit.deleteMany({
+      where: { email: `ownerlogin:${trimmedEmail}` },
+    });
 
     if (!owner.emailVerified) {
       return NextResponse.json(

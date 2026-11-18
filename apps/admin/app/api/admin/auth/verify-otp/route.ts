@@ -18,6 +18,7 @@ export async function POST(request: NextRequest) {
       where: {
         email: trimmedEmail,
         verified: false,
+        scope: 'ADMIN',
       },
       orderBy: {
         createdAt: 'desc',

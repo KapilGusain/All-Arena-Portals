@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
 
     //  Fetch latest unverified OTP 
     const otpRecord = await prisma.emailOtp.findFirst({
-      where: { email: trimmedEmail, verified: false },
+      where: { email: trimmedEmail, verified: false, scope: 'USER' },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -89,12 +89,11 @@ export async function POST(request: NextRequest) {
       const trimmedName = name?.trim() || (user?.name ?? `Player ${cleanPhone.slice(-4)}`);
 
       if (user) {
-        // Existing user — just log them in (do not overwrite password)
+        // Existing user — just log them in (do not overwrite password or phone)
         user = await prisma.user.update({
           where: { id: user.id },
           data: {
             emailVerified: true,
-            ...(phone && cleanPhone.length >= 10 ? { phone: cleanPhone } : {}),
           },
         });
       } else {

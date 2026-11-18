@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { sendBookingConfirmationEmail } from '@/lib/email';
 import { verifyToken } from '@/lib/jwt';
+import { getRazorpay } from '@/lib/razorpay';
 
 function generateRef(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -187,11 +188,22 @@ export async function POST(request: NextRequest) {
         return newBooking;
       });
     } catch (txErr: any) {
-      // Slots taken after payment — mark payment for refund
+      // Slots taken after payment — attempt automatic refund via Razorpay
+      let refundStatus: 'FAILED' | 'REFUNDED' = 'FAILED';
+      let refundError: unknown;
+      try {
+        const razorpay = getRazorpay();
+        await razorpay.payments.refund(razorpayPaymentId, { speed: 'optimum' });
+        refundStatus = 'REFUNDED';
+      } catch (refundErr) {
+        refundError = refundErr;
+        console.error('[PaymentVerify] Auto-refund failed:', refundErr);
+      }
+
       await prisma.payment.update({
         where: { razorpayOrderId },
         data: {
-          status: 'FAILED',
+          status: refundStatus,
           razorpayPaymentId,
           razorpaySignature,
         },
@@ -200,10 +212,8 @@ export async function POST(request: NextRequest) {
       if (txErr.message === 'SLOT_ALREADY_BOOKED' || txErr.code === 'P2002') {
         return NextResponse.json(
           {
-            error:
-              'Slots were just taken by another user after your payment. We will process your refund. Please contact support with your payment ID: ' +
-              razorpayPaymentId,
-            refundPending: true,
+            error: 'Your payment is being refunded automatically. This may take 5-7 business days.',
+            refundPending: refundStatus === 'FAILED',
           },
           { status: 409 }
         );
@@ -211,10 +221,8 @@ export async function POST(request: NextRequest) {
       if (txErr.message === 'SLOT_BLOCKED_BY_OWNER') {
         return NextResponse.json(
           {
-            error:
-              'The owner blocked these slots. We will process your refund. Contact support with payment ID: ' +
-              razorpayPaymentId,
-            refundPending: true,
+            error: 'Your payment is being refunded automatically. This may take 5-7 business days.',
+            refundPending: refundStatus === 'FAILED',
           },
           { status: 409 }
         );

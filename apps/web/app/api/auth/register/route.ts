@@ -54,6 +54,49 @@ export async function POST(request: NextRequest) {
     }
 
     if (existingPhone) {
+      // If the account has no password (guest booking account), allow claiming it
+      if (!existingPhone.passwordHash) {
+        const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+        await prisma.user.update({
+          where: { id: existingPhone.id },
+          data: {
+            name: name.trim(),
+            email: trimmedEmail,
+            passwordHash,
+            emailVerified: false,
+          },
+        });
+
+        // Issue OTP for email verification
+        const otp = crypto.randomInt(100000, 1000000).toString();
+        const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
+
+        await prisma.emailOtp.updateMany({
+          where: { email: trimmedEmail, verified: false, scope: 'USER' },
+          data: { verified: true },
+        });
+
+        await prisma.emailOtp.create({
+          data: { email: trimmedEmail, otp, expiresAt, verified: false, attempts: 0, scope: 'USER' },
+        });
+
+        await prisma.otpRateLimit.create({
+          data: { email: trimmedEmail, ip: null },
+        });
+
+        const emailResult = await sendOtpEmail(trimmedEmail, otp);
+        if (!emailResult.success) {
+          console.warn('[register] OTP email failed:', emailResult.error);
+        }
+
+        return NextResponse.json({
+          success: true,
+          message: `Account claimed! Verification code sent to ${trimmedEmail}.`,
+          email: trimmedEmail,
+          expiresInMinutes: OTP_EXPIRY_MINUTES,
+        });
+      }
+
       return NextResponse.json(
         { error: 'An account with this phone number already exists. Please login instead.' },
         { status: 409 }
@@ -81,12 +124,12 @@ export async function POST(request: NextRequest) {
 
     // Invalidate any prior OTPs for this email
     await prisma.emailOtp.updateMany({
-      where: { email: trimmedEmail, verified: false },
+      where: { email: trimmedEmail, verified: false, scope: 'USER' },
       data: { verified: true },
     });
 
     await prisma.emailOtp.create({
-      data: { email: trimmedEmail, otp, expiresAt, verified: false, attempts: 0 },
+      data: { email: trimmedEmail, otp, expiresAt, verified: false, attempts: 0, scope: 'USER' },
     });
 
     // Log rate limit entry

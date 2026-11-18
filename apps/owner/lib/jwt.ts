@@ -9,7 +9,7 @@ const INSECURE_FALLBACKS = [
 ];
 
 export function getOwnerJwtSecret(): string {
-  const secret = process.env.JWT_SECRET;
+  const secret = process.env.OWNER_JWT_SECRET || process.env.JWT_SECRET;
   const isProduction = process.env.NODE_ENV === 'production';
 
   if (!secret) {

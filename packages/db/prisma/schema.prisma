@@ -104,12 +104,11 @@ model Booking {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
-  @@index([turfId])
-  @@index([userId])
   @@index([date])
   @@index([turfId, date])
   @@index([userId, date])
   @@index([status])
+  @@index([createdAt])
 }
 
 // ─── Booked Slot (Unique slot reservation constraint) ────────────────────────
@@ -130,8 +129,6 @@ model BookedSlot {
   createdAt DateTime @default(now())
 
   @@unique([turfId, date, hour])
-  @@index([turfId])
-  @@index([turfId, date])
   @@index([bookingId])
 }
 
@@ -151,9 +148,6 @@ model BlockedSlot {
 
   createdAt DateTime @default(now())
   @@unique([turfId, date, hour])
-
-  @@index([turfId])
-  @@index([turfId, date])
 }
 
 // ─── User ────────────────────────────────────────────────────────────────────
@@ -190,9 +184,11 @@ model EmailOtp {
   expiresAt DateTime
   verified  Boolean  @default(false)
   attempts  Int      @default(0)
+  scope     String   @db.VarChar(20) @default("USER")
   createdAt DateTime @default(now())
 
   @@index([email, createdAt])
+  @@index([email, scope, createdAt])
 }
 
 // ─── OTP Rate Limit Logs ─────────────────────────────────────────────────────
@@ -291,7 +287,6 @@ model Payment {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  @@index([razorpayOrderId])
   @@index([status])
   @@index([userPhone])
   @@index([turfId, date])

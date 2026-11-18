@@ -86,7 +86,16 @@ ownerRouter.patch('/turf', async (req: Request, res: Response, next: NextFunctio
     if (sports !== undefined) data.sports = JSON.stringify(sports);
     if (amenities !== undefined) data.amenities = JSON.stringify(amenities);
     if (images !== undefined) data.images = JSON.stringify(images);
-    if (isActive !== undefined) data.isActive = isActive;
+    if (isActive !== undefined) {
+      // Only allow setting isActive=true if turf is APPROVED
+      if (isActive === true) {
+        if (existing.approvalStatus !== 'APPROVED') {
+          res.status(403).json({ success: false, error: 'Cannot activate a turf that has not been approved' });
+          return;
+        }
+      }
+      data.isActive = isActive;
+    }
 
     const updated = await prisma.turf.update({
       where: { id },

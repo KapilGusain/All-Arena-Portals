@@ -62,6 +62,18 @@ export function validateSlotBlockInput(input: {
     }
   }
 
+  // Prevent blocking slots that have already started/passed today
+  const now = new Date();
+  const [bYear, bMonth, bDay] = input.date.split('-').map(Number);
+  const blockDate = new Date(bYear, bMonth - 1, bDay);
+  const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (blockDate.getTime() === todayDate.getTime() && h <= now.getHours()) {
+    return {
+      valid: false,
+      error: `Cannot block slot (${h}:00) as it has already started or passed for today`,
+    };
+  }
+
   return { valid: true };
 }
 
@@ -94,14 +106,34 @@ export function validateBookingInput(input: {
 
   if (!isValidSlots(input.slots)) {
     errors.push('At least one valid unique time slot (hour 0-23) must be selected');
-  } else if (input.openHour !== undefined && input.closeHour !== undefined) {
-    const invalidSlot = input.slots.find(
-      (h) => h < input.openHour! || h >= input.closeHour!
-    );
-    if (invalidSlot !== undefined) {
-      errors.push(
-        `Selected slot (${invalidSlot}:00) is outside turf operating hours (${input.openHour}:00 - ${input.closeHour}:00)`
+  } else {
+    if (input.openHour !== undefined && input.closeHour !== undefined) {
+      const invalidSlot = input.slots.find(
+        (h) => h < input.openHour! || h >= input.closeHour!
       );
+      if (invalidSlot !== undefined) {
+        errors.push(
+          `Selected slot (${invalidSlot}:00) is outside turf operating hours (${input.openHour}:00 - ${input.closeHour}:00)`
+        );
+      }
+    }
+
+    // Check if booking date is today and any slot has already started/passed
+    if (input.date && isValidDateStr(input.date)) {
+      const now = new Date();
+      const [year, month, day] = input.date.split('-').map(Number);
+      const bookingDate = new Date(year, month - 1, day);
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+      if (bookingDate.getTime() === today.getTime()) {
+        const currentHour = now.getHours();
+        const pastSlot = input.slots.find((h) => h <= currentHour);
+        if (pastSlot !== undefined) {
+          errors.push(
+            `Selected slot (${pastSlot}:00) has already started or passed for today`
+          );
+        }
+      }
     }
   }
 

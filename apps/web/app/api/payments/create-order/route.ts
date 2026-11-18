@@ -97,6 +97,45 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // ── Check active checkout hold (prevent concurrent checkout race) ─────────
+    const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
+    const activeCheckouts = await prisma.payment.findMany({
+      where: {
+        turfId,
+        date,
+        status: 'PENDING',
+        createdAt: { gte: tenMinutesAgo },
+        userId: { not: payload.userId },
+      },
+      select: { slots: true },
+    });
+
+    const activeCheckoutHours = activeCheckouts.flatMap((p) => {
+      try {
+        return JSON.parse(p.slots) as number[];
+      } catch {
+        return [];
+      }
+    });
+
+    if (sortedSlots.some((h) => activeCheckoutHours.includes(h))) {
+      return NextResponse.json(
+        { error: 'One or more selected slots are currently being checked out by another user. Please wait a few moments or choose different times.' },
+        { status: 409 }
+      );
+    }
+
+    // Invalidate any older pending order by this user for this turf/date
+    await prisma.payment.updateMany({
+      where: {
+        turfId,
+        date,
+        userId: payload.userId,
+        status: 'PENDING',
+      },
+      data: { status: 'FAILED' },
+    });
+
     const totalAmount = turf.pricePerHour * sortedSlots.length;
 
     // ── Create Razorpay order ─────────────────────────────────────────────────

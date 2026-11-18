@@ -21,6 +21,9 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 const app = express();
 const server = http.createServer(app);
 
+// Disable X-Powered-By header
+app.disable('x-powered-by');
+
 const defaultAllowedOrigins = [
   'http://localhost:3000',
   'http://localhost:3001',
@@ -59,6 +62,12 @@ const PORT = process.env.PORT || 5000;
 
 // Middleware
 app.use(cors(corsOptions));
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
 app.use(express.json());
 app.use(loggerMiddleware);
 

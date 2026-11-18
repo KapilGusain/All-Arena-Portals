@@ -12,41 +12,20 @@ export async function GET(
     const rawParam = decodeURIComponent(id || '').trim();
     const slugVariant = slugify(rawParam);
 
-    // 1. Try finding by unique ID
-    let turf = await prisma.turf.findUnique({
-      where: { id: rawParam },
+    // Single efficient query: try id, slug, or slugVariant — approved+active only
+    const turf = await prisma.turf.findFirst({
+      where: {
+        OR: [
+          { id: rawParam },
+          { slug: rawParam },
+          { slug: slugVariant },
+        ],
+        isActive: true,
+        approvalStatus: 'APPROVED',
+      },
     });
 
-    // 2. Try finding by unique slug
-    if (!turf && rawParam) {
-      turf = await prisma.turf.findUnique({
-        where: { slug: rawParam },
-      });
-    }
-
-    // 3. Try finding by slugified variant
-    if (!turf && slugVariant) {
-      turf = await prisma.turf.findUnique({
-        where: { slug: slugVariant },
-      });
-    }
-
-    // 4. Fallback: match by name or slugified name among approved/active turfs
     if (!turf) {
-      const allActive = await prisma.turf.findMany({
-        where: { isActive: true, approvalStatus: 'APPROVED' },
-      });
-      turf =
-        allActive.find(
-          (t) =>
-            t.slug === rawParam ||
-            t.slug === slugVariant ||
-            slugify(t.name) === slugVariant ||
-            t.name.toLowerCase() === rawParam.toLowerCase()
-        ) ?? null;
-    }
-
-    if (!turf || !turf.isActive || turf.approvalStatus !== 'APPROVED') {
       return NextResponse.json({ error: 'Turf not found or not currently active' }, { status: 404 });
     }
 

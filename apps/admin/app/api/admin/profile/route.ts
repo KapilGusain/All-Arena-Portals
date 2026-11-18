@@ -49,10 +49,31 @@ export async function PATCH(request: NextRequest) {
         if (!currentPassword) {
           return NextResponse.json({ error: 'Current password is required to set a new password' }, { status: 400 });
         }
+        const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
+        const failedAttempts = await prisma.otpRateLimit.count({
+          where: {
+            email: `adminpwdchange:${payload.adminId}`,
+            createdAt: { gte: fifteenMinutesAgo },
+          },
+        });
+        if (failedAttempts >= 5) {
+          return NextResponse.json(
+            { error: 'Too many incorrect password attempts. Please wait 15 minutes before trying again.' },
+            { status: 429 }
+          );
+        }
+
         const matches = await bcrypt.compare(currentPassword, admin.passwordHash);
         if (!matches) {
+          await prisma.otpRateLimit.create({
+            data: { email: `adminpwdchange:${payload.adminId}`, ip: null },
+          });
           return NextResponse.json({ error: 'Current password is incorrect' }, { status: 400 });
         }
+
+        await prisma.otpRateLimit.deleteMany({
+          where: { email: `adminpwdchange:${payload.adminId}` },
+        });
       }
 
       updateData.passwordHash = await bcrypt.hash(newPassword, 10);

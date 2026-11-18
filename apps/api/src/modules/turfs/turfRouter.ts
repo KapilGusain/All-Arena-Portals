@@ -8,7 +8,7 @@ turfRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { city, search } = req.query;
 
-    const where: Record<string, unknown> = { isActive: true };
+    const where: Record<string, unknown> = { isActive: true, approvalStatus: 'APPROVED' };
     if (city && typeof city === 'string') {
       where.city = { contains: city };
     }

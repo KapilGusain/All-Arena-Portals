@@ -38,13 +38,38 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // ── Brute-force protection ─────────────────────────────────────────────────
+    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
+    const failedAttempts = await prisma.otpRateLimit.count({
+      where: {
+        email: `adminlogin:${trimmedEmail}`,
+        createdAt: { gte: fifteenMinutesAgo },
+      },
+    });
+
+    if (failedAttempts >= 5) {
+      return NextResponse.json(
+        { error: 'Too many failed login attempts. Please wait 15 minutes before trying again.' },
+        { status: 429 }
+      );
+    }
+
     const isValid = await bcrypt.compare(password, admin.passwordHash);
     if (!isValid) {
+      // Log failed attempt
+      await prisma.otpRateLimit.create({
+        data: { email: `adminlogin:${trimmedEmail}`, ip: null },
+      });
       return NextResponse.json(
         { error: 'Invalid password. Please check your credentials.' },
         { status: 401 }
       );
     }
+
+    // Clear failed login attempts on success
+    await prisma.otpRateLimit.deleteMany({
+      where: { email: `adminlogin:${trimmedEmail}` },
+    });
 
     const token = signAdminToken({
       adminId: admin.id,
