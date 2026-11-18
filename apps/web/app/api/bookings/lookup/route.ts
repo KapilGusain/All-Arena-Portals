@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
       where: { userPhone: phone, bookingRef: ref },
       include: {
         turf: {
-          select: { name: true, location: true, images: true, city: true },
+          select: { id: true, name: true, location: true, images: true, city: true, slug: true },
         },
       },
     });

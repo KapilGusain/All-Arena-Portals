@@ -83,6 +83,37 @@ export default function TurfDetailPage({ params }: PageProps) {
   const [tab, setTab] = useState<'overview' | 'book'>('overview');
   const [bookedHoursByDate, setBookedHoursByDate] = useState<Record<string, number[]>>({});
   const [realtimeNotice, setRealtimeNotice] = useState<string | null>(null);
+  const [shareToast, setShareToast] = useState<string | null>(null);
+
+  const handleShareTurf = async () => {
+    if (!turf) return;
+    const cleanSlug = turf.slug || slugify(turf.name) || turf.id;
+    const shareUrl = typeof window !== 'undefined'
+      ? `${window.location.origin}/turfs/${cleanSlug}`
+      : `/turfs/${cleanSlug}`;
+
+    const shareData = {
+      title: `${turf.name} — Sports Arena on AllArena`,
+      text: `⚽ Check out ${turf.name} in ${turf.location}, ${turf.city}! Rate: ${formatCurrency(turf.pricePerHour)}/hr. Book instant slots online:`,
+      url: shareUrl,
+    };
+
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share(shareData);
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') {
+          await navigator.clipboard.writeText(shareUrl);
+          setShareToast('Link copied to clipboard! 📋');
+          setTimeout(() => setShareToast(null), 3000);
+        }
+      }
+    } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareToast('Link copied to clipboard! 📋');
+      setTimeout(() => setShareToast(null), 3000);
+    }
+  };
 
   // Fetch turf from DB
   useEffect(() => {
@@ -224,6 +255,12 @@ export default function TurfDetailPage({ params }: PageProps) {
           {realtimeNotice}
         </div>
       )}
+      {/* Share Toast Notice */}
+      {shareToast && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-accent text-black font-bold text-xs py-2 px-4 rounded-full shadow-xl border border-white/20 animate-fade-in flex items-center gap-1.5">
+          <span>{shareToast}</span>
+        </div>
+      )}
       <header className="sticky top-0 z-40 bg-[rgba(13,15,20,0.9)] backdrop-blur-md border-b border-border py-3 px-4 flex items-center gap-3">
         <Link
           href="/"
@@ -238,17 +275,27 @@ export default function TurfDetailPage({ params }: PageProps) {
           </div>
           <div className="text-[11px] text-text-muted">{turf.location}</div>
         </div>
-        {turf.mapUrl && (
-          <a
-            href={turf.mapUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Open in maps"
-            className="flex items-center justify-center w-9.5 h-9.5 bg-elevated border border-border rounded-md text-lg shrink-0 transition-colors hover:border-accent"
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            onClick={handleShareTurf}
+            aria-label="Share arena link"
+            title="Share this arena"
+            className="flex items-center justify-center w-9.5 h-9.5 bg-elevated border border-border rounded-md text-base shrink-0 transition-colors hover:border-accent hover:text-accent cursor-pointer"
           >
-            🗺️
-          </a>
-        )}
+            📤
+          </button>
+          {turf.mapUrl && (
+            <a
+              href={turf.mapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open in maps"
+              className="flex items-center justify-center w-9.5 h-9.5 bg-elevated border border-border rounded-md text-lg shrink-0 transition-colors hover:border-accent"
+            >
+              🗺️
+            </a>
+          )}
+        </div>
       </header>
 
       <main className={tab === 'book' ? 'pb-38.75' : 'pb-24'}>
@@ -375,13 +422,20 @@ export default function TurfDetailPage({ params }: PageProps) {
               </div>
             )}
 
-            <div className="px-4 pb-5">
+            <div className="px-4 pb-5 flex flex-col sm:flex-row gap-2.5">
               <button
-                className="w-full flex items-center justify-center gap-2 bg-accent text-black font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-[52px] hover:bg-[#1aff88] hover:shadow-[0_6px_28px_rgba(0,230,118,0.45)] hover:-translate-y-px"
+                className="flex-1 flex items-center justify-center gap-2 bg-accent text-black font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-[52px] hover:bg-[#1aff88] hover:shadow-[0_6px_28px_rgba(0,230,118,0.45)] hover:-translate-y-px"
                 onClick={() => setTab('book')}
                 id="go-to-book-tab"
               >
                 📅 Check Availability &amp; Book
+              </button>
+              <button
+                onClick={handleShareTurf}
+                type="button"
+                className="flex items-center justify-center gap-2 bg-elevated border border-border text-text-primary font-display font-bold text-[14px] py-3 px-5 rounded-full cursor-pointer transition-all hover:border-accent hover:text-accent shrink-0 min-h-[52px]"
+              >
+                <span>📤</span> Share Arena
               </button>
             </div>
           </div>

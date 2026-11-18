@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Navbar from '@/components/ui/Navbar';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import { formatHourRange, DEFAULT_TURF_IMAGE } from '@/lib/utils';
+import { formatHourRange, DEFAULT_TURF_IMAGE, slugify } from '@/lib/utils';
 import { ImProfile } from "react-icons/im";
 
 // Types
@@ -13,7 +13,7 @@ interface BookingFromDB {
   id: string;
   bookingRef: string;
   turfId: string;
-  turf: { name: string; location: string; images: string[]; city: string } | null;
+  turf: { id?: string; name: string; location: string; images: string[]; city: string; slug?: string | null } | null;
   userName: string;
   userPhone: string;
   date: string;
@@ -163,6 +163,8 @@ function CancelBookingModal({
 function BookingCard({ b, onCancel }: { b: BookingFromDB; onCancel?: (b: BookingFromDB) => void }) {
   const rawImage = b.turf?.images?.[0]?.trim() || DEFAULT_TURF_IMAGE;
   const [imgSrc, setImgSrc] = useState(rawImage);
+  const turfSlug = b.turf?.slug || (b.turf?.name ? slugify(b.turf.name) : b.turfId);
+  const turfUrl = `/turfs/${turfSlug}`;
 
   // Check if the booking's last slot has already ended
   const isEnded = (() => {
@@ -178,19 +180,33 @@ function BookingCard({ b, onCancel }: { b: BookingFromDB; onCancel?: (b: Booking
 
   return (
     <div className="bg-elevated border border-border rounded-2xl overflow-hidden shadow-lg animate-fade-in">
-      <div className="relative h-28 overflow-hidden bg-card">
+      <Link
+        href={turfUrl}
+        className="block relative h-32 overflow-hidden bg-[#0a0d14] cursor-pointer group"
+        title="Open turf details"
+      >
+        <div
+          className="absolute inset-0 bg-center bg-cover blur-lg opacity-25 scale-110 pointer-events-none"
+          style={{ backgroundImage: `url(${imgSrc})` }}
+        />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={imgSrc} alt={b.turf?.name ?? 'Turf'} onError={() => setImgSrc(DEFAULT_TURF_IMAGE)}
-          className="w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent" />
-        <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-end justify-between">
+        <img
+          src={imgSrc}
+          alt={b.turf?.name ?? 'Turf'}
+          onError={() => setImgSrc(DEFAULT_TURF_IMAGE)}
+          className="relative z-1 w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
+        />
+        <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/30 to-transparent z-2" />
+        <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-end justify-between z-3">
           <div>
-            <p className="font-display font-extrabold text-white text-sm leading-tight">{b.turf?.name ?? 'Sports Turf'}</p>
+            <p className="font-display font-extrabold text-white text-sm leading-tight group-hover:text-accent transition-colors">
+              {b.turf?.name ?? 'Sports Turf'} →
+            </p>
             <p className="text-[11px] text-text-secondary mt-0.5">📍 {b.turf?.location ?? 'Location'}</p>
           </div>
           <StatusBadge status={displayStatus} />
         </div>
-      </div>
+      </Link>
       <div className="p-3.5 space-y-2.5">
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div className="bg-card border border-border/60 rounded-xl p-2.5">
@@ -217,14 +233,22 @@ function BookingCard({ b, onCancel }: { b: BookingFromDB; onCancel?: (b: Booking
           <span className="text-text-secondary">Amount Paid</span>
           <span className="font-display font-extrabold text-white">₹{b.totalAmount.toLocaleString('en-IN')}</span>
         </div>
-        {displayStatus === 'CONFIRMED' && !isEnded && onCancel && (
-          <button
-            onClick={() => onCancel(b)}
-            className="w-full mt-1 py-2 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 text-xs font-semibold hover:bg-red-500/20 transition-colors cursor-pointer"
+        <div className="flex items-center gap-2 pt-1 border-t border-border/40">
+          <Link
+            href={turfUrl}
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-accent/15 border border-accent/30 text-accent font-semibold text-xs hover:bg-accent hover:text-black transition-all cursor-pointer no-underline"
           >
-            🚫 Cancel Booking
-          </button>
-        )}
+            <span>🏟️</span> Open Turf Page
+          </Link>
+          {displayStatus === 'CONFIRMED' && !isEnded && onCancel && (
+            <button
+              onClick={() => onCancel(b)}
+              className="py-2 px-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 text-xs font-semibold hover:bg-red-500/20 transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -357,7 +381,13 @@ function UnauthenticatedView() {
                   ₹{lookupResult.totalAmount.toLocaleString('en-IN')}
                 </p>
               </div>
-              <div className="mt-3 pt-3 border-t border-border">
+              <div className="mt-3 pt-3 border-t border-border flex flex-col gap-2">
+                <Link
+                  href={`/turfs/${lookupResult.turf?.slug || (lookupResult.turf?.name ? slugify(lookupResult.turf.name) : lookupResult.turfId)}`}
+                  className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-accent text-black font-bold text-xs hover:bg-[#1aff88] transition-all no-underline shadow-[0_2px_12px_rgba(0,230,118,0.3)]"
+                >
+                  <span>🏟️</span> Open Turf Page →
+                </Link>
                 <p className="text-[11px] text-text-muted text-center">
                   Want full booking history?{' '}
                   <Link href="/register" className="text-accent underline underline-offset-2">Create a free account</Link>

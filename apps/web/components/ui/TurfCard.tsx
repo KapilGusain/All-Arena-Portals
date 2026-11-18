@@ -49,13 +49,18 @@ export default function TurfCard({ turf, delay = 0 }: TurfCardProps) {
       aria-label={`${turf.name} in ${turf.location} — ${formatCurrency(turf.pricePerHour)} per hour`}
     >
       {/* Image */}
-      <div className="relative h-45 overflow-hidden bg-elevated">
+      <div className="relative h-48 overflow-hidden bg-[#0a0d14] flex items-center justify-center">
+        {/* Ambient blurred backdrop so letterbox margins blend seamlessly */}
+        <div
+          className="absolute inset-0 bg-center bg-cover blur-xl opacity-25 scale-125 pointer-events-none"
+          style={{ backgroundImage: `url(${imgSrc})` }}
+        />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={imgSrc}
           alt={`${turf.name} turf`}
           onError={() => setImgSrc(DEFAULT_TURF_IMAGE)}
-          className="w-full h-full object-cover transition-transform duration-400 ease-in-out group-hover:scale-[1.04]"
+          className="relative z-1 max-h-full max-w-full object-contain transition-transform duration-400 ease-in-out group-hover:scale-[1.03]"
         />
         {/* Badge */}
         {turf.badge && (

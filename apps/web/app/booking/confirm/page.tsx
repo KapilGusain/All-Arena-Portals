@@ -1,13 +1,14 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { Suspense } from 'react';
+import { useState, Suspense } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/ui/Navbar';
 import { formatCurrency, formatDate, formatHour } from '@/lib/utils';
 
 function ConfirmContent() {
   const params = useSearchParams();
+  const [copyToast, setCopyToast] = useState(false);
 
   const bookingId = params.get('id') ?? 'TRF-XXXXXXXX';
   const turfName = params.get('turf') ?? 'Your Turf';
@@ -33,8 +34,55 @@ function ConfirmContent() {
       ? `${formatHour(slots[0])} – ${formatHour(slots[slots.length - 1] + 1)} (${slots.length} hrs)`
       : '—';
 
+  const formattedShareMessage = [
+    `⚽ *AllArena Turf Booking Confirmed!*`,
+    `━━━━━━━━━━━━━━━━━━━━━━━━━`,
+    `🏟️ *Venue:* ${turfName}`,
+    location ? `📍 *Location:* ${location}` : '',
+    `📅 *Date:* ${date ? formatDate(date) : '—'}`,
+    `⏰ *Time Slot:* ${timeDisplay}`,
+    name ? `👤 *Booked By:* ${name}` : '',
+    `🎫 *Booking ID:* ${bookingId}`,
+    wasOnlinePayment ? `✅ *Advance Paid:* ${formatCurrency(paid)} (via Razorpay)` : '',
+    wasOnlinePayment && dueAtVenue > 0
+      ? `💰 *Due at Venue:* ${formatCurrency(dueAtVenue)} (Pay to turf owner)`
+      : `💰 *Total Amount:* ${formatCurrency(amount)}`,
+    paymentId ? `💳 *Payment Ref:* ${paymentId}` : '',
+    `⚡ *Status:* Confirmed & Locked`,
+    `━━━━━━━━━━━━━━━━━━━━━━━━━`,
+    `Show this booking reference upon arrival at the venue.`,
+    `Book your games on AllArena! 🚀`,
+  ].filter(Boolean).join('\n');
+
+  const handleShare = async () => {
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: `Booking Confirmed: ${turfName} (${bookingId})`,
+          text: formattedShareMessage,
+        });
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') {
+          await navigator.clipboard.writeText(formattedShareMessage);
+          setCopyToast(true);
+          setTimeout(() => setCopyToast(false), 3500);
+        }
+      }
+    } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(formattedShareMessage);
+      setCopyToast(true);
+      setTimeout(() => setCopyToast(false), 3500);
+    }
+  };
+
   return (
     <main className="flex flex-col min-h-dvh pt-6 px-4 pb-25 max-w-md mx-auto">
+      {/* Toast Notice */}
+      {copyToast && (
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-accent text-black font-extrabold text-xs py-2.5 px-4 rounded-full shadow-2xl border border-white/20 animate-fade-in flex items-center gap-2">
+          <span>📋 Full booking details copied to clipboard!</span>
+        </div>
+      )}
       {/* ── Success Icon ── */}
       <div className="mt-8 mb-7 text-center">
         <div
@@ -168,21 +216,11 @@ function ConfirmContent() {
           🏟️ Explore More Turfs
         </Link>
         <button
-          className="flex items-center justify-center gap-1.5 bg-transparent text-text-secondary font-body font-medium text-sm py-2.5 px-4 rounded-full border border-border cursor-pointer transition-all duration-200 min-h-11 hover:border-accent hover:text-accent"
-          onClick={() => {
-            if (navigator.share) {
-              navigator.share({
-                title: 'AllArena Turf Booking',
-                text: `I booked ${turfName} on ${date}! Ref: ${bookingId}`,
-              });
-            } else {
-              navigator.clipboard.writeText(bookingId);
-              alert('Booking ID copied!');
-            }
-          }}
+          className="flex items-center justify-center gap-2 bg-transparent text-text-primary font-display font-semibold text-sm py-3 px-5 rounded-full border border-border cursor-pointer transition-all duration-200 min-h-12 hover:border-accent hover:text-accent"
+          onClick={handleShare}
           id="share-booking-btn"
         >
-          📤 Share / Copy Booking ID
+          <span>📤</span> Share Full Booking Details
         </button>
       </div>
     </main>
