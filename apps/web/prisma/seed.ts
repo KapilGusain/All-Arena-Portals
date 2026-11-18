@@ -1,11 +1,12 @@
 import dotenv from "dotenv";
 import path from "path";
 
-const envPath = path.resolve(process.cwd(), "../../.env");
+dotenv.config();
+dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
+dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
-dotenv.config({ path: envPath });
-
-import prisma from '@turf/db';
+import { PrismaClient } from "@prisma/client";
+const prisma = new PrismaClient();
 
 const OWNERS = [
   {

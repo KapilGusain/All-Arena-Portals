@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     result.database = {
       status: 'online',
       latencyMs: dbLatency,
-      details: `Aiven MySQL 8.0 (${dbLatency}ms round-trip)`,
+      details: `TiDB Cloud Serverless (${dbLatency}ms round-trip)`,
       ok: true,
     };
   } catch (err: any) {
