@@ -22,6 +22,7 @@ interface BookingFromAPI {
 interface TurfData {
   id: string;
   name: string;
+  slug?: string | null;
   approvalStatus: string;
   isActive: boolean;
 }
@@ -51,7 +52,7 @@ const statusLabel: Record<string, string> = {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { owner } = useOwnerAuth();
+  const { owner, refreshSession } = useOwnerAuth();
   const ownerId = owner?.id;
   const [bookings, setBookings] = useState<BookingFromAPI[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,19 +63,50 @@ export default function DashboardPage() {
     if (!ownerId) return;
     setLoading(true);
     try {
-      const turfRes = await fetch(`/api/turf?ownerId=${ownerId}`);
+      const [turfRes, meRes] = await Promise.all([
+        fetch(`/api/turf?ownerId=${ownerId}`),
+        fetch('/api/auth/me'),
+      ]);
+
+      let latestOwnerStatus = owner?.status;
+      if (meRes.ok) {
+        const meData = await meRes.json();
+        if (meData.owner) {
+          refreshSession(meData.owner);
+          latestOwnerStatus = meData.owner.status;
+        }
+      }
+
       const turfData = await turfRes.json();
       const fetchedTurf: TurfData | null = turfData.turf
         ? {
             id: turfData.turf.id,
             name: turfData.turf.name,
+            slug: turfData.turf.slug,
             approvalStatus: turfData.turf.approvalStatus,
             isActive: turfData.turf.isActive,
           }
         : null;
       setTurf(fetchedTurf);
 
-      if (fetchedTurf?.approvalStatus === 'APPROVED') {
+      if (fetchedTurf) {
+        refreshSession({
+          turfs: [
+            {
+              id: fetchedTurf.id,
+              name: fetchedTurf.name,
+              slug: fetchedTurf.slug,
+              approvalStatus: fetchedTurf.approvalStatus,
+              isActive: fetchedTurf.isActive,
+            },
+          ],
+        });
+      }
+
+      const isApprovedStatus =
+        fetchedTurf?.approvalStatus === 'APPROVED' || latestOwnerStatus === 'APPROVED';
+
+      if (isApprovedStatus) {
         const res = await fetch(`/api/bookings?ownerId=${ownerId}`);
         const d = await res.json();
         setBookings(d.bookings ?? []);
@@ -84,7 +116,7 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [ownerId]);
+  }, [ownerId, owner?.status, refreshSession]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -118,11 +150,25 @@ export default function DashboardPage() {
 
   if (!owner) return null;
 
-  const turfApprovalStatus = turf?.approvalStatus;
-  const isApproved = turfApprovalStatus === 'APPROVED';
-  const isPending = turfApprovalStatus === 'PENDING_REVIEW';
-  const isRejected = turfApprovalStatus === 'REJECTED';
-  const noTurf = turf === null;
+  const currentTurf = turf || owner?.turfs?.[0];
+  const turfApprovalStatus = currentTurf?.approvalStatus;
+  const isApproved = turfApprovalStatus === 'APPROVED' || owner?.status === 'APPROVED';
+  const isPending = turfApprovalStatus === 'PENDING_REVIEW' && !isApproved;
+  const isRejected = turfApprovalStatus === 'REJECTED' && !isApproved;
+  const noTurf = turf === null && (!owner?.turfs || owner.turfs.length === 0);
+
+  const webBaseUrl =
+    process.env.NEXT_PUBLIC_WEB_URL ||
+    (typeof window !== 'undefined' && window.location.hostname === 'localhost'
+      ? 'http://localhost:3000'
+      : typeof window !== 'undefined'
+      ? `${window.location.protocol}//${window.location.hostname}:3000`
+      : 'http://localhost:3000');
+
+  const turfSlugOrId = currentTurf?.slug || currentTurf?.id;
+  const bookingPageUrl = turfSlugOrId
+    ? `${webBaseUrl}/turfs/${encodeURIComponent(turfSlugOrId)}`
+    : '#';
 
   const confirmed = bookings.filter((b) => b.status === 'CONFIRMED');
   const completed = bookings.filter((b) => b.status === 'COMPLETED');
@@ -151,12 +197,51 @@ export default function DashboardPage() {
       )}
 
       {/* Header */}
-      <div className="mb-6 animate-fade-in-up">
-        <div className="text-[13px] text-text-secondary mb-1">Welcome back 👋</div>
-        <h1 className="font-display text-2xl md:text-3xl font-extrabold text-text-primary">
-          {owner.name}
-        </h1>
-        <div className="text-sm text-text-secondary mt-1">{owner.email} · {owner.phone}</div>
+      <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 animate-fade-in-up">
+        <div>
+          <div className="text-[13px] text-text-secondary mb-1">Welcome back 👋</div>
+          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-text-primary">
+            {owner.name}
+          </h1>
+          <div className="text-sm text-text-secondary mt-1">{owner.email} · {owner.phone}</div>
+        </div>
+
+        {/* Right side: Turf Name & Visit Booking Page Button */}
+        {currentTurf?.name ? (
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 bg-card border border-border rounded-2xl p-3 sm:px-4 sm:py-3 shadow-sm">
+            <div className="min-w-0">
+              <div className="text-[11px] uppercase tracking-wider text-text-muted font-bold flex items-center gap-1.5">
+                <span>🏟️</span>
+                <span>Arena</span>
+                {isApproved && (
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-accent/10 text-accent border border-accent/20">
+                    Live
+                  </span>
+                )}
+              </div>
+              <div
+                className="font-display font-bold text-text-primary text-base sm:text-lg truncate max-w-[200px] sm:max-w-[260px]"
+                title={currentTurf.name}
+              >
+                {currentTurf.name}
+              </div>
+            </div>
+
+            <a
+              href={bookingPageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              id="btn-visit-turf-booking"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-black font-display font-bold text-xs sm:text-sm hover:bg-[#1aff88] transition-all shadow-[0_4px_16px_rgba(0,230,118,0.25)] no-underline cursor-pointer shrink-0"
+              title="Open your turf booking page in a new tab"
+            >
+              <span>Visit Booking Page</span>
+              <span className="text-sm font-black">↗</span>
+            </a>
+          </div>
+        ) : loading ? (
+          <div className="h-14 w-64 bg-elevated border border-border rounded-2xl animate-pulse" />
+        ) : null}
       </div>
 
       {/* Loading skeleton for turf status area */}

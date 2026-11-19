@@ -160,7 +160,7 @@ export default function OwnerLoginPage() {
             <h1 className="text-2xl font-display font-extrabold text-white">
               {mode === 'password' ? 'Owner Sign In' : otpStep === 'email' ? 'OTP Login' : 'Verify Email'}
             </h1>
-            <p className="text-xs text-text-muted mt-1">
+            <p className="text-xs text-text-secondary mt-1">
               {mode === 'password'
                 ? 'Sign in to your AllArena Owner Portal'
                 : otpStep === 'email'
@@ -177,7 +177,7 @@ export default function OwnerLoginPage() {
                 type="button"
                 onClick={() => switchMode(m)}
                 className={`flex-1 py-2.5 text-xs font-bold transition-colors ${
-                  mode === m ? 'bg-accent text-black' : 'bg-elevated text-text-muted hover:text-white'
+                  mode === m ? 'bg-accent text-black' : 'bg-elevated text-text-secondary hover:text-white'
                 }`}
               >
                 {m === 'password' ? '🔑 Password' : '📩 OTP Login'}
@@ -249,7 +249,7 @@ export default function OwnerLoginPage() {
                   </span>
                 ) : 'Enter Dashboard →'}
               </button>
-              <p className="text-center text-xs text-text-muted pt-1">
+              <p className="text-center text-xs text-text-secondary pt-1">
                 Don&apos;t have an account?{' '}
                 <Link href="/register" className="text-accent font-bold hover:underline">Register here</Link>
               </p>
@@ -282,7 +282,7 @@ export default function OwnerLoginPage() {
                   </span>
                 ) : isLocked ? 'Daily Limit Reached 🔒' : 'Send OTP Code ⚡'}
               </button>
-              <p className="text-center text-xs text-text-muted">
+              <p className="text-center text-xs text-text-secondary">
                 Don&apos;t have an account?{' '}
                 <Link href="/register" className="text-accent font-bold hover:underline">Register here</Link>
               </p>
@@ -294,7 +294,7 @@ export default function OwnerLoginPage() {
             <form onSubmit={handleVerifyOtp} className="space-y-5 animate-fade-in">
               <div className="flex items-center justify-between bg-elevated border border-border/80 rounded-xl p-3 text-xs">
                 <div className="truncate pr-2">
-                  <span className="text-text-muted block text-[10px] uppercase font-bold">Code sent to:</span>
+                  <span className="text-text-secondary block text-[10px] uppercase font-bold">Code sent to:</span>
                   <span className="font-semibold text-white">{otpEmail}</span>
                 </div>
                 <button type="button" onClick={() => { setOtpStep('email'); setOtp(['', '', '', '', '', '']); setError(''); }}
@@ -314,7 +314,7 @@ export default function OwnerLoginPage() {
                     />
                   ))}
                 </div>
-                <p className="text-[11px] text-text-muted mt-2 text-center">⏰ Expires in 5 minutes</p>
+                <p className="text-[11px] text-text-secondary mt-2 text-center">⏰ Expires in 5 minutes</p>
               </div>
               <button type="submit" disabled={loading || otp.join('').length < 6}
                 className="w-full bg-accent hover:bg-[#1aff88] text-black font-display font-bold py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_rgba(0,230,118,0.25)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer">
@@ -327,7 +327,7 @@ export default function OwnerLoginPage() {
               </button>
               <div className="text-center pt-2 border-t border-border/40">
                 {cooldown > 0 ? (
-                  <span className="text-xs text-text-muted">Resend in <strong className="text-accent font-mono">{cooldown}s</strong></span>
+                  <span className="text-xs text-text-secondary">Resend in <strong className="text-accent font-mono">{cooldown}s</strong></span>
                 ) : isLocked ? (
                   <span className="text-xs text-red-400 font-semibold">Daily limit reached. Try again tomorrow.</span>
                 ) : (
@@ -341,7 +341,7 @@ export default function OwnerLoginPage() {
           )}
         </div>
 
-        <p className="text-center text-[11px] text-text-muted mt-4">
+        <p className="text-center text-[11px] text-text-secondary mt-4">
           AllArena Owner Portal · Secure access for venue managers
         </p>
       </div>

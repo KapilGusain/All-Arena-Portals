@@ -370,7 +370,7 @@ export default function AdminSettingsPage() {
             <div className="space-y-2.5 text-xs">
               <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-white font-medium">Aiven MySQL Database</p>
+                  <p className="text-white font-medium">TiDB Cloud Database</p>
                   <p className="text-[10px] text-slate-500">{systemStatus?.database.details || 'Connecting...'}</p>
                 </div>
                 <span className={`font-semibold shrink-0 ${systemStatus?.database.ok ? 'text-emerald-400' : 'text-red-400'}`}>
@@ -415,7 +415,7 @@ export default function AdminSettingsPage() {
             <h3 className="font-bold text-white text-base">Environment Configuration Reference</h3>
             <div className="space-y-3 text-sm">
               {[
-                { key: 'DATABASE_URL', desc: 'Aiven MySQL connection pool with pool_timeout & connection_limit', file: '.env (root)' },
+                { key: 'DATABASE_URL', desc: 'TiDB Cloud Serverless connection pool with sslaccept=strict & connection_limit', file: '.env (root)' },
                 { key: 'GMAIL_USER', desc: 'Sender Gmail for booking alerts & OTP authentication', file: 'apps/admin/.env' },
                 { key: 'GMAIL_APP_PASSWORD', desc: '16-character Google App Password (2FA enabled)', file: 'apps/admin/.env' },
                 { key: 'JWT_SECRET', desc: 'Cryptographic secret for signing admin httpOnly session tokens', file: 'apps/admin/.env' },

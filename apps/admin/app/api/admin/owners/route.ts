@@ -82,7 +82,7 @@ export async function PATCH(request: NextRequest) {
     // Keep owner's turfs in sync when approving/rejecting from owner actions
     if (status === 'APPROVED') {
       await prisma.turf.updateMany({
-        where: { ownerId, approvalStatus: 'PENDING_REVIEW' },
+        where: { ownerId, approvalStatus: { not: 'APPROVED' } },
         data: { approvalStatus: 'APPROVED', isActive: true },
       });
     } else if (status === 'REJECTED') {

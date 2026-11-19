@@ -96,8 +96,16 @@ exports.ownerRouter.patch('/turf', async (req, res, next) => {
             data.amenities = JSON.stringify(amenities);
         if (images !== undefined)
             data.images = JSON.stringify(images);
-        if (isActive !== undefined)
+        if (isActive !== undefined) {
+            // Only allow setting isActive=true if turf is APPROVED
+            if (isActive === true) {
+                if (existing.approvalStatus !== 'APPROVED') {
+                    res.status(403).json({ success: false, error: 'Cannot activate a turf that has not been approved' });
+                    return;
+                }
+            }
             data.isActive = isActive;
+        }
         const updated = await db_1.default.turf.update({
             where: { id },
             data,

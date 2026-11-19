@@ -238,7 +238,7 @@ function BookingCard({ b, onCancel }: { b: BookingFromDB; onCancel?: (b: Booking
             href={turfUrl}
             className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-accent/15 border border-accent/30 text-accent font-semibold text-xs hover:bg-accent hover:text-black transition-all cursor-pointer no-underline"
           >
-            <span>🏟️</span> Open Turf Page
+            <span>🏟️</span> Open Arena Page
           </Link>
           {displayStatus === 'CONFIRMED' && !isEnded && onCancel && (
             <button

@@ -5,7 +5,7 @@ import { sendOtpEmail } from '@/lib/email';
 
 const COOLDOWN_SECONDS = 60;
 const MAX_ATTEMPTS_PER_DAY = 5;
-const OTP_EXPIRY_MINUTES = 5;
+const OTP_EXPIRY_MINUTES = 2;
 
 function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get('x-forwarded-for');
@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
       data: { verified: true }, // mark previous OTPs as consumed so only latest is valid
     });
 
-    // 6. Store new OTP in DB with strict 5-min expiration window
+    // 6. Store new OTP in DB with strict 2-min expiration window
     await prisma.emailOtp.create({
       data: {
         email: trimmedEmail,

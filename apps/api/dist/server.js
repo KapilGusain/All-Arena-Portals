@@ -24,6 +24,8 @@ const app = (0, express_1.default)();
 exports.app = app;
 const server = http_1.default.createServer(app);
 exports.server = server;
+// Disable X-Powered-By header
+app.disable('x-powered-by');
 const defaultAllowedOrigins = [
     'http://localhost:3000',
     'http://localhost:3001',
@@ -59,6 +61,12 @@ exports.io = io;
 const PORT = process.env.PORT || 5000;
 // Middleware
 app.use((0, cors_1.default)(corsOptions));
+app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+});
 app.use(express_1.default.json());
 app.use(logger_1.loggerMiddleware);
 // Socket setup
@@ -83,14 +91,31 @@ app.post('/api/realtime/broadcast', (req, res) => {
         res.status(400).json({ success: false, error: 'Event name required' });
         return;
     }
-    if (turfId) {
-        io.to(`turf:${turfId}`).emit(event, payload);
+    // CRITICAL PRIVACY CONTROL:
+    // Customer personal details (booking_created) must NEVER be broadcast to public turf rooms.
+    if (event === 'booking_created') {
+        if (ownerId) {
+            io.to(`owner:${ownerId}`).emit('booking_created', payload);
+        }
     }
-    if (ownerId) {
-        io.to(`owner:${ownerId}`).emit(event, payload);
+    else if (event === 'slot_updated') {
+        if (turfId) {
+            io.to(`turf:${turfId}`).emit('slot_updated', payload);
+        }
+        if (ownerId) {
+            io.to(`owner:${ownerId}`).emit('slot_updated', payload);
+        }
     }
-    if (!turfId && !ownerId) {
-        io.emit(event, payload);
+    else {
+        if (turfId) {
+            io.to(`turf:${turfId}`).emit(event, payload);
+        }
+        if (ownerId) {
+            io.to(`owner:${ownerId}`).emit(event, payload);
+        }
+        if (!turfId && !ownerId) {
+            io.emit(event, payload);
+        }
     }
     res.json({ success: true });
 });

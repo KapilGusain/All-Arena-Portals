@@ -26,9 +26,10 @@ export default function Sidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-  // Determine which nav items to show based on turf approval status
-  const turfApproved = owner?.turfs?.[0]?.approvalStatus === 'APPROVED';
-  const NAV_ITEMS = turfApproved
+  // Determine which nav items to show based on owner approval status or turf approval status
+  const turfApproved = owner?.turfs?.some((t) => t.approvalStatus === 'APPROVED') || owner?.turfs?.[0]?.approvalStatus === 'APPROVED';
+  const isApproved = owner?.status === 'APPROVED' || turfApproved;
+  const NAV_ITEMS = isApproved
     ? [
         { href: '/dashboard', icon: '📊', label: 'Dashboard' },
         { href: '/my-turf', icon: '🏟️', label: 'My Turf' },

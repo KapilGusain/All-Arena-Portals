@@ -233,7 +233,7 @@ export default function AdminDashboardPage() {
             {/* Database Ping */}
             <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 flex justify-between items-center gap-2">
               <div className="min-w-0">
-                <p className="text-slate-200 font-medium">Database (MySQL / Aiven)</p>
+                <p className="text-slate-200 font-medium">Database (TiDB Cloud)</p>
                 <p className="text-[10px] text-slate-500 truncate">
                   {systemStatus?.database.details || 'Executing live query...'}
                 </p>

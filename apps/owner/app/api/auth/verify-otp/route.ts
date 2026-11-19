@@ -56,7 +56,17 @@ export async function POST(request: NextRequest) {
     // ── Resolve owner ─────────────────────────────────────────────────────────
     let owner = await prisma.owner.findUnique({
       where: { email: trimmedEmail },
-      include: { turfs: { select: { id: true, name: true } } },
+      include: {
+        turfs: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            approvalStatus: true,
+            isActive: true,
+          },
+        },
+      },
     });
 
     if (!owner) {
@@ -67,7 +77,17 @@ export async function POST(request: NextRequest) {
     owner = await prisma.owner.update({
       where: { id: owner.id },
       data: { emailVerified: true },
-      include: { turfs: { select: { id: true, name: true } } },
+      include: {
+        turfs: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            approvalStatus: true,
+            isActive: true,
+          },
+        },
+      },
     });
 
     // ── Sign JWT ──────────────────────────────────────────────────────────────

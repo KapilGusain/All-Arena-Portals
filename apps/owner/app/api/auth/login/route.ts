@@ -18,7 +18,17 @@ export async function POST(request: NextRequest) {
 
     const owner = await prisma.owner.findUnique({
       where: { email: trimmedEmail },
-      include: { turfs: { select: { id: true, name: true } } },
+      include: {
+        turfs: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            approvalStatus: true,
+            isActive: true,
+          },
+        },
+      },
     });
 
     // Not found

@@ -11,7 +11,7 @@ import { formatCurrency, getNext14Days, slugify } from '@/lib/utils';
 import { TbPlayFootball } from 'react-icons/tb';
 import { RxDimensions } from 'react-icons/rx';
 import { FaPeopleLine } from 'react-icons/fa6';
-import { FaMapMarkedAlt } from 'react-icons/fa';
+import { FaMapMarkedAlt, FaShareAlt, FaMapMarkerAlt } from 'react-icons/fa';
 import { faCalendarPlus } from '@fortawesome/free-solid-svg-icons/faCalendarPlus';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCalendarCheck } from '@fortawesome/free-solid-svg-icons/faCalendarCheck';
@@ -280,9 +280,9 @@ export default function TurfDetailPage({ params }: PageProps) {
             onClick={handleShareTurf}
             aria-label="Share arena link"
             title="Share this arena"
-            className="flex items-center justify-center w-9.5 h-9.5 bg-elevated border border-border rounded-md text-base shrink-0 transition-colors hover:border-accent hover:text-accent cursor-pointer"
+            className="flex items-center justify-center w-9.5 h-9.5 bg-elevated border border-border rounded-md shrink-0 transition-colors hover:border-accent hover:text-accent cursor-pointer text-gray-300 text-lg"
           >
-            📤
+            <FaShareAlt />
           </button>
           {turf.mapUrl && (
             <a
@@ -290,9 +290,9 @@ export default function TurfDetailPage({ params }: PageProps) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Open in maps"
-              className="flex items-center justify-center w-9.5 h-9.5 bg-elevated border border-border rounded-md text-lg shrink-0 transition-colors hover:border-accent"
+              className="flex items-center justify-center w-9.5 h-9.5 bg-elevated border border-border rounded-md shrink-0 transition-colors hover:border-accent text-gray-300 text-lg"
             >
-              🗺️
+              <FaMapMarkerAlt />
             </a>
           )}
         </div>

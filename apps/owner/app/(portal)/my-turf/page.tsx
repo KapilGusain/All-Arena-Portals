@@ -123,6 +123,7 @@ export default function MyTurfPage() {
           {
             id: data.turf.id,
             name: data.turf.name,
+            slug: data.turf.slug,
             approvalStatus: data.turf.approvalStatus,
             isActive: data.turf.isActive,
           },

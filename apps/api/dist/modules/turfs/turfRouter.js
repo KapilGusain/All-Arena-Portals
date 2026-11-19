@@ -11,7 +11,7 @@ exports.turfRouter = (0, express_1.Router)();
 exports.turfRouter.get('/', async (req, res, next) => {
     try {
         const { city, search } = req.query;
-        const where = { isActive: true };
+        const where = { isActive: true, approvalStatus: 'APPROVED' };
         if (city && typeof city === 'string') {
             where.city = { contains: city };
         }

@@ -336,6 +336,7 @@ export default function SetupTurfPage() {
           {
             id: data.turf.id,
             name: data.turf.name,
+            slug: data.turf.slug,
             approvalStatus: 'PENDING_REVIEW',
             isActive: false,
           },

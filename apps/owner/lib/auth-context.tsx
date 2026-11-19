@@ -8,7 +8,7 @@ export interface OwnerSession {
   phone: string;
   email: string;
   status: string;
-  turfs: { id: string; name: string; approvalStatus?: string; isActive?: boolean }[];
+  turfs: { id: string; name: string; slug?: string | null; approvalStatus?: string; isActive?: boolean }[];
 }
 
 export interface SendOtpResponse {
@@ -40,6 +40,7 @@ interface OwnerAuthContextType {
 
   logout: () => Promise<void>;
   refreshSession: (updated: Partial<OwnerSession>) => void;
+  refreshAuth: () => Promise<OwnerSession | null>;
 }
 
 const OwnerAuthContext = createContext<OwnerAuthContextType | undefined>(undefined);
@@ -174,9 +175,26 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const refreshAuth = async (): Promise<OwnerSession | null> => {
+    try {
+      const res = await fetch('/api/auth/me');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.owner) {
+          setOwner(data.owner);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data.owner));
+          return data.owner;
+        }
+      }
+    } catch (e) {
+      console.error('Failed to refresh owner session', e);
+    }
+    return null;
+  };
+
   return (
     <OwnerAuthContext.Provider
-      value={{ owner, loading, register, verifyRegistrationOtp, loginWithPassword, sendOtp, verifyOtp, logout, refreshSession }}
+      value={{ owner, loading, register, verifyRegistrationOtp, loginWithPassword, sendOtp, verifyOtp, logout, refreshSession, refreshAuth }}
     >
       {children}
     </OwnerAuthContext.Provider>

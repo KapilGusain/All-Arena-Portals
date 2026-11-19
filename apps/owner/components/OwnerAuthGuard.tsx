@@ -32,14 +32,15 @@ export default function OwnerAuthGuard({ children }: { children: React.ReactNode
     return null;
   }
 
-  // Check if the current page requires an approved turf
+  // Check if the current page requires an approved turf or owner
   const requiresTurf = TURF_REQUIRED_PATHS.some((p) => pathname.startsWith(p));
 
   if (requiresTurf) {
     const turf = owner.turfs?.[0];
     const turfApprovalStatus = turf?.approvalStatus;
+    const isApproved = owner.status === 'APPROVED' || turfApprovalStatus === 'APPROVED';
 
-    if (!turf || turfApprovalStatus !== 'APPROVED') {
+    if (!isApproved) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-base px-4 py-12">
           <div className="max-w-md w-full bg-elevated border border-border rounded-2xl p-8 text-center shadow-xl space-y-6">

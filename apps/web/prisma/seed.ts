@@ -72,6 +72,8 @@ const TURFS = [
     description: "Green Arena features a premium FIFA-standard artificial turf with state-of-the-art floodlights for night games. Located in the heart of Sector 18, it's easily accessible by metro.",
     featured: true,
     badge: '🔥 Most Booked',
+    isActive: true,
+    approvalStatus: 'APPROVED' as const,
     ownerId: 'owner-01',
   },
   {
@@ -466,6 +468,8 @@ async function main() {
 
       update: {
         ...turfData,
+        isActive: true,
+        approvalStatus: 'APPROVED',
         owner: {
           connect: {
             id: ownerId,
@@ -475,6 +479,8 @@ async function main() {
 
       create: {
         ...turfData,
+        isActive: true,
+        approvalStatus: 'APPROVED',
         owner: {
           connect: {
             id: ownerId,

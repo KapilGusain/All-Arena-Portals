@@ -31,11 +31,11 @@ function ConfirmContent() {
     slots.length === 1
       ? `${formatHour(slots[0])} – ${formatHour(slots[0] + 1)}`
       : slots.length > 1
-      ? `${formatHour(slots[0])} – ${formatHour(slots[slots.length - 1] + 1)} (${slots.length} hrs)`
-      : '—';
+        ? `${formatHour(slots[0])} – ${formatHour(slots[slots.length - 1] + 1)} (${slots.length} hrs)`
+        : '—';
 
   const formattedShareMessage = [
-    `⚽ *AllArena Turf Booking Confirmed!*`,
+    `⚽ *Booking Confirmed!*`,
     `━━━━━━━━━━━━━━━━━━━━━━━━━`,
     `🏟️ *Venue:* ${turfName}`,
     location ? `📍 *Location:* ${location}` : '',

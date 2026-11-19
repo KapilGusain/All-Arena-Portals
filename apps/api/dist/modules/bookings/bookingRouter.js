@@ -14,10 +14,60 @@ function generateRef() {
     const random = Array.from({ length: 8 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
     return `TRF-${random}`;
 }
-// POST /api/bookings — create booking with atomic transaction and DB unique slot constraint
+// POST /api/bookings — RESTRICTED: Requires a JWT token AND a verified PAID Payment record.
 exports.bookingRouter.post('/', async (req, res, next) => {
     try {
-        const { turfId, date, slots, userName, userPhone } = req.body;
+        // ── Auth ──────────────────────────────────────────────────────────────────
+        const authHeader = req.headers.authorization;
+        const token = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+        if (!token) {
+            res.status(401).json({ success: false, error: 'Unauthorized: Authentication required.' });
+            return;
+        }
+        const jwtSecret = process.env.JWT_SECRET;
+        if (!jwtSecret) {
+            res.status(500).json({ success: false, error: 'Server configuration error.' });
+            return;
+        }
+        let jwtPayload;
+        try {
+            jwtPayload = jsonwebtoken_1.default.verify(token, jwtSecret);
+        }
+        catch {
+            res.status(401).json({ success: false, error: 'Unauthorized: Invalid or expired token.' });
+            return;
+        }
+        const { turfId, date, slots, userName, userPhone, paymentRecordId } = req.body;
+        // ── Require a paid Payment record (admins may bypass for walk-in bookings) ─
+        const isAdmin = jwtPayload.role === 'ADMIN';
+        if (!paymentRecordId && !isAdmin) {
+            res.status(403).json({
+                success: false,
+                error: 'Forbidden: A verified payment record is required to create a booking.',
+            });
+            return;
+        }
+        if (paymentRecordId) {
+            const paymentRecord = await db_1.default.payment.findUnique({ where: { id: paymentRecordId } });
+            if (!paymentRecord) {
+                res.status(403).json({ success: false, error: 'Forbidden: Payment record not found.' });
+                return;
+            }
+            if (paymentRecord.status !== 'PAID') {
+                res.status(403).json({
+                    success: false,
+                    error: 'Forbidden: Payment has not been confirmed. Complete your payment via the checkout flow.',
+                });
+                return;
+            }
+            if (paymentRecord.bookingId) {
+                res.status(403).json({
+                    success: false,
+                    error: 'Forbidden: This payment record is already linked to a booking.',
+                });
+                return;
+            }
+        }
         const turf = await db_1.default.turf.findUnique({ where: { id: turfId } });
         if (!turf || !turf.isActive) {
             res.status(404).json({ success: false, error: 'Turf not found or inactive' });
@@ -89,6 +139,13 @@ exports.bookingRouter.post('/', async (req, res, next) => {
                         date,
                         hour: h,
                     },
+                });
+            }
+            // 6. Link payment record if provided
+            if (paymentRecordId) {
+                await tx.payment.update({
+                    where: { id: paymentRecordId },
+                    data: { bookingId: created.id },
                 });
             }
             return created;
