@@ -4,8 +4,8 @@ import crypto from 'crypto';
 import { sendOtpEmail } from '@/lib/email';
 
 const COOLDOWN_SECONDS = 60;
-const MAX_ATTEMPTS_PER_DAY = 3;
-const OTP_EXPIRY_MINUTES = 5;
+const MAX_ATTEMPTS_PER_DAY = 5;
+const OTP_EXPIRY_MINUTES = 2;
 
 function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get('x-forwarded-for');
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `Please wait ${wait} seconds before requesting a new code.`, retryAfter: wait }, { status: 429 });
     }
 
-    // ── Daily cap: 3 per 24h ──────────────────────────────────────────────────
+    // ── Daily cap: 5 per 24h ──────────────────────────────────────────────────
     const [emailCount, ipCount] = await Promise.all([
       prisma.otpRateLimit.count({ where: { email: trimmedEmail, createdAt: { gte: oneDayAgo } } }),
       prisma.otpRateLimit.count({ where: { ip: clientIp, createdAt: { gte: oneDayAgo } } }),
