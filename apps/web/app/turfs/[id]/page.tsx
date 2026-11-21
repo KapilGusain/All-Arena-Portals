@@ -127,14 +127,11 @@ export default function TurfDetailPage({ params }: PageProps) {
           if (cleanSlug && typeof window !== 'undefined' && decodeURIComponent(id) !== cleanSlug) {
             window.history.replaceState(null, '', `/turfs/${cleanSlug}`);
           }
-        } else {
-          notFound();
         }
         setLoading(false);
       })
       .catch(() => {
         setLoading(false);
-        notFound();
       });
   }, [id]);
 

@@ -317,9 +317,9 @@ function LoginForm() {
               />
             </div>
 
-            <div className="bg-elevated/60 border border-border/60 rounded-xl p-3 text-[11px] text-text-secondary flex items-start gap-2">
-              <span className="text-accent shrink-0">🛡️</span>
-              <span>Protected with <strong>60s throttling</strong> and <strong>3 requests/day limit</strong>.</span>
+            <div className="bg-elevated/60 border border-border/60 rounded-xl p-1 text-[11px] text-text-secondary flex items-center justify-center gap-2">
+              <span className="text-accent shrink-0 text-xl">🛡️</span>
+              <span>Protected with <strong>60s throttling</strong></span>
             </div>
 
             <button
@@ -429,7 +429,7 @@ function LoginForm() {
         )}
 
         <div className="mt-6 pt-4 border-t border-border/60 text-center text-xs text-text-muted">
-          Need help? Contact <span className="text-text-primary font-semibold">support@turf.com</span>
+          Need help? Contact <span className="text-text-primary font-semibold">allarena.team@gmail.com</span>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import nodemailer from 'nodemailer';
+import { createTransporter } from '@/lib/email';
 import { authenticateAdmin } from '@/lib/auth-guard';
 
 export async function GET(request: NextRequest) {
@@ -71,16 +72,11 @@ export async function GET(request: NextRequest) {
   }
 
   // 3. Live Email SMTP Handshake
+  const transporter = createTransporter();
   const gmailUser = process.env.GMAIL_USER;
-  const gmailPass = process.env.GMAIL_APP_PASSWORD;
 
-  if (gmailUser && gmailPass) {
+  if (transporter && gmailUser) {
     try {
-      const transporter = nodemailer.createTransport({
-        service: 'gmail',
-        auth: { user: gmailUser, pass: gmailPass },
-      });
-
       // Verify connection with a 2.5s timeout promise
       const verifyPromise = transporter.verify();
       const timeoutPromise = new Promise((_, reject) =>

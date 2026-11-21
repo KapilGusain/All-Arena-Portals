@@ -8,6 +8,19 @@ dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 
+function slugify(text: string): string {
+  if (!text) return '';
+  return text
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[^\w\-]+/g, '')
+    .replace(/\-\-+/g, '-')
+    .replace(/^-+/, '')
+    .replace(/-+$/, '');
+}
+
 const OWNERS = [
   {
     id: "owner-01",
@@ -468,6 +481,7 @@ async function main() {
 
       update: {
         ...turfData,
+        slug: (turfData as { slug?: string }).slug || slugify(turf.name),
         isActive: true,
         approvalStatus: 'APPROVED',
         owner: {
@@ -479,6 +493,7 @@ async function main() {
 
       create: {
         ...turfData,
+        slug: (turfData as { slug?: string }).slug || slugify(turf.name),
         isActive: true,
         approvalStatus: 'APPROVED',
         owner: {

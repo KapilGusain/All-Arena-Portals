@@ -415,7 +415,7 @@ export default function AdminSettingsPage() {
             <h3 className="font-bold text-white text-base">Environment Configuration Reference</h3>
             <div className="space-y-3 text-sm">
               {[
-                { key: 'DATABASE_URL', desc: 'TiDB Cloud Serverless connection pool with sslaccept=strict & connection_limit', file: '.env (root)' },
+                { key: 'DB_URL / DATABASE_URL', desc: 'TiDB Cloud Serverless connection pool with sslaccept=strict & connection_limit', file: '.env (root)' },
                 { key: 'GMAIL_USER', desc: 'Sender Gmail for booking alerts & OTP authentication', file: 'apps/admin/.env' },
                 { key: 'GMAIL_APP_PASSWORD', desc: '16-character Google App Password (2FA enabled)', file: 'apps/admin/.env' },
                 { key: 'JWT_SECRET', desc: 'Cryptographic secret for signing admin httpOnly session tokens', file: 'apps/admin/.env' },

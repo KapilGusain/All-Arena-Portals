@@ -1,8 +1,48 @@
 import nodemailer from 'nodemailer';
+import fs from 'fs';
+import path from 'path';
+import dotenv from 'dotenv';
+
+function resolveFreshEmailConfig(): { user: string; pass: string } {
+  let user = process.env.GMAIL_USER || '';
+  let pass = process.env.GMAIL_APP_PASSWORD || '';
+
+  if (!user || user.includes('kapilgusain24') || !pass) {
+    const candidateDirs = [
+      process.cwd(),
+      path.resolve(process.cwd(), '../..'),
+      path.resolve(__dirname, '../../..'),
+    ];
+
+    for (const dir of candidateDirs) {
+      const envPath = path.join(dir, '.env');
+      if (fs.existsSync(envPath)) {
+        try {
+          const parsed = dotenv.parse(fs.readFileSync(envPath, 'utf-8'));
+          if (parsed.GMAIL_USER && !parsed.GMAIL_USER.includes('kapilgusain24')) {
+            user = parsed.GMAIL_USER;
+            pass = parsed.GMAIL_APP_PASSWORD || pass;
+            process.env.GMAIL_USER = user;
+            process.env.GMAIL_APP_PASSWORD = pass;
+            break;
+          }
+        } catch {
+          // ignore read errors
+        }
+      }
+    }
+  }
+
+  return { user, pass };
+}
+
+// Immediately ensure process.env.GMAIL_USER and GMAIL_APP_PASSWORD are fresh and not stale
+const emailConfig = resolveFreshEmailConfig();
+process.env.GMAIL_USER = emailConfig.user;
+process.env.GMAIL_APP_PASSWORD = emailConfig.pass;
 
 export function createTransporter() {
-  const user = process.env.GMAIL_USER;
-  const pass = process.env.GMAIL_APP_PASSWORD;
+  const { user, pass } = emailConfig;
   if (!user || !pass) return null;
   return nodemailer.createTransport({
     service: 'gmail',

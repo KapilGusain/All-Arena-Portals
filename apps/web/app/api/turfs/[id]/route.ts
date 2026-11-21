@@ -13,17 +13,35 @@ export async function GET(
     const slugVariant = slugify(rawParam);
 
     // Single efficient query: try id, slug, or slugVariant — approved+active only
-    const turf = await prisma.turf.findFirst({
+    let turf = await prisma.turf.findFirst({
       where: {
         OR: [
           { id: rawParam },
           { slug: rawParam },
           { slug: slugVariant },
+          { name: rawParam },
         ],
         isActive: true,
         approvalStatus: 'APPROVED',
       },
     });
+
+    if (!turf) {
+      // Fallback: search all active approved turfs if their generated slug matches
+      const allActive = await prisma.turf.findMany({
+        where: { isActive: true, approvalStatus: 'APPROVED' },
+      });
+      turf =
+        allActive.find((t) => {
+          const genSlug = t.slug || slugify(t.name);
+          return (
+            genSlug === rawParam ||
+            genSlug === slugVariant ||
+            t.id === rawParam ||
+            t.name.toLowerCase() === rawParam.toLowerCase()
+          );
+        }) || null;
+    }
 
     if (!turf) {
       return NextResponse.json({ error: 'Turf not found or not currently active' }, { status: 404 });

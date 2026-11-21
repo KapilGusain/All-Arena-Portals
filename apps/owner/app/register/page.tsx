@@ -21,11 +21,14 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
 
 export default function OwnerRegisterPage() {
   const router = useRouter();
-  const { owner, register, verifyRegistrationOtp, sendOtp } = useOwnerAuth();
+  const { owner, loading: authLoading, register, verifyRegistrationOtp, sendOtp } = useOwnerAuth();
+
+  // Step-2 OTP
+  const [step, setStep] = useState<1 | 2>(1);
 
   useEffect(() => {
-    if (owner) router.replace('/dashboard');
-  }, [owner, router]);
+    if (!authLoading && owner && step === 1) router.replace('/dashboard');
+  }, [owner, authLoading, step, router]);
 
   //  Step-1 fields 
   const [name, setName] = useState('');
@@ -36,8 +39,6 @@ export default function OwnerRegisterPage() {
   const [showPw, setShowPw] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  // Step-2 OTP
-  const [step, setStep] = useState<1 | 2>(1);
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
 

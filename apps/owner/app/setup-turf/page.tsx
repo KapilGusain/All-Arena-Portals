@@ -82,7 +82,7 @@ export default function SetupTurfPage() {
   useEffect(() => {
     if (authLoading) return;
     if (!owner) {
-      router.push('/login');
+      router.replace('/login');
       return;
     }
 
@@ -93,7 +93,7 @@ export default function SetupTurfPage() {
         if (data.turf) {
           // If already approved, redirect to dashboard
           if (data.turf.approvalStatus === 'APPROVED') {
-            router.push('/dashboard');
+            router.replace('/dashboard');
             return;
           }
 
@@ -371,26 +371,26 @@ export default function SetupTurfPage() {
 
           <div className="bg-surface border border-border rounded-xl p-4 text-left text-xs space-y-2 text-text-secondary">
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">Status:</span>
+              <span className="text-text-secondary">Status:</span>
               <span className="px-2.5 py-0.5 rounded-full font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 text-[11px]">
                 ⏳ Request sent for verification
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">Arena Name:</span>
+              <span className="text-text-secondary">Arena Name:</span>
               <span className="font-semibold text-text-primary">{form.name}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">Location:</span>
+              <span className="text-text-secondary">Location:</span>
               <span>{form.location}, {form.city}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">Hourly Rate:</span>
+              <span className="text-text-secondary">Hourly Rate:</span>
               <span className="font-semibold text-accent">₹{form.pricePerHour}/hr</span>
             </div>
           </div>
 
-          <p className="text-xs text-text-muted">
+          <p className="text-xs text-text-secondary">
             Once approved by the admin, your arena will be listed on AllArena, and your owner management tools (My Turf, Slots, Bookings, Earnings) will automatically unlock!
           </p>
 
@@ -422,7 +422,7 @@ export default function SetupTurfPage() {
           </div>
           <div>
             <div className="font-display font-bold text-text-primary text-sm leading-none">AllArena</div>
-            <div className="text-[10px] text-text-muted mt-0.5">
+            <div className="text-[10px] text-text-secondary mt-0.5">
               {isEditing ? 'Edit Arena Request' : 'Arena Registration'} · Step {step} of 4
             </div>
           </div>
@@ -434,7 +434,7 @@ export default function SetupTurfPage() {
           >
             Dashboard
           </button>
-          <div className="text-xs text-text-muted">
+          <div className="text-xs text-text-secondary">
             Hi, {owner.name.split(' ')[0]} 👋
           </div>
         </div>
@@ -574,7 +574,7 @@ export default function SetupTurfPage() {
                   onChange={(e) => set('mapUrl', e.target.value)}
                   className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent transition-colors"
                 />
-                <p className="text-[11px] text-text-muted mt-1">
+                <p className="text-[11px] text-text-secondary mt-1">
                   📍 Paste a Google Maps link so players can locate your arena.
                 </p>
               </div>
@@ -743,7 +743,7 @@ export default function SetupTurfPage() {
                 <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                   form.images.length >= 8
                     ? 'bg-danger/10 text-danger border border-danger/30'
-                    : 'bg-elevated text-text-muted border border-border'
+                    : 'bg-elevated text-text-secondary border border-border'
                 }`}>
                   {form.images.length} / 8 uploaded
                 </span>
@@ -815,7 +815,7 @@ export default function SetupTurfPage() {
               {/* OR: URL input */}
               {form.images.length < 8 && (
                 <>
-                  <div className="text-[11px] text-text-muted text-center mb-2">— or paste a media URL —</div>
+                  <div className="text-[11px] text-text-secondary text-center mb-2">— or paste a media URL —</div>
                   <div className="flex gap-2">
                     <input
                       type="url"
@@ -836,7 +836,7 @@ export default function SetupTurfPage() {
                   </div>
                 </>
               )}
-              <div className="text-[11px] text-text-muted mt-2">
+              <div className="text-[11px] text-text-secondary mt-2">
                 💡 First photo becomes the cover image.
               </div>
             </div>
@@ -905,17 +905,17 @@ export default function SetupTurfPage() {
                     <span>📍</span> Location &amp; Contact
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-text-secondary">
-                    <div><span className="text-text-muted">City:</span> {form.city}</div>
-                    <div><span className="text-text-muted">Area:</span> {form.location}</div>
+                    <div><span className="text-text-secondary">City:</span> {form.city}</div>
+                    <div><span className="text-text-secondary">Area:</span> {form.location}</div>
                   </div>
                   {form.address && (
                     <div className="text-text-secondary">
-                      <span className="text-text-muted">Address:</span> {form.address}
+                      <span className="text-text-secondary">Address:</span> {form.address}
                     </div>
                   )}
                   {form.mapUrl && (
                     <div className="text-text-secondary truncate">
-                      <span className="text-text-muted">Map:</span>{' '}
+                      <span className="text-text-secondary">Map:</span>{' '}
                       <a href={form.mapUrl} target="_blank" rel="noopener noreferrer" className="text-accent underline">
                         {form.mapUrl}
                       </a>
@@ -929,12 +929,12 @@ export default function SetupTurfPage() {
                     <span>📐</span> Specifications &amp; Pricing
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-text-secondary">
-                    <div><span className="text-text-muted">Surface:</span> {form.surface}</div>
-                    <div><span className="text-text-muted">Format:</span> {form.size}</div>
-                    <div><span className="text-text-muted">Rate:</span> <strong className="text-accent">₹{form.pricePerHour}/hr</strong></div>
-                    <div><span className="text-text-muted">Hours:</span> {form.openHour}:00 – {form.closeHour}:00</div>
-                    {form.dimensions && <div><span className="text-text-muted">Dimensions:</span> {form.dimensions}</div>}
-                    {form.capacity && <div><span className="text-text-muted">Capacity:</span> {form.capacity}</div>}
+                    <div><span className="text-text-secondary">Surface:</span> {form.surface}</div>
+                    <div><span className="text-text-secondary">Format:</span> {form.size}</div>
+                    <div><span className="text-text-secondary">Rate:</span> <strong className="text-accent">₹{form.pricePerHour}/hr</strong></div>
+                    <div><span className="text-text-secondary">Hours:</span> {form.openHour}:00 – {form.closeHour}:00</div>
+                    {form.dimensions && <div><span className="text-text-secondary">Dimensions:</span> {form.dimensions}</div>}
+                    {form.capacity && <div><span className="text-text-secondary">Capacity:</span> {form.capacity}</div>}
                   </div>
                 </div>
 

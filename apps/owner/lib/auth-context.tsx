@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
 export interface OwnerSession {
   id: string;
@@ -55,7 +55,13 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
     async function init() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) setOwner(JSON.parse(saved));
+        if (saved) {
+          try {
+            setOwner(JSON.parse(saved));
+          } catch {
+            localStorage.removeItem(STORAGE_KEY);
+          }
+        }
 
         const res = await fetch('/api/auth/me');
         if (res.ok) {
@@ -63,10 +69,13 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
           if (data.owner) {
             setOwner(data.owner);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data.owner));
-          } else if (!saved) {
+          } else {
             setOwner(null);
             localStorage.removeItem(STORAGE_KEY);
           }
+        } else {
+          setOwner(null);
+          localStorage.removeItem(STORAGE_KEY);
         }
       } catch (e) {
         console.error('Failed to restore owner session', e);
@@ -78,7 +87,7 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // ── Register (step 1) ─────────────────────────────────────────────────────
-  const register = async (
+  const register = useCallback(async (
     name: string,
     email: string,
     phone: string,
@@ -92,10 +101,10 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Registration failed');
     return { email: data.email };
-  };
+  }, []);
 
   // ── Verify OTP (registration) ─────────────────────────────────────────────
-  const verifyRegistrationOtp = async (email: string, otp: string): Promise<OwnerSession> => {
+  const verifyRegistrationOtp = useCallback(async (email: string, otp: string): Promise<OwnerSession> => {
     const res = await fetch('/api/auth/verify-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -106,10 +115,10 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
     setOwner(data.owner);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data.owner));
     return data.owner;
-  };
+  }, []);
 
   // ── Email + password login ────────────────────────────────────────────────
-  const loginWithPassword = async (email: string, password: string): Promise<OwnerSession> => {
+  const loginWithPassword = useCallback(async (email: string, password: string): Promise<OwnerSession> => {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -125,10 +134,10 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
     setOwner(data.owner);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data.owner));
     return data.owner;
-  };
+  }, []);
 
   // ── Send OTP (OTP login) ──────────────────────────────────────────────────
-  const sendOtp = async (email: string): Promise<SendOtpResponse> => {
+  const sendOtp = useCallback(async (email: string): Promise<SendOtpResponse> => {
     const res = await fetch('/api/auth/send-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -143,10 +152,10 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
       throw err;
     }
     return data;
-  };
+  }, []);
 
   // ── Verify OTP (login) ────────────────────────────────────────────────────
-  const verifyOtp = async (email: string, otp: string): Promise<OwnerSession> => {
+  const verifyOtp = useCallback(async (email: string, otp: string): Promise<OwnerSession> => {
     const res = await fetch('/api/auth/verify-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -157,25 +166,25 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
     setOwner(data.owner);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data.owner));
     return data.owner;
-  };
+  }, []);
 
   // ── Logout ────────────────────────────────────────────────────────────────
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {}
     setOwner(null);
     localStorage.removeItem(STORAGE_KEY);
-  };
+  }, []);
 
-  const refreshSession = (updated: Partial<OwnerSession>) => {
+  const refreshSession = useCallback((updated: Partial<OwnerSession>) => {
     setOwner((prev) => {
       if (!prev) return prev;
       const merged = { ...prev, ...updated };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
       return merged;
     });
-  };
+  }, []);
 
-  const refreshAuth = async (): Promise<OwnerSession | null> => {
+  const refreshAuth = useCallback(async (): Promise<OwnerSession | null> => {
     try {
       const res = await fetch('/api/auth/me');
       if (res.ok) {
@@ -184,13 +193,19 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
           setOwner(data.owner);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(data.owner));
           return data.owner;
+        } else {
+          setOwner(null);
+          localStorage.removeItem(STORAGE_KEY);
         }
+      } else {
+        setOwner(null);
+        localStorage.removeItem(STORAGE_KEY);
       }
     } catch (e) {
       console.error('Failed to refresh owner session', e);
     }
     return null;
-  };
+  }, []);
 
   return (
     <OwnerAuthContext.Provider

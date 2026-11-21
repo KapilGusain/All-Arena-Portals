@@ -98,7 +98,7 @@ export default function Sidebar() {
               </div>
               <div className="flex-1 overflow-hidden">
                 <div className="text-xs font-semibold text-text-primary truncate">{owner.name}</div>
-                <div className="text-[10px] text-text-muted truncate">{owner.email || owner.phone}</div>
+                <div className="text-[10px] text-text-secondary truncate">{owner.email || owner.phone}</div>
               </div>
             </div>
 
@@ -107,7 +107,7 @@ export default function Sidebar() {
               <button
                 id="btn-logout"
                 onClick={() => setShowLogoutConfirm(true)}
-                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-text-muted border border-border bg-elevated hover:border-red-500/40 hover:text-red-400 hover:bg-red-500/5 transition-all duration-200 cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-text-secondary border border-border bg-elevated hover:border-red-500/40 hover:text-red-400 hover:bg-red-500/5 transition-all duration-200 cursor-pointer"
               >
                 <span>🚪</span>
                 <span>Logout</span>
@@ -122,7 +122,7 @@ export default function Sidebar() {
                 </button>
                 <button
                   onClick={() => setShowLogoutConfirm(false)}
-                  className="flex-1 py-2 rounded-xl text-xs font-semibold bg-elevated border border-border text-text-muted hover:text-text-primary transition-all cursor-pointer"
+                  className="flex-1 py-2 rounded-xl text-xs font-semibold bg-elevated border border-border text-text-secondary hover:text-text-primary transition-all cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -156,7 +156,7 @@ export default function Sidebar() {
           </div>
           <div>
             <div className="font-display font-bold text-text-primary text-sm leading-none">AllArena</div>
-            <div className="text-[9px] text-text-muted tracking-wider uppercase mt-0.5">Owner Portal</div>
+            <div className="text-[9px] text-text-secondary tracking-wider uppercase mt-0.5">Owner Portal</div>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -164,7 +164,7 @@ export default function Sidebar() {
           <button
             id="btn-logout-mobile"
             onClick={handleLogout}
-            className="text-text-muted hover:text-red-400 text-xs px-2 py-1.5 rounded-lg bg-elevated border border-border hover:border-red-500/40 transition-all font-semibold"
+            className="text-text-secondary hover:text-red-400 text-xs px-2 py-1.5 rounded-lg bg-elevated border border-border hover:border-red-500/40 transition-all font-semibold"
             title="Logout"
           >
             🚪 Logout
@@ -200,12 +200,12 @@ export default function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-0.5 p-2 rounded-lg transition-all duration-200 no-underline ${isActive ? 'text-accent' : 'text-text-muted hover:text-text-secondary'}`}
+              className={`flex flex-col items-center gap-0.5 p-2 rounded-lg transition-all duration-200 no-underline ${isActive ? 'text-accent' : 'text-text-secondary hover:text-text-secondary'}`}
             >
               <span className={`text-xl transition-transform duration-200 ${isActive ? 'scale-110' : ''}`}>
                 {item.icon}
               </span>
-              <span className={`text-[9px] font-semibold tracking-wide uppercase ${isActive ? 'text-accent' : 'text-text-muted'}`}>
+              <span className={`text-[9px] font-semibold tracking-wide uppercase ${isActive ? 'text-accent' : 'text-text-secondary'}`}>
                 {item.label.split(' ')[0]}
               </span>
             </Link>

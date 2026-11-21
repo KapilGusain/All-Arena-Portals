@@ -24,11 +24,11 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
 
 export default function OwnerLoginPage() {
   const router = useRouter();
-  const { owner, loginWithPassword, sendOtp, verifyOtp } = useOwnerAuth();
+  const { owner, loading: authLoading, loginWithPassword, sendOtp, verifyOtp } = useOwnerAuth();
 
   useEffect(() => {
-    if (owner) router.replace('/dashboard');
-  }, [owner, router]);
+    if (!authLoading && owner) router.replace('/dashboard');
+  }, [owner, authLoading, router]);
 
   //  Mode / step 
   const [mode, setMode] = useState<LoginMode>('password');

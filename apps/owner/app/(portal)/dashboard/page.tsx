@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useOwnerAuth } from '@/lib/auth-context';
 import { getSocket, getSocketToken } from '@/lib/socket';
@@ -59,6 +59,9 @@ export default function DashboardPage() {
   const [turf, setTurf] = useState<TurfData | null | undefined>(undefined); // undefined = not loaded yet
   const [realtimeToast, setRealtimeToast] = useState<string | null>(null);
 
+  const refreshSessionRef = useRef(refreshSession);
+  refreshSessionRef.current = refreshSession;
+
   const fetchData = useCallback(async () => {
     if (!ownerId) return;
     setLoading(true);
@@ -68,11 +71,11 @@ export default function DashboardPage() {
         fetch('/api/auth/me'),
       ]);
 
-      let latestOwnerStatus = owner?.status;
+      let latestOwnerStatus: string | undefined;
       if (meRes.ok) {
         const meData = await meRes.json();
         if (meData.owner) {
-          refreshSession(meData.owner);
+          refreshSessionRef.current(meData.owner);
           latestOwnerStatus = meData.owner.status;
         }
       }
@@ -90,7 +93,7 @@ export default function DashboardPage() {
       setTurf(fetchedTurf);
 
       if (fetchedTurf) {
-        refreshSession({
+        refreshSessionRef.current({
           turfs: [
             {
               id: fetchedTurf.id,
@@ -116,7 +119,9 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [ownerId, owner?.status, refreshSession]);
+    // Only re-fetch when ownerId changes (not on every refreshSession/owner state update)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ownerId]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
