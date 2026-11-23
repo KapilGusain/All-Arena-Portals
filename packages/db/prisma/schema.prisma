@@ -67,9 +67,9 @@ model Turf {
 
   @@index([ownerId])
   @@index([city])
-  @@index([isActive])
-  @@index([featured])
-  @@index([approvalStatus])
+  @@index([name])
+  @@index([approvalStatus, isActive, city, featured(sort: Desc), rating(sort: Desc)], name: "turf_city_listing_idx")
+  @@index([approvalStatus, isActive, featured(sort: Desc), rating(sort: Desc)], name: "turf_global_listing_idx")
 }
 
 // ─── Booking ─────────────────────────────────────────────────────────────────
@@ -107,7 +107,8 @@ model Booking {
   @@index([date])
   @@index([turfId, date])
   @@index([userId, date])
-  @@index([status])
+  @@index([userPhone, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
   @@index([createdAt])
 }
 
@@ -289,7 +290,8 @@ model Payment {
 
   @@index([status])
   @@index([userPhone])
-  @@index([turfId, date])
+  @@index([turfId, date, status, createdAt])
+  @@index([turfId, date, userId, status])
 }
 
 enum PaymentStatus {

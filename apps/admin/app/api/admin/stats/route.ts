@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
   if (!auth.success) return auth.response;
 
   try {
-    const [totalTurfs, activeTurfs, totalOwners, pendingOwners, totalBookings, totalUsers, revenueAgg] =
+    const [totalTurfs, activeTurfs, totalOwners, pendingOwners, totalUsers, bookingStats] =
       await Promise.all([
         prisma.turf.count(),
         prisma.turf.count({ where: { isActive: true } }),
@@ -21,13 +21,16 @@ export async function GET(request: NextRequest) {
             ],
           },
         }),
-        prisma.booking.count({ where: { status: { in: ['CONFIRMED', 'COMPLETED'] } } }),
         prisma.user.count(),
         prisma.booking.aggregate({
+          _count: { id: true },
           _sum: { totalAmount: true },
           where: { status: { in: ['CONFIRMED', 'COMPLETED'] } },
         }),
       ]);
+
+    const totalBookings = bookingStats._count.id;
+    const totalRevenue = bookingStats._sum.totalAmount ?? 0;
 
     // Last 7 days bookings
     const sevenDaysAgo = new Date();
@@ -43,7 +46,7 @@ export async function GET(request: NextRequest) {
       pendingOwners,
       totalBookings,
       totalUsers,
-      totalRevenue: revenueAgg._sum.totalAmount ?? 0,
+      totalRevenue,
       recentBookings,
       emailConfigured: !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD),
     });

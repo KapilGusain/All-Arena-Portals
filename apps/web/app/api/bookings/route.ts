@@ -397,10 +397,11 @@ export async function GET(request: NextRequest) {
       }
 
       if (toComplete.length > 0) {
-        await prisma.booking.updateMany({
+        // Perform status update in background so GET response latency and throughput are not blocked by write locks
+        prisma.booking.updateMany({
           where: { id: { in: toComplete } },
           data: { status: 'COMPLETED' },
-        });
+        }).catch((err) => console.error('[GET /api/bookings background status update]', err));
       }
 
       const parsed = bookings.map((b: any) => {

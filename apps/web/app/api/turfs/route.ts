@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
 
     const turfs = await prisma.turf.findMany({
       where,
-      orderBy: [{ featured: 'desc' }, { rating: 'desc' }],
+      orderBy: [{ featured: 'desc' }, { rating: 'desc' }, { id: 'desc' }],
       take: take + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       select: {
