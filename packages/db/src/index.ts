@@ -5,7 +5,7 @@ import fs from 'fs';
 
 // Helper to find and read the authentic .env file directly from disk if not in process.env
 function resolveFreshDatabaseUrl(): string {
-  const directUrl = process.env.DB_URL || process.env.DATABASE_URL;
+  const directUrl = process.env.DB_URL;
   if (directUrl && !directUrl.includes('aivencloud.com')) {
     return directUrl;
   }
@@ -15,7 +15,21 @@ function resolveFreshDatabaseUrl(): string {
   if (fs.existsSync(localEnv)) {
     try {
       const parsed = dotenv.parse(fs.readFileSync(localEnv, 'utf-8'));
-      const foundUrl = parsed.DB_URL || parsed.DATABASE_URL;
+      const foundUrl = parsed.DB_URL;
+      if (foundUrl && !foundUrl.includes('aivencloud.com')) {
+        return foundUrl;
+      }
+    } catch {
+      // ignore read errors
+    }
+  }
+
+  // Fallback: check root repository .env
+  const rootEnv = path.resolve(__dirname, '../../../.env');
+  if (fs.existsSync(rootEnv)) {
+    try {
+      const parsed = dotenv.parse(fs.readFileSync(rootEnv, 'utf-8'));
+      const foundUrl = parsed.DB_URL;
       if (foundUrl && !foundUrl.includes('aivencloud.com')) {
         return foundUrl;
       }
@@ -27,14 +41,42 @@ function resolveFreshDatabaseUrl(): string {
   return '';
 }
 
-// 1. Resolve DB_URL (primary) and DATABASE_URL (secondary), avoiding any stale shell environment variables
-let rawUrl = process.env.DB_URL || process.env.DATABASE_URL || '';
+// Helper to ensure critical TiDB Cloud parameters (connect_timeout, pool_timeout, sslaccept) are present
+function normalizeDatabaseUrl(url: string): string {
+  if (!url) return url;
+  try {
+    const parsed = new URL(url);
+    if (!parsed.searchParams.has('connect_timeout')) {
+      parsed.searchParams.set('connect_timeout', '30');
+    }
+    if (!parsed.searchParams.has('pool_timeout')) {
+      parsed.searchParams.set('pool_timeout', '30');
+    }
+    if (!parsed.searchParams.has('sslaccept')) {
+      parsed.searchParams.set('sslaccept', 'strict');
+    }
+    return parsed.toString();
+  } catch {
+    let mod = url;
+    if (!mod.includes('connect_timeout=')) {
+      mod += (mod.includes('?') ? '&' : '?') + 'connect_timeout=30';
+    }
+    if (!mod.includes('pool_timeout=')) {
+      mod += (mod.includes('?') ? '&' : '?') + 'pool_timeout=30';
+    }
+    if (!mod.includes('sslaccept=')) {
+      mod += (mod.includes('?') ? '&' : '?') + 'sslaccept=strict';
+    }
+    return mod;
+  }
+}
+
+// 1. Resolve DB_URL, avoiding any stale shell environment variables
+let rawUrl = process.env.DB_URL || '';
 if (!rawUrl || rawUrl.includes('aivencloud.com')) {
   const freshUrl = resolveFreshDatabaseUrl();
   if (freshUrl) {
     rawUrl = freshUrl;
-    process.env.DB_URL = freshUrl;
-    process.env.DATABASE_URL = freshUrl;
     console.log('[db] Loaded authentic DB_URL from environment file.');
   }
 }
@@ -46,9 +88,10 @@ if (!rawUrl || rawUrl.includes('aivencloud.com')) {
   );
 }
 
-// Keep both in sync for any tool expecting either variable name
+// Normalize with reliable timeouts for TiDB Cloud
+rawUrl = normalizeDatabaseUrl(rawUrl);
+
 process.env.DB_URL = rawUrl;
-process.env.DATABASE_URL = rawUrl;
 
 const DB_URL = rawUrl;
 

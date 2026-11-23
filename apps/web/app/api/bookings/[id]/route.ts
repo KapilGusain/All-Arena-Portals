@@ -62,14 +62,17 @@ export async function PATCH(
     }
 
     // Cancel the booking
-    await prisma.$transaction(async (tx) => {
-      await tx.booking.update({
-        where: { id },
-        data: { status: 'CANCELLED' },
-      });
-      // Remove booked slot entries so slots become available again
-      await tx.bookedSlot.deleteMany({ where: { bookingId: id } });
-    });
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.booking.update({
+          where: { id },
+          data: { status: 'CANCELLED' },
+        });
+        // Remove booked slot entries so slots become available again
+        await tx.bookedSlot.deleteMany({ where: { bookingId: id } });
+      },
+      { maxWait: 10000, timeout: 25000 }
+    );
 
     return NextResponse.json({ success: true, message: 'Booking cancelled successfully' });
   } catch (err) {

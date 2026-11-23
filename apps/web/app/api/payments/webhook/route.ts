@@ -165,14 +165,17 @@ export async function POST(request: NextRequest) {
             },
           });
 
-          for (const h of sortedSlots) {
-            await tx.bookedSlot.create({
-              data: { bookingId: newBooking.id, turfId, date, hour: h },
-            });
-          }
+          await tx.bookedSlot.createMany({
+            data: sortedSlots.map((h) => ({
+              bookingId: newBooking.id,
+              turfId,
+              date,
+              hour: h,
+            })),
+          });
 
           return newBooking;
-        });
+        }, { maxWait: 10000, timeout: 25000 });
       } catch (txErr: any) {
         bookingError = txErr.message;
       }

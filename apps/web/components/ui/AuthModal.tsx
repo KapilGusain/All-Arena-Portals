@@ -12,8 +12,6 @@ interface AuthModalProps {
 export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
   const { sendOtp, verifyOtp } = useAuth();
   const [step, setStep] = useState<1 | 2>(1);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [error, setError] = useState('');
@@ -28,25 +26,19 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
 
   if (!isOpen) return null;
 
-  const handleSendOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSendOtp = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setError('');
 
     const cleanEmail = email.trim().toLowerCase();
-    const cleanPhone = phone.replace(/\D/g, '');
-
     if (!cleanEmail || !cleanEmail.includes('@')) {
       setError('Please enter a valid email address');
-      return;
-    }
-    if (cleanPhone.length < 10) {
-      setError('Please enter a valid 10-digit phone number');
       return;
     }
 
     try {
       setLoading(true);
-      const res = await sendOtp(cleanEmail, cleanPhone, name.trim() || undefined);
+      const res = await sendOtp(cleanEmail);
       setStep(2);
       setCooldown(res.cooldownSeconds || 60);
     } catch (err: any) {
@@ -67,7 +59,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
 
     try {
       setLoading(true);
-      await verifyOtp(email.trim().toLowerCase(), otp.trim(), phone.replace(/\D/g, ''), name.trim() || undefined);
+      await verifyOtp(email.trim().toLowerCase(), otp.trim());
       if (onSuccess) onSuccess();
       onClose();
     } catch (err: any) {
@@ -78,7 +70,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fade-in">
+    <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fade-in">
       <div className="bg-[#161b22] border border-border rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
         <button
           onClick={onClose}
@@ -94,14 +86,26 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
           </h2>
           <p className="text-xs text-text-muted mt-1">
             {step === 1
-              ? 'Enter email & mobile number to receive a secure login code.'
+              ? 'Enter your registered email to receive a secure login code.'
               : `Enter the 6-digit code sent to ${email}`}
           </p>
         </div>
 
         {error && (
-          <div className="mb-4 p-3 bg-danger/10 border border-danger/30 rounded-xl text-danger text-xs flex items-center gap-2">
-            <span>⚠️</span> {error}
+          <div className="mb-4 p-3 bg-danger/10 border border-danger/30 rounded-xl text-danger text-xs flex items-start gap-2">
+            <span className="shrink-0">⚠️</span>
+            <span>
+              {error}
+              {(error.toLowerCase().includes('register') || error.toLowerCase().includes('no account')) && (
+                <a
+                  href="/register"
+                  onClick={onClose}
+                  className="ml-1 text-accent font-semibold underline underline-offset-2"
+                >
+                  Register here →
+                </a>
+              )}
+            </span>
           </div>
         )}
 
@@ -118,35 +122,11 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full bg-[#0d1117] border border-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-accent"
                 required
+                autoFocus
               />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-text-secondary mb-1">
-                Mobile Number <span className="text-accent">*</span>
-              </label>
-              <input
-                type="tel"
-                placeholder="10-digit mobile number"
-                maxLength={10}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-                className="w-full bg-[#0d1117] border border-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-accent"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-text-secondary mb-1">
-                Full Name <span className="text-text-muted lowercase">(optional)</span>
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. Rahul Sharma"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full bg-[#0d1117] border border-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-accent"
-              />
+              <p className="text-[11px] text-text-muted mt-1.5">
+                Must have an existing account. <a href="/register" onClick={onClose} className="text-accent hover:underline">New here? Register →</a>
+              </p>
             </div>
 
             <button
@@ -156,6 +136,17 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
             >
               {loading ? 'Sending Code...' : 'Send Verification Code ⚡'}
             </button>
+
+            <p className="text-center text-xs text-text-muted pt-1">
+              Prefer password login?{' '}
+              <a
+                href="/login"
+                onClick={onClose}
+                className="text-accent font-semibold hover:underline"
+              >
+                Sign in with password →
+              </a>
+            </p>
           </form>
         ) : (
           <form onSubmit={handleVerifyOtp} className="space-y-4">
@@ -175,7 +166,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
                 required
               />
               <div className="text-[11px] text-text-muted text-center mt-1.5">
-                Code expires in 5 minutes
+                Code expires in 2 minutes
               </div>
             </div>
 
@@ -190,17 +181,17 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
             <div className="flex items-center justify-between text-xs pt-2">
               <button
                 type="button"
-                onClick={() => setStep(1)}
+                onClick={() => { setStep(1); setOtp(''); setError(''); }}
                 className="text-text-muted hover:text-white"
               >
-                ← Edit Details
+                ← Change Email
               </button>
               {cooldown > 0 ? (
                 <span className="text-text-muted">Resend in <strong className="text-accent">{cooldown}s</strong></span>
               ) : (
                 <button
                   type="button"
-                  onClick={handleSendOtp}
+                  onClick={() => handleSendOtp()}
                   className="text-accent font-bold hover:underline"
                 >
                   Resend Code

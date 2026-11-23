@@ -18,9 +18,9 @@ function getClientIp(req: NextRequest): string {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { email, phone, name } = body;
+    const { email } = body;
 
-    // 1. Validation
+    // 1. Validate email
     if (!email || typeof email !== 'string') {
       return NextResponse.json({ error: 'Valid email address is required' }, { status: 400 });
     }
@@ -31,13 +31,47 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Please enter a valid email address' }, { status: 400 });
     }
 
-    if (!phone || typeof phone !== 'string') {
-      return NextResponse.json({ error: 'Mobile phone number is required' }, { status: 400 });
+    // 2. ── Account existence check ─────────────────────────────────────────────
+    // OTP login is ONLY for existing web USER accounts.
+    // Owners use the owner portal; Admins use the admin portal.
+    const user = await prisma.user.findUnique({
+      where: { email: trimmedEmail },
+      select: { id: true, role: true, emailVerified: true },
+    });
+
+    if (!user) {
+      // Check if this email belongs to an owner — give a helpful redirect message
+      const owner = await prisma.owner.findUnique({
+        where: { email: trimmedEmail },
+        select: { id: true },
+      });
+      if (owner) {
+        return NextResponse.json(
+          {
+            error: 'This email is registered as a Turf Owner. Please sign in at the Owner Portal instead.',
+            isOwner: true,
+          },
+          { status: 403 }
+        );
+      }
+      return NextResponse.json(
+        {
+          error: 'No account found with this email. Please register first.',
+          notFound: true,
+        },
+        { status: 404 }
+      );
     }
 
-    const cleanPhone = phone.replace(/\D/g, '');
-    if (cleanPhone.length < 10) {
-      return NextResponse.json({ error: 'Please enter a valid 10-digit phone number' }, { status: 400 });
+    // Block admin accounts — they must use the admin portal
+    if (user.role === 'ADMIN') {
+      return NextResponse.json(
+        {
+          error: 'Administrator accounts must sign in via the Admin Portal.',
+          isAdmin: true,
+        },
+        { status: 403 }
+      );
     }
 
     const clientIp = getClientIp(request);
@@ -45,7 +79,7 @@ export async function POST(request: NextRequest) {
     const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
     const cooldownWindow = new Date(now.getTime() - COOLDOWN_SECONDS * 1000);
 
-    // 2. Strict Request Throttling: Max 1 OTP every 60s per email or IP
+    // 3. Strict Request Throttling: Max 1 OTP every 60s per email or IP
     const recentRequest = await prisma.otpRateLimit.findFirst({
       where: {
         OR: [
@@ -68,7 +102,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 3. App-Level Daily Maximums: Max 5 OTP requests per 24 hours per email or IP
+    // 4. App-Level Daily Maximums: Max 5 OTP requests per 24 hours per email or IP
     const [emailDailyCount, ipDailyCount] = await Promise.all([
       prisma.otpRateLimit.count({
         where: { email: trimmedEmail, createdAt: { gte: oneDayAgo } },
@@ -81,7 +115,7 @@ export async function POST(request: NextRequest) {
     if (emailDailyCount > MAX_ATTEMPTS_PER_DAY || ipDailyCount > MAX_ATTEMPTS_PER_DAY) {
       return NextResponse.json(
         {
-          error: `Daily verification limit reached (${emailDailyCount}/${MAX_ATTEMPTS_PER_DAY}). To protect security and system quota, please try again tomorrow.`,
+          error: `Daily verification limit reached (${emailDailyCount}/${MAX_ATTEMPTS_PER_DAY}). Please try again tomorrow.`,
           locked: true,
           dailyLimitReached: true,
         },
@@ -89,17 +123,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 4. Generate cryptographically secure 6-digit OTP
+    // 5. Generate cryptographically secure 6-digit OTP
     const otp = crypto.randomInt(100000, 999999).toString();
     const expiresAt = new Date(now.getTime() + OTP_EXPIRY_MINUTES * 60 * 1000);
 
-    // 5. Invalidate existing active OTPs for this email
+    // 6. Invalidate existing active OTPs for this email
     await prisma.emailOtp.updateMany({
       where: { email: trimmedEmail, verified: false, scope: 'USER' },
-      data: { verified: true }, // mark previous OTPs as consumed so only latest is valid
+      data: { verified: true },
     });
 
-    // 6. Store new OTP in DB with strict 2-min expiration window
+    // 7. Store new OTP in DB with strict expiration window
     await prisma.emailOtp.create({
       data: {
         email: trimmedEmail,
@@ -111,7 +145,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // 7. Log rate limit attempt
+    // 8. Log rate limit attempt
     await prisma.otpRateLimit.create({
       data: {
         email: trimmedEmail,
@@ -119,7 +153,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // 8. Dispatch OTP via Resend
+    // 9. Dispatch OTP via email
     const sendResult = await sendOtpEmail(trimmedEmail, otp);
     if (!sendResult.success) {
       return NextResponse.json(

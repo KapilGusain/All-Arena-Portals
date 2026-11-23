@@ -143,16 +143,14 @@ bookingRouter.post('/', async (req: Request, res: Response, next: NextFunction) 
       });
 
       // 5. Create unique slot reservation entries
-      for (const h of sortedSlots) {
-        await tx.bookedSlot.create({
-          data: {
-            bookingId: created.id,
-            turfId,
-            date,
-            hour: h,
-          },
-        });
-      }
+      await tx.bookedSlot.createMany({
+        data: sortedSlots.map((h) => ({
+          bookingId: created.id,
+          turfId,
+          date,
+          hour: h,
+        })),
+      });
 
       // 6. Link payment record if provided
       if (paymentRecordId) {
@@ -163,6 +161,9 @@ bookingRouter.post('/', async (req: Request, res: Response, next: NextFunction) 
       }
 
       return created;
+    }, {
+      maxWait: 10000,
+      timeout: 25000,
     });
 
     res.json({

@@ -60,7 +60,9 @@ export async function POST(request: NextRequest) {
     const { turfId, date, slots, userName, userPhone, paymentRecordId } = body;
 
     // ── Require a paid Payment record ─────────────────────────────────────────
-    // Admins may omit paymentRecordId (e.g. offline/walk-in bookings for their own turf).
+    // TEMPORARILY DISABLED: Allows bookings to be confirmed directly without Razorpay credentials.
+    // To re-enable strict payment enforcement once Razorpay credentials are added, uncomment the block below:
+    /*
     const isAdmin = authPayload.role === 'ADMIN';
     if (!paymentRecordId && !isAdmin) {
       return NextResponse.json(
@@ -93,6 +95,7 @@ export async function POST(request: NextRequest) {
         );
       }
     }
+    */
 
     const turf = await prisma.turf.findUnique({ where: { id: turfId } });
     if (!turf || !turf.isActive) {
@@ -176,16 +179,14 @@ export async function POST(request: NextRequest) {
 
       // 6. Insert into normalized unique slot reservation table.
       // Database engine will reject any concurrent race with unique constraint violation.
-      for (const h of sortedSlots) {
-        await tx.bookedSlot.create({
-          data: {
-            bookingId: newBooking.id,
-            turfId,
-            date,
-            hour: h,
-          },
-        });
-      }
+      await tx.bookedSlot.createMany({
+        data: sortedSlots.map((h) => ({
+          bookingId: newBooking.id,
+          turfId,
+          date,
+          hour: h,
+        })),
+      });
 
       // 7. Link payment record if provided
       if (paymentRecordId) {
@@ -196,6 +197,9 @@ export async function POST(request: NextRequest) {
       }
 
       return newBooking;
+    }, {
+      maxWait: 10000, // 10s wait for connection from pool
+      timeout: 25000, // 25s timeout for interactive transaction
     });
 
     const parsedBooking = {
@@ -287,8 +291,14 @@ export async function POST(request: NextRequest) {
         { status: 409 }
       );
     }
+    if (err.code === 'P2028') {
+      return NextResponse.json(
+        { error: 'Booking transaction timed out. Please try again.' },
+        { status: 504 }
+      );
+    }
     console.error('[POST /api/bookings]', err);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: 'Internal server error while processing booking' }, { status: 500 });
   }
 }
 

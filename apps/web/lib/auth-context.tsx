@@ -127,18 +127,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return session;
   };
 
-  // ── Send OTP (login / forgot-password) ────────────────────────────────────
+  // ── Send OTP (login — existing accounts only) ─────────────────────────────
   const sendOtp = async (email: string, phone?: string, name?: string): Promise<SendOtpResponse> => {
     const res = await fetch('/api/auth/send-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, phone: phone || '0000000000', name }),
+      body: JSON.stringify({ email }),
     });
     const data = await res.json();
     if (!res.ok) {
       const err = new Error(data.error || 'Failed to send verification code');
       (err as any).retryAfter = data.retryAfter;
       (err as any).locked = data.locked;
+      (err as any).notFound = data.notFound;
+      (err as any).isOwner = data.isOwner;
+      (err as any).isAdmin = data.isAdmin;
       throw err;
     }
     return data;

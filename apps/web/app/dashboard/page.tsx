@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Navbar from '@/components/ui/Navbar';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import { formatHourRange, DEFAULT_TURF_IMAGE, slugify } from '@/lib/utils';
+import { formatHourRange, DEFAULT_TURF_IMAGE, slugify, formatCurrency, formatDate, formatHour } from '@/lib/utils';
 import { ImProfile } from "react-icons/im";
 
 // Types
@@ -161,8 +161,11 @@ function CancelBookingModal({
 // BookingCard
 
 function BookingCard({ b, onCancel }: { b: BookingFromDB; onCancel?: (b: BookingFromDB) => void }) {
+  const [copyToast, setCopyToast] = useState(false);
   const rawImage = b.turf?.images?.[0]?.trim() || DEFAULT_TURF_IMAGE;
   const [imgSrc, setImgSrc] = useState(rawImage);
+  const turfName = b.turf?.name ?? 'Sports Turf';
+  const location = b.turf?.location ?? '';
   const turfSlug = b.turf?.slug || (b.turf?.name ? slugify(b.turf.name) : b.turfId);
   const turfUrl = `/turfs/${turfSlug}`;
 
@@ -177,6 +180,53 @@ function BookingCard({ b, onCancel }: { b: BookingFromDB; onCancel?: (b: Booking
 
   // Treat past CONFIRMED bookings as COMPLETED for display
   const displayStatus = b.status === 'CONFIRMED' && isEnded ? 'COMPLETED' : b.status;
+
+  const sortedSlots = [...b.slots].sort((a, b) => a - b);
+  const timeDisplay =
+    sortedSlots.length === 1
+      ? `${formatHour(sortedSlots[0])} – ${formatHour(sortedSlots[0] + 1)}`
+      : sortedSlots.length > 1
+        ? `${formatHour(sortedSlots[0])} – ${formatHour(sortedSlots[sortedSlots.length - 1] + 1)} (${sortedSlots.length} hrs)`
+        : '—';
+
+  const formattedShareMessage = [
+    `⚽ *Booking Confirmed!*`,
+    `━━━━━━━━━━━━━━━━━━━━━━━━━`,
+    `🏟️ *Venue:* ${turfName}`,
+    location ? `📍 *Location:* ${location}` : '',
+    `📅 *Date:* ${b.date ? formatDate(b.date) : '—'}`,
+    `⏰ *Time Slot:* ${timeDisplay}`,
+    b.userName ? `👤 *Booked By:* ${b.userName}` : '',
+    `🎫 *Booking ID:* ${b.bookingRef}`,
+    `💰 *Total Amount:* ${formatCurrency(b.totalAmount)}`,
+    `⚡ *Status:* ${displayStatus === 'CONFIRMED' ? 'Confirmed & Locked' : displayStatus}`,
+    `━━━━━━━━━━━━━━━━━━━━━━━━━`,
+    `Show this booking reference upon arrival at the venue.`,
+    `Book your games on AllArena! 🚀`,
+  ].filter(Boolean).join('\n');
+
+  const handleShare = async () => {
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: `Booking Confirmed: ${turfName} (${b.bookingRef})`,
+          text: formattedShareMessage,
+        });
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') {
+          if (navigator.clipboard) {
+            await navigator.clipboard.writeText(formattedShareMessage);
+            setCopyToast(true);
+            setTimeout(() => setCopyToast(false), 3000);
+          }
+        }
+      }
+    } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(formattedShareMessage);
+      setCopyToast(true);
+      setTimeout(() => setCopyToast(false), 3000);
+    }
+  };
 
   return (
     <div className="bg-elevated border border-border rounded-2xl overflow-hidden shadow-lg animate-fade-in">
@@ -233,13 +283,24 @@ function BookingCard({ b, onCancel }: { b: BookingFromDB; onCancel?: (b: Booking
           <span className="text-text-secondary">Amount Paid</span>
           <span className="font-display font-extrabold text-white">₹{b.totalAmount.toLocaleString('en-IN')}</span>
         </div>
-        <div className="flex items-center gap-2 pt-1 border-t border-border/40">
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/40">
           <Link
             href={turfUrl}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-accent/15 border border-accent/30 text-accent font-semibold text-xs hover:bg-accent hover:text-black transition-all cursor-pointer no-underline"
+            className="flex-1 min-w-30 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-accent/15 border border-accent/30 text-accent font-semibold text-xs hover:bg-accent hover:text-black transition-all cursor-pointer no-underline"
           >
             <span>🏟️</span> Open Arena Page
           </Link>
+
+          <button
+            type="button"
+            className="flex-1 min-w-30 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-elevated border border-border text-text-primary hover:border-accent hover:text-accent font-semibold text-xs transition-all cursor-pointer"
+            onClick={handleShare}
+            id={`share-booking-btn-${b.id}`}
+            title="Share full booking details"
+          >
+            <span>{copyToast ? '✅ Copied!' : '📤 Share Details'}</span>
+          </button>
+
           {displayStatus === 'CONFIRMED' && !isEnded && onCancel && (
             <button
               onClick={() => onCancel(b)}
@@ -277,6 +338,55 @@ function UnauthenticatedView() {
   const [looking, setLooking] = useState(false);
   const [lookupResult, setLookupResult] = useState<BookingFromDB | null>(null);
   const [lookupError, setLookupError] = useState('');
+  const [copyToast, setCopyToast] = useState(false);
+
+  const handleShareLookup = async () => {
+    if (!lookupResult) return;
+    const turfName = lookupResult.turf?.name ?? 'Sports Turf';
+    const location = lookupResult.turf?.location ?? '';
+    const sortedSlots = [...lookupResult.slots].sort((a, b) => a - b);
+    const timeDisplay =
+      sortedSlots.length === 1
+        ? `${formatHour(sortedSlots[0])} – ${formatHour(sortedSlots[0] + 1)}`
+        : sortedSlots.length > 1
+          ? `${formatHour(sortedSlots[0])} – ${formatHour(sortedSlots[sortedSlots.length - 1] + 1)} (${sortedSlots.length} hrs)`
+          : '—';
+
+    const shareText = [
+      `⚽ *Booking Confirmed!*`,
+      `━━━━━━━━━━━━━━━━━━━━━━━━━`,
+      `🏟️ *Venue:* ${turfName}`,
+      location ? `📍 *Location:* ${location}` : '',
+      `📅 *Date:* ${lookupResult.date ? formatDate(lookupResult.date) : '—'}`,
+      `⏰ *Time Slot:* ${timeDisplay}`,
+      lookupResult.userName ? `👤 *Booked By:* ${lookupResult.userName}` : '',
+      `🎫 *Booking ID:* ${lookupResult.bookingRef}`,
+      `💰 *Total Amount:* ${formatCurrency(lookupResult.totalAmount)}`,
+      `⚡ *Status:* Confirmed`,
+      `━━━━━━━━━━━━━━━━━━━━━━━━━`,
+      `Show this booking reference upon arrival at the venue.`,
+      `Book your games on AllArena! 🚀`,
+    ].filter(Boolean).join('\n');
+
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: `Booking Confirmed: ${turfName} (${lookupResult.bookingRef})`,
+          text: shareText,
+        });
+      } catch (err: any) {
+        if (err?.name !== 'AbortError' && navigator.clipboard) {
+          await navigator.clipboard.writeText(shareText);
+          setCopyToast(true);
+          setTimeout(() => setCopyToast(false), 3000);
+        }
+      }
+    } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(shareText);
+      setCopyToast(true);
+      setTimeout(() => setCopyToast(false), 3000);
+    }
+  };
 
   const handleLookup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -382,12 +492,21 @@ function UnauthenticatedView() {
                 </p>
               </div>
               <div className="mt-3 pt-3 border-t border-border flex flex-col gap-2">
-                <Link
-                  href={`/turfs/${lookupResult.turf?.slug || (lookupResult.turf?.name ? slugify(lookupResult.turf.name) : lookupResult.turfId)}`}
-                  className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-accent text-black font-bold text-xs hover:bg-[#1aff88] transition-all no-underline shadow-[0_2px_12px_rgba(0,230,118,0.3)]"
-                >
-                  <span>🏟️</span> Open Turf Page →
-                </Link>
+                <div className="flex gap-2">
+                  <Link
+                    href={`/turfs/${lookupResult.turf?.slug || (lookupResult.turf?.name ? slugify(lookupResult.turf.name) : lookupResult.turfId)}`}
+                    className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-accent text-black font-bold text-xs hover:bg-[#1aff88] transition-all no-underline shadow-[0_2px_12px_rgba(0,230,118,0.3)]"
+                  >
+                    <span>🏟️</span> Open Arena Page
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleShareLookup}
+                    className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-elevated border border-border text-text-primary hover:border-accent hover:text-accent font-semibold text-xs transition-all cursor-pointer"
+                  >
+                    <span>{copyToast ? '✅ Copied!' : '📤 Share Details'}</span>
+                  </button>
+                </div>
                 <p className="text-[11px] text-text-muted text-center">
                   Want full booking history?{' '}
                   <Link href="/register" className="text-accent underline underline-offset-2">Create a free account</Link>

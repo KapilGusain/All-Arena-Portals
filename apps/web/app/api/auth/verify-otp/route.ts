@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Consume OTP
+    // ── Consume OTP
     await prisma.emailOtp.update({ where: { id: otpRecord.id }, data: { verified: true } });
 
     //  Resolve user
@@ -84,33 +84,34 @@ export async function POST(request: NextRequest) {
         data: { emailVerified: true },
       });
     } else {
-      // OTP login / forgot-password flow: upsert user
-      const cleanPhone = phone ? phone.replace(/\D/g, '') : '';
-      const trimmedName = name?.trim() || (user?.name ?? `Player ${cleanPhone.slice(-4)}`);
-
-      if (user) {
-        // Existing user — just log them in (do not overwrite password or phone)
-        user = await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            emailVerified: true,
+      // ── OTP login flow: account must already exist ──────────────────────────
+      // We do NOT create new accounts here — registration has its own flow.
+      if (!user) {
+        return NextResponse.json(
+          {
+            error: 'No account found with this email. Please register first.',
+            notFound: true,
           },
-        });
-      } else {
-        // New user created via OTP (no password set)
-        if (cleanPhone.length < 10) {
-          return NextResponse.json({ error: 'Valid 10-digit phone number is required' }, { status: 400 });
-        }
-        user = await prisma.user.create({
-          data: {
-            name: trimmedName,
-            email: trimmedEmail,
-            phone: cleanPhone,
-            emailVerified: true,
-            role: 'USER',
-          },
-        });
+          { status: 404 }
+        );
       }
+
+      // Block admin accounts from logging in via web portal
+      if (user.role === 'ADMIN') {
+        return NextResponse.json(
+          {
+            error: 'Administrator accounts must sign in via the Admin Portal.',
+            isAdmin: true,
+          },
+          { status: 403 }
+        );
+      }
+
+      // Log them in — keep existing data, just mark email verified
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: { emailVerified: true },
+      });
     }
 
     //  Sign JWT

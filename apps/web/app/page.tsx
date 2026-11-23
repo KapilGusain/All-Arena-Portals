@@ -137,12 +137,13 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="flex items-center gap-1.5">
-              <a
-                href="/login"
-                className="bg-elevated border border-border text-text-secondary hover:text-white text-xs font-semibold py-1.5 px-3 rounded-full transition-all duration-200"
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(true)}
+                className="bg-elevated border border-border text-text-secondary hover:text-white text-xs font-semibold py-1.5 px-3 rounded-full transition-all duration-200 cursor-pointer"
               >
                 Sign In
-              </a>
+              </button>
               <a
                 href="/register"
                 className="bg-accent/10 border border-accent/40 text-accent hover:bg-accent hover:text-black text-xs font-bold py-1.5 px-3 rounded-full transition-all duration-200"

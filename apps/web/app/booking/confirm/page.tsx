@@ -27,12 +27,11 @@ function ConfirmContent() {
     ? slotsStr.split(',').map(Number).sort((a, b) => a - b)
     : [];
 
-  const timeDisplay =
-    slots.length === 1
-      ? `${formatHour(slots[0])} – ${formatHour(slots[0] + 1)}`
-      : slots.length > 1
-        ? `${formatHour(slots[0])} – ${formatHour(slots[slots.length - 1] + 1)} (${slots.length} hrs)`
-        : '—';
+  const timeDisplay = slots.length === 1
+    ? `${formatHour(slots[0])} – ${formatHour(slots[0] + 1)}`
+    : slots.length > 1
+      ? `${formatHour(slots[0])} – ${formatHour(slots[slots.length - 1] + 1)} (${slots.length} hrs)`
+      : '—';
 
   const formattedShareMessage = [
     `⚽ *Booking Confirmed!*`,
@@ -147,7 +146,7 @@ function ConfirmContent() {
       </div>
 
       {/* ── Payment Breakdown Card ── */}
-      {wasOnlinePayment && (
+      {wasOnlinePayment ? (
         <div className="bg-surface border border-border rounded-xl p-5 mb-4 animate-fade-in-up [animation-delay:250ms]">
           <div className="text-[11px] font-bold text-text-muted uppercase tracking-wider mb-3">
             💳 Payment Summary
@@ -177,6 +176,22 @@ function ConfirmContent() {
             <div className="flex justify-between items-center bg-elevated rounded-xl px-3 py-2.5">
               <span className="text-sm text-text-secondary font-medium">Total</span>
               <span className="font-display font-black text-lg text-text-primary">{formatCurrency(amount)}</span>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-surface border border-border rounded-xl p-5 mb-4 animate-fade-in-up [animation-delay:250ms]">
+          <div className="text-[11px] font-bold text-text-muted uppercase tracking-wider mb-3">
+            🏟️ Venue Payment
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <div>
+                <div className="text-sm font-semibold text-text-primary">Pay Directly at Venue</div>
+                <div className="text-[11px] text-text-muted">Cash / UPI directly to turf owner upon arrival</div>
+              </div>
+              <span className="text-accent font-display font-black text-lg">{formatCurrency(amount)}</span>
             </div>
           </div>
         </div>
@@ -220,7 +235,7 @@ function ConfirmContent() {
           onClick={handleShare}
           id="share-booking-btn"
         >
-          <span>📤</span> Share Full Booking Details
+          <span>{copyToast ? '✅ Details Copied to Clipboard!' : '📤 Share Full Booking Details'}</span>
         </button>
       </div>
     </main>

@@ -55,6 +55,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Block admin accounts from logging in via web portal
+    if (user.role === 'ADMIN') {
+      return NextResponse.json(
+        {
+          error: 'Administrator accounts must sign in via the Admin Portal.',
+          isAdmin: true,
+        },
+        { status: 403 }
+      );
+    }
+
     // ── Brute-force protection ─────────────────────────────────────────────────
     const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
     const failedAttempts = await prisma.otpRateLimit.count({
