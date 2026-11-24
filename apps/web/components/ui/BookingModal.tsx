@@ -229,7 +229,7 @@ export default function BookingModal({
           <div className="bg-card border border-border rounded-xl px-4 py-3 mb-5 flex items-center justify-between text-xs">
             <div>
               <div className="text-sm font-semibold text-text-primary">Pay at Venue 🏟️</div>
-              <div className="text-[11px] text-text-muted">Pay total amount directly to turf owner on arrival</div>
+              <div className="text-[11px] text-text-secondary">Pay total amount directly to turf owner on arrival</div>
             </div>
             <span className="text-accent font-display font-black">{formatCurrency(totalAmount)}</span>
           </div>
@@ -243,7 +243,7 @@ export default function BookingModal({
             <div className="flex justify-between items-center">
               <div>
                 <div className="text-sm font-semibold text-text-primary">Pay Now (Razorpay)</div>
-                <div className="text-[11px] text-text-muted">Booking confirmation fee</div>
+                <div className="text-[11px] text-text-secondary">Booking confirmation fee</div>
               </div>
               <span className="text-accent font-display font-black text-lg">{formatCurrency(BOOKING_FEE)}</span>
             </div>
@@ -251,7 +251,7 @@ export default function BookingModal({
             <div className="flex justify-between items-center">
               <div>
                 <div className="text-sm font-semibold text-text-primary">Pay at Venue</div>
-                <div className="text-[11px] text-text-muted">Cash / UPI directly to owner</div>
+                <div className="text-[11px] text-text-secondary">Cash / UPI directly to owner</div>
               </div>
               <span className="text-text-primary font-display font-bold">{formatCurrency(dueAtVenue)}</span>
             </div>

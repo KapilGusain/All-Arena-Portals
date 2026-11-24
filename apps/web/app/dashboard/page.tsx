@@ -122,11 +122,11 @@ function CancelBookingModal({
         {/* Booking Ref */}
         <div className="grid grid-cols-2 gap-2 mb-4 text-[11px]">
           <div className="bg-elevated border border-border/60 rounded-lg p-2">
-            <p className="text-text-muted mb-0.5">Ref</p>
+            <p className="text-text-secondary mb-0.5">Ref</p>
             <p className="font-mono font-bold text-accent">{booking.bookingRef}</p>
           </div>
           <div className="bg-elevated border border-border/60 rounded-lg p-2">
-            <p className="text-text-muted mb-0.5">Slots</p>
+            <p className="text-text-secondary mb-0.5">Slots</p>
             <p className="font-semibold text-text-primary">{booking.slots.map(formatHourRange).join(', ')}</p>
           </div>
         </div>
@@ -324,7 +324,7 @@ function StatCard({ icon, label, value, sub }: { icon: string; label: string; va
       <div>
         <p className="text-[11px] text-text-secondary uppercase tracking-wider font-semibold">{label}</p>
         <p className="font-display font-extrabold text-white text-xl leading-tight">{value}</p>
-        {sub && <p className="text-[11px] text-text-muted mt-0.5">{sub}</p>}
+        {sub && <p className="text-[11px] text-text-secondary mt-0.5">{sub}</p>}
       </div>
     </div>
   );
@@ -435,7 +435,7 @@ function UnauthenticatedView() {
         {/* Divider */}
         <div className="flex items-center gap-3 w-full mb-6">
           <div className="flex-1 h-px bg-border" />
-          <span className="text-[11px] text-text-muted uppercase tracking-widest">or find a guest booking</span>
+          <span className="text-[11px] text-text-secondary uppercase tracking-widest">or find a guest booking</span>
           <div className="flex-1 h-px bg-border" />
         </div>
 
@@ -507,7 +507,7 @@ function UnauthenticatedView() {
                     <span>{copyToast ? '✅ Copied!' : '📤 Share Details'}</span>
                   </button>
                 </div>
-                <p className="text-[11px] text-text-muted text-center">
+                <p className="text-[11px] text-text-secondary text-center">
                   Want full booking history?{' '}
                   <Link href="/register" className="text-accent underline underline-offset-2">Create a free account</Link>
                 </p>
@@ -647,7 +647,7 @@ export default function DashboardPage() {
         <div className="flex rounded-xl overflow-hidden border border-border mb-5">
           {TABS.map(([tab, label]) => (
             <button key={tab} type="button" onClick={() => setActiveTab(tab as any)}
-              className={`flex-1 py-2.5 text-xs font-bold transition-colors ${activeTab === tab ? 'bg-accent text-black' : 'bg-elevated text-text-muted hover:text-white'
+              className={`flex-1 py-2.5 text-xs font-bold transition-colors ${activeTab === tab ? 'bg-accent text-black' : 'bg-elevated text-text-secondary hover:text-white'
                 }`}>
               {label}
             </button>
@@ -675,7 +675,7 @@ export default function DashboardPage() {
                   <div key={label} className="flex items-center gap-3 py-2 border-b border-border/40 last:border-0">
                     <span className="text-base w-6 text-center shrink-0">{icon}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] text-text-muted uppercase tracking-wider font-semibold">{label}</p>
+                      <p className="text-[10px] text-text-secondary uppercase tracking-wider font-semibold">{label}</p>
                       <p className="text-sm text-white font-medium truncate">{value}</p>
                     </div>
                   </div>
@@ -710,7 +710,7 @@ export default function DashboardPage() {
           <div className="animate-fade-in">
             {error && <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs">⚠️ {error}</div>}
             {loadingBookings ? (
-              <div className="py-16 text-center text-text-secondary animate-pulse text-sm">Fetching your bookings...</div>
+              <div className="py-16 text-center text-text-muted animate-pulse text-sm">Fetching your bookings...</div>
             ) : bookings.length === 0 ? (
               <div className="flex flex-col items-center text-center gap-3 py-12">
                 <div className="text-[56px]">📋</div>
@@ -764,11 +764,11 @@ export default function DashboardPage() {
 
               <div className="border-t border-border/40 pt-4 space-y-3.5">
                 <p className="text-[10px] uppercase tracking-wider text-text-secondary font-semibold">
-                  Change Password <span className="text-text-muted normal-case font-normal">(optional)</span>
+                  Change Password <span className="text-text-secondary normal-case font-normal">(optional)</span>
                 </p>
                 {user?.email && (
                   <div>
-                    <label className="block text-[10px] uppercase tracking-wider text-text-muted mb-1.5">
+                    <label className="block text-[10px] uppercase tracking-wider text-text-secondary mb-1.5">
                       Current Password
                     </label>
                     <div className="relative">
@@ -777,12 +777,12 @@ export default function DashboardPage() {
                         value={currentPw}
                         onChange={(e) => setCurrentPw(e.target.value)}
                         placeholder="Enter current password"
-                        className="w-full bg-elevated border border-border rounded-xl px-4 py-3 pr-11 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-muted"
+                        className="w-full bg-elevated border border-border rounded-xl px-4 py-3 pr-11 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-secondary"
                       />
                       <button
                         type="button"
                         onClick={() => setShowCurrentPw((p) => !p)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-white cursor-pointer"
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-white cursor-pointer"
                       >
                         {showCurrentPw ? '🙈' : '👁️'}
                       </button>
@@ -790,7 +790,7 @@ export default function DashboardPage() {
                   </div>
                 )}
                 <div>
-                  <label className="block text-[10px] uppercase tracking-wider text-text-muted mb-1.5">
+                  <label className="block text-[10px] uppercase tracking-wider text-text-secondary mb-1.5">
                     New Password
                   </label>
                   <div className="relative">
@@ -799,12 +799,12 @@ export default function DashboardPage() {
                       value={newPw}
                       onChange={(e) => setNewPw(e.target.value)}
                       placeholder="Min 8 characters"
-                      className="w-full bg-elevated border border-border rounded-xl px-4 py-3 pr-11 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-muted"
+                      className="w-full bg-elevated border border-border rounded-xl px-4 py-3 pr-11 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-secondary"
                     />
                     <button
                       type="button"
                       onClick={() => setShowNewPw((p) => !p)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-white cursor-pointer"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-white cursor-pointer"
                     >
                       {showNewPw ? '🙈' : '👁️'}
                     </button>
@@ -829,7 +829,7 @@ export default function DashboardPage() {
                   )}
                 </div>
                 <div>
-                  <label className="block text-[10px] uppercase tracking-wider text-text-muted mb-1.5">
+                  <label className="block text-[10px] uppercase tracking-wider text-text-secondary mb-1.5">
                     Confirm New Password
                   </label>
                   <div className="relative">
@@ -844,7 +844,7 @@ export default function DashboardPage() {
                     <button
                       type="button"
                       onClick={() => setShowConfirmPw((p) => !p)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-white cursor-pointer"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-white cursor-pointer"
                     >
                       {showConfirmPw ? '🙈' : '👁️'}
                     </button>
@@ -879,13 +879,13 @@ export default function DashboardPage() {
                   <div key={label} className="flex items-center justify-between py-2 border-b border-border/40 last:border-0">
                     <div className="flex items-center gap-2">
                       <span>{icon}</span>
-                      <span className="text-text-muted">{label}</span>
+                      <span className="text-text-secondary">{label}</span>
                     </div>
                     <span className="text-white font-medium">{value}</span>
                   </div>
                 ))}
               </div>
-              <p className="text-[10px] text-text-muted mt-2.5">
+              <p className="text-[10px] text-text-secondary mt-2.5">
                 To update your registered phone number, please contact platform support.
               </p>
             </div>

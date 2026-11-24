@@ -161,7 +161,7 @@ function RegisterForm() {
           <h1 className="font-display text-2xl font-black text-white">
             {step === 1 ? 'Create Your Account' : 'Verify Your Email'}
           </h1>
-          <p className="text-xs text-text-muted mt-1 leading-relaxed">
+          <p className="text-xs text-text-secondary mt-1 leading-relaxed">
             {step === 1
               ? 'Join AllArena — book premium sports grounds in seconds'
               : `Enter the 6-digit code sent to ${email}`}
@@ -236,7 +236,7 @@ function RegisterForm() {
                 Mobile Number <span className="text-accent">*</span>
               </label>
               <div className="relative flex items-center">
-                <span className="absolute left-3.5 text-xs font-bold text-text-muted pointer-events-none">+91</span>
+                <span className="absolute left-3.5 text-xs font-bold text-text-secondary pointer-events-none">+91</span>
                 <input
                   type="tel"
                   placeholder="10-digit number"
@@ -266,7 +266,7 @@ function RegisterForm() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((p) => !p)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-white text-sm"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-white text-sm"
                 >
                   {showPassword ? '🙈' : '👁️'}
                 </button>
@@ -302,14 +302,13 @@ function RegisterForm() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
-                  className={`w-full bg-elevated border rounded-xl px-4 py-3 pr-11 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-muted ${
-                    confirmPassword && confirmPassword !== password ? 'border-danger' : 'border-border'
-                  }`}
+                  className={`w-full bg-elevated border rounded-xl px-4 py-3 pr-11 text-sm text-white outline-none focus:border-accent transition-colors placeholder:text-text-muted ${confirmPassword && confirmPassword !== password ? 'border-danger' : 'border-border'
+                    }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirm((p) => !p)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-white text-sm"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-white text-sm"
                 >
                   {showConfirm ? '🙈' : '👁️'}
                 </button>
@@ -334,7 +333,7 @@ function RegisterForm() {
               )}
             </button>
 
-            <p className="text-center text-xs text-text-muted pt-1">
+            <p className="text-center text-xs text-text-secondary pt-1">
               Already have an account?{' '}
               <Link
                 href={`/login${redirectPath !== '/' ? `?redirect=${encodeURIComponent(redirectPath)}` : ''}`}
@@ -352,7 +351,7 @@ function RegisterForm() {
             {/* Email banner */}
             <div className="flex items-center justify-between bg-elevated border border-border/80 rounded-xl p-3 text-xs">
               <div className="truncate pr-2">
-                <span className="text-text-muted block text-[10px] uppercase font-bold">Code sent to:</span>
+                <span className="text-text-secondary block text-[10px] uppercase font-bold">Code sent to:</span>
                 <span className="font-semibold text-white truncate">{email}</span>
               </div>
               <button
@@ -384,7 +383,7 @@ function RegisterForm() {
                   />
                 ))}
               </div>
-              <p className="text-[11px] text-text-muted mt-2 text-center">⏰ Code expires in 5 minutes</p>
+              <p className="text-[11px] text-text-secondary mt-2 text-center">⏰ Code expires in 2 minutes</p>
             </div>
 
             <button
@@ -405,7 +404,7 @@ function RegisterForm() {
             {/* Resend */}
             <div className="text-center pt-2 border-t border-border/40">
               {cooldown > 0 ? (
-                <div className="text-xs text-text-muted">
+                <div className="text-xs text-text-secondary">
                   Resend in <strong className="text-accent font-mono">{cooldown}s</strong>
                 </div>
               ) : isLocked ? (
@@ -424,8 +423,8 @@ function RegisterForm() {
           </form>
         )}
 
-        <div className="mt-6 pt-4 border-t border-border/60 text-center text-xs text-text-muted">
-          Need help? Contact <span className="text-text-primary font-semibold">support@turf.com</span>
+        <div className="mt-6 pt-4 border-t border-border/60 text-center text-xs text-text-secondary">
+          Need help? Contact <span className="text-text-primary font-semibold">allarena.team@gmail.com</span>
         </div>
       </div>
     </div>
@@ -444,13 +443,13 @@ export default function RegisterPage() {
           </div>
           <span>AllArena</span>
         </Link>
-        <Link href="/login" className="text-xs text-text-muted hover:text-white">
+        <Link href="/login" className="text-xs text-text-secondary hover:text-white">
           Already registered? Sign In
         </Link>
       </header>
 
       <main className="pb-24">
-        <Suspense fallback={<div className="p-8 text-center text-text-muted">Loading registration...</div>}>
+        <Suspense fallback={<div className="p-8 text-center text-text-secondary">Loading registration...</div>}>
           <RegisterForm />
         </Suspense>
       </main>

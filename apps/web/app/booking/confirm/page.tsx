@@ -96,7 +96,7 @@ function ConfirmContent() {
             Confirmed!
           </span>
         </h1>
-        <p className="text-sm text-text-muted max-w-70 mx-auto animate-fade-in-up [animation-delay:200ms]">
+        <p className="text-sm text-text-secondary max-w-70 mx-auto animate-fade-in-up [animation-delay:200ms]">
           {wasOnlinePayment
             ? 'Payment received. Your slot is locked. Show this screen at the venue.'
             : 'Your slot is booked and confirmed instantly. Show this screen at the venue.'}
@@ -112,7 +112,7 @@ function ConfirmContent() {
         />
 
         <div className="text-center mb-4">
-          <div className="text-[11px] text-text-muted uppercase tracking-widest mb-1.5">
+          <div className="text-[11px] text-text-secondary uppercase tracking-widest mb-1.5">
             Booking Reference
           </div>
           <div className="font-display text-[28px] font-black tracking-[0.08em] text-accent">
@@ -132,7 +132,7 @@ function ConfirmContent() {
           <div key={label} className="flex justify-between items-start pb-3 gap-3">
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-sm">{icon}</span>
-              <span className="text-[13px] text-text-muted">{label}</span>
+              <span className="text-[13px] text-text-secondary">{label}</span>
             </div>
             <span className="text-[13px] font-semibold text-right text-text-primary">{value}</span>
           </div>
@@ -148,7 +148,7 @@ function ConfirmContent() {
       {/* ── Payment Breakdown Card ── */}
       {wasOnlinePayment ? (
         <div className="bg-surface border border-border rounded-xl p-5 mb-4 animate-fade-in-up [animation-delay:250ms]">
-          <div className="text-[11px] font-bold text-text-muted uppercase tracking-wider mb-3">
+          <div className="text-[11px] font-bold text-text-secondary uppercase tracking-wider mb-3">
             💳 Payment Summary
           </div>
 
@@ -156,7 +156,7 @@ function ConfirmContent() {
             <div className="flex justify-between items-center">
               <div>
                 <div className="text-sm font-semibold text-text-primary">Paid Online ✅</div>
-                <div className="text-[11px] text-text-muted font-mono">{paymentId ? `ID: ${paymentId.slice(0, 18)}…` : 'via Razorpay'}</div>
+                <div className="text-[11px] text-text-secondary font-mono">{paymentId ? `ID: ${paymentId.slice(0, 18)}…` : 'via Razorpay'}</div>
               </div>
               <span className="text-accent font-display font-black text-lg">{formatCurrency(paid)}</span>
             </div>
@@ -166,7 +166,7 @@ function ConfirmContent() {
             <div className="flex justify-between items-center">
               <div>
                 <div className="text-sm font-semibold text-text-primary">Due at Venue 🏟️</div>
-                <div className="text-[11px] text-text-muted">Pay directly to turf owner on arrival</div>
+                <div className="text-[11px] text-text-secondary">Pay directly to turf owner on arrival</div>
               </div>
               <span className="font-display font-bold text-lg text-text-primary">{formatCurrency(dueAtVenue)}</span>
             </div>
@@ -181,7 +181,7 @@ function ConfirmContent() {
         </div>
       ) : (
         <div className="bg-surface border border-border rounded-xl p-5 mb-4 animate-fade-in-up [animation-delay:250ms]">
-          <div className="text-[11px] font-bold text-text-muted uppercase tracking-wider mb-3">
+          <div className="text-[11px] font-bold text-text-secondary uppercase tracking-wider mb-3">
             🏟️ Venue Payment
           </div>
 
@@ -189,7 +189,7 @@ function ConfirmContent() {
             <div className="flex justify-between items-center">
               <div>
                 <div className="text-sm font-semibold text-text-primary">Pay Directly at Venue</div>
-                <div className="text-[11px] text-text-muted">Cash / UPI directly to turf owner upon arrival</div>
+                <div className="text-[11px] text-text-secondary">Cash / UPI directly to turf owner upon arrival</div>
               </div>
               <span className="text-accent font-display font-black text-lg">{formatCurrency(amount)}</span>
             </div>
@@ -204,7 +204,7 @@ function ConfirmContent() {
           {wasOnlinePayment ? (
             <>
               Your booking is <strong className="text-accent">confirmed</strong> with ref{' '}
-              <strong className="text-accent">{bookingId}</strong>. The turf owner has been notified.{' '}
+              <strong className="text-accent">{bookingId}</strong>. The owner has been notified.{' '}
               Remember to pay <strong className="text-accent">{formatCurrency(dueAtVenue)}</strong> at the venue on arrival.
             </>
           ) : (

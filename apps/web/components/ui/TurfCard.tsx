@@ -105,7 +105,7 @@ export default function TurfCard({ turf, delay = 0 }: TurfCardProps) {
           </div>
           <div className="font-display text-[15px] font-bold text-accent">
             {formatCurrency(turf.pricePerHour)}
-            <span className="text-[11px] font-normal text-text-muted">/hr</span>
+            <span className="text-[11px] font-normal text-text-secondary">/hr</span>
           </div>
         </div>
       </div>

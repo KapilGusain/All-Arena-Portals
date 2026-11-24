@@ -52,12 +52,12 @@ export default function SearchPage() {
 
   const results = query.trim()
     ? turfs.filter(
-        (t) =>
-          t.name.toLowerCase().includes(query.toLowerCase()) ||
-          t.location.toLowerCase().includes(query.toLowerCase()) ||
-          t.city.toLowerCase().includes(query.toLowerCase()) ||
-          t.sports.some((s) => s.toLowerCase().includes(query.toLowerCase()))
-      )
+      (t) =>
+        t.name.toLowerCase().includes(query.toLowerCase()) ||
+        t.location.toLowerCase().includes(query.toLowerCase()) ||
+        t.city.toLowerCase().includes(query.toLowerCase()) ||
+        t.sports.some((s) => s.toLowerCase().includes(query.toLowerCase()))
+    )
     : [];
 
   return (
@@ -68,7 +68,7 @@ export default function SearchPage() {
           <FontAwesomeIcon icon={faMagnifyingGlass} className="text-accent text-lg" /> Search Turfs
         </h1>
         <div className="relative flex items-center">
-          <span className="absolute left-3.5 text-text-muted pointer-events-none text-base">
+          <span className="absolute left-3.5 text-text-secondary pointer-events-none text-base">
             <FontAwesomeIcon icon={faMagnifyingGlass} />
           </span>
           <input
@@ -84,7 +84,7 @@ export default function SearchPage() {
           {query && (
             <button
               onClick={() => setQuery('')}
-              className="absolute right-3 text-text-muted hover:text-text-primary text-xs font-bold bg-border/40 w-5 h-5 rounded-full flex items-center justify-center cursor-pointer"
+              className="absolute right-3 text-text-secondary hover:text-text-primary text-xs font-bold bg-border/40 w-5 h-5 rounded-full flex items-center justify-center cursor-pointer"
             >
               ✕
             </button>
@@ -99,11 +99,10 @@ export default function SearchPage() {
             <button
               key={item}
               onClick={() => setQuery(item)}
-              className={`shrink-0 py-1 px-3 rounded-full text-xs font-semibold border transition-all duration-200 ${
-                query.toLowerCase() === item.toLowerCase()
+              className={`shrink-0 py-1 px-3 rounded-full text-xs font-semibold border transition-all duration-200 ${query.toLowerCase() === item.toLowerCase()
                   ? 'bg-accent text-black border-accent font-bold'
                   : 'bg-elevated border-border text-text-muted hover:border-accent hover:text-accent'
-              }`}
+                }`}
             >
               {item}
             </button>
@@ -111,7 +110,7 @@ export default function SearchPage() {
         </div>
 
         {loading ? (
-          <div className="py-16 text-center text-text-muted animate-pulse font-medium text-sm">
+          <div className="py-16 text-center text-text-secondary animate-pulse font-medium text-sm">
             ⚡ Loading venue database...
           </div>
         ) : !query.trim() ? (
@@ -179,7 +178,7 @@ export default function SearchPage() {
         ) : (
           /* Search query HAS matches -> Show matching search results ONLY (featured turfs removed) */
           <div className="animate-fade-in space-y-4">
-            <div className="flex items-center justify-between text-xs font-semibold text-text-muted border-b border-border/60 pb-2">
+            <div className="flex items-center justify-between text-xs font-semibold text-text-secondary border-b border-border/60 pb-2">
               <span>Search Results</span>
               <span className="text-accent font-bold">{results.length} venue{results.length !== 1 ? 's' : ''} found</span>
             </div>

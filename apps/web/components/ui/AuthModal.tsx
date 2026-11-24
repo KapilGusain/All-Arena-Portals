@@ -84,7 +84,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
           <h2 className="text-xl font-display font-bold text-white flex items-center gap-2">
             <span>⚡</span> {step === 1 ? 'Player Sign In' : 'Verify Email'}
           </h2>
-          <p className="text-xs text-text-muted mt-1">
+          <p className="text-xs text-text-secondary mt-1">
             {step === 1
               ? 'Enter your registered email to receive a secure login code.'
               : `Enter the 6-digit code sent to ${email}`}
@@ -124,7 +124,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
                 required
                 autoFocus
               />
-              <p className="text-[11px] text-text-muted mt-1.5">
+              <p className="text-[11px] text-text-secondary mt-1.5">
                 Must have an existing account. <a href="/register" onClick={onClose} className="text-accent hover:underline">New here? Register →</a>
               </p>
             </div>
@@ -137,7 +137,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
               {loading ? 'Sending Code...' : 'Send Verification Code ⚡'}
             </button>
 
-            <p className="text-center text-xs text-text-muted pt-1">
+            <p className="text-center text-xs text-text-secondary pt-1">
               Prefer password login?{' '}
               <a
                 href="/login"
@@ -165,7 +165,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
                 autoFocus
                 required
               />
-              <div className="text-[11px] text-text-muted text-center mt-1.5">
+              <div className="text-[11px] text-text-secondary text-center mt-1.5">
                 Code expires in 2 minutes
               </div>
             </div>
@@ -182,12 +182,12 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
               <button
                 type="button"
                 onClick={() => { setStep(1); setOtp(''); setError(''); }}
-                className="text-text-muted hover:text-white"
+                className="text-text-secondary hover:text-white"
               >
                 ← Change Email
               </button>
               {cooldown > 0 ? (
-                <span className="text-text-muted">Resend in <strong className="text-accent">{cooldown}s</strong></span>
+                <span className="text-text-secondary">Resend in <strong className="text-accent">{cooldown}s</strong></span>
               ) : (
                 <button
                   type="button"

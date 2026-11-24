@@ -53,8 +53,8 @@ function PaymentContent() {
     slots.length === 0
       ? '—'
       : slots.length === 1
-      ? `${formatHour(slots[0])} – ${formatHour(slots[0] + 1)}`
-      : `${formatHour(slots[0])} – ${formatHour(slots[slots.length - 1] + 1)} (${slots.length} hrs)`;
+        ? `${formatHour(slots[0])} – ${formatHour(slots[0] + 1)}`
+        : `${formatHour(slots[0])} – ${formatHour(slots[slots.length - 1] + 1)} (${slots.length} hrs)`;
 
   const [step, setStep] = useState<'review' | 'processing' | 'success' | 'error'>('review');
   const [errorMsg, setErrorMsg] = useState('');
@@ -211,7 +211,7 @@ function PaymentContent() {
             ✅
           </div>
           <h1 className="font-display text-2xl font-black mb-2">Payment Successful!</h1>
-          <p className="text-text-muted text-sm mb-1">
+          <p className="text-text-secondary text-sm mb-1">
             Booking Ref:{' '}
             <span className="text-accent font-bold font-mono">{bookingRef}</span>
           </p>
@@ -231,7 +231,7 @@ function PaymentContent() {
         <div className="w-16 h-16 border-4 border-accent/20 border-t-accent rounded-full animate-spin" />
         <div className="text-center">
           <div className="font-display text-lg font-bold mb-1">Opening Payment Gateway</div>
-          <div className="text-text-muted text-sm">Secure checkout powered by Razorpay</div>
+          <div className="text-text-secondary text-sm">Secure checkout powered by Razorpay</div>
         </div>
       </main>
     );
@@ -262,13 +262,13 @@ function PaymentContent() {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="font-display text-lg font-extrabold text-text-primary truncate">{turfName}</div>
-              <div className="text-text-muted text-xs mt-0.5 flex items-center gap-1">
+              <div className="text-text-secondary text-xs mt-0.5 flex items-center gap-1">
                 <span>📍</span> {location}
               </div>
             </div>
             <div className="shrink-0 text-right">
               <div className="text-accent font-display text-xl font-black">{formatCurrency(totalAmount)}</div>
-              <div className="text-text-muted text-[10px]">total</div>
+              <div className="text-text-secondary text-[10px]">total</div>
             </div>
           </div>
         </div>
@@ -298,7 +298,7 @@ function PaymentContent() {
                 </span>
                 <span className="font-semibold text-text-primary text-right">
                   {user.name}
-                  <span className="text-text-muted font-normal ml-1 font-mono text-xs">({user.phone})</span>
+                  <span className="text-text-secondary font-normal ml-1 font-mono text-xs">({user.phone})</span>
                 </span>
               </div>
             </>
@@ -318,11 +318,11 @@ function PaymentContent() {
             <div className="flex justify-between items-center">
               <div>
                 <div className="text-sm font-semibold text-text-primary">Booking Fee</div>
-                <div className="text-xs text-text-muted">Pay now to confirm your slot</div>
+                <div className="text-xs text-text-secondary">Pay now to confirm your slot</div>
               </div>
               <div className="text-right">
                 <div className="text-accent font-display font-black text-xl">{formatCurrency(bookingFee)}</div>
-                <div className="text-[10px] text-text-muted">via Razorpay</div>
+                <div className="text-[10px] text-text-secondary">via Razorpay</div>
               </div>
             </div>
 
@@ -332,11 +332,11 @@ function PaymentContent() {
             <div className="flex justify-between items-center">
               <div>
                 <div className="text-sm font-semibold text-text-primary">Due at Venue</div>
-                <div className="text-xs text-text-muted">Pay directly to turf owner on arrival</div>
+                <div className="text-xs text-text-secondary">Pay directly to turf owner on arrival</div>
               </div>
               <div className="text-right">
                 <div className="font-display font-bold text-lg text-text-primary">{formatCurrency(dueAtVenue)}</div>
-                <div className="text-[10px] text-text-muted">cash / UPI at venue</div>
+                <div className="text-[10px] text-text-secondary">cash / UPI at venue</div>
               </div>
             </div>
 
@@ -355,8 +355,8 @@ function PaymentContent() {
       <div className="flex gap-3 bg-blue-500/5 border border-blue-500/15 rounded-xl p-4 mb-5">
         <span className="text-lg shrink-0">ℹ️</span>
         <p className="text-xs text-text-secondary leading-relaxed">
-          <strong className="text-text-primary">How it works:</strong> Pay ₹100 now to instantly lock your slot. 
-          The remaining <strong className="text-text-primary">{formatCurrency(dueAtVenue)}</strong> is paid directly to the 
+          <strong className="text-text-primary">How it works:</strong> Pay ₹100 now to instantly lock your slot.
+          The remaining <strong className="text-text-primary">{formatCurrency(dueAtVenue)}</strong> is paid directly to the
           turf owner when you arrive at the venue.
         </p>
       </div>
@@ -425,7 +425,7 @@ export default function PaymentPage() {
     <>
       <Suspense
         fallback={
-          <div className="min-h-dvh flex items-center justify-center text-text-muted text-sm">
+          <div className="min-h-dvh flex items-center justify-center text-text-secondary text-sm">
             <div className="flex items-center gap-2">
               <span className="w-5 h-5 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
               Loading payment details…

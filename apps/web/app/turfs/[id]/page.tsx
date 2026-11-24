@@ -162,7 +162,7 @@ export default function TurfDetailPage({ params }: PageProps) {
           setBookedHoursByDate((prev) => ({ ...prev, ...data.availability }));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [turf?.id, id]);
 
   useEffect(() => {
@@ -270,7 +270,7 @@ export default function TurfDetailPage({ params }: PageProps) {
           <div className="font-display text-gray-200 font-bold whitespace-nowrap overflow-hidden text-ellipsis">
             {turf.name}
           </div>
-          <div className="text-[11px] text-text-muted">{turf.location}</div>
+          <div className="text-[11px] text-text-secondary">{turf.location}</div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
@@ -303,7 +303,7 @@ export default function TurfDetailPage({ params }: PageProps) {
         <div className="flex items-center justify-between pt-4 px-4 pb-0 gap-2">
           <div>
             <h1 className="font-display text-[22px] font-extrabold mb-1">{turf.name}</h1>
-            <div className="flex items-center gap-1.5 text-[13px] text-text-muted">
+            <div className="flex items-center gap-1.5 text-[13px] text-text-secondary">
               <span>📍</span>
               <span>{turf.location}</span>
             </div>
@@ -312,7 +312,7 @@ export default function TurfDetailPage({ params }: PageProps) {
             <div className="font-display text-[22px] font-extrabold color-accent leading-none text-accent">
               {formatCurrency(turf.pricePerHour)}
             </div>
-            <div className="text-[11px] text-text-muted">per hour</div>
+            <div className="text-[11px] text-text-secondary">per hour</div>
           </div>
         </div>
 
@@ -337,9 +337,8 @@ export default function TurfDetailPage({ params }: PageProps) {
               id={`tab-${t}`}
               role="tab"
               aria-selected={tab === t}
-              className={`flex-1 p-2.5 border-none rounded-[calc(var(--radius-md)-2px)] font-display text-sm font-bold cursor-pointer transition-all duration-200 ${
-                tab === t ? 'bg-accent text-black' : 'bg-transparent text-text-muted'
-              }`}
+              className={`flex-1 p-2.5 border-none rounded-[calc(var(--radius-md)-2px)] font-display text-sm font-bold cursor-pointer transition-all duration-200 ${tab === t ? 'bg-accent text-black' : 'bg-transparent text-text-secondary'
+                }`}
             >
               {t === 'overview' ? (
                 <><FontAwesomeIcon icon={faCalendarCheck} /> Overview</>
@@ -457,7 +456,7 @@ export default function TurfDetailPage({ params }: PageProps) {
         <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-5xl pt-3 px-4 pb-[max(12px,env(safe-area-inset-bottom))] bg-[rgba(22,27,34,0.95)] backdrop-blur-md border-t border-border z-50 animate-slide-up">
           <div className="flex items-center justify-between mb-16.5">
             <div>
-              <div className="text-xs text-text-muted">
+              <div className="text-xs text-text-secondary">
                 {selectedSlots.length} slot{selectedSlots.length > 1 ? 's' : ''} selected
               </div>
               <div className="font-display text-[20px] font-extrabold text-accent">

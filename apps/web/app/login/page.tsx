@@ -168,12 +168,12 @@ function LoginForm() {
           <h1 className="font-display text-2xl font-black text-white">
             {mode === 'password' ? 'Welcome Back' : otpStep === 'email' ? 'OTP Login' : 'Check Your Email'}
           </h1>
-          <p className="text-xs text-text-muted mt-1 leading-relaxed">
+          <p className="text-xs text-text-secondary mt-1 leading-relaxed">
             {mode === 'password'
               ? 'Sign in with your email and password'
               : otpStep === 'email'
-              ? 'Enter your email — we will send a one-time code'
-              : `Enter the 6-digit code sent to ${otpEmail}`}
+                ? 'Enter your email — we will send a one-time code'
+                : `Enter the 6-digit code sent to ${otpEmail}`}
           </p>
         </div>
 
@@ -182,18 +182,16 @@ function LoginForm() {
           <button
             type="button"
             onClick={() => switchMode('password')}
-            className={`flex-1 py-2 text-xs font-bold transition-colors ${
-              mode === 'password' ? 'bg-accent text-black' : 'bg-elevated text-text-muted hover:text-white'
-            }`}
+            className={`flex-1 py-2 text-xs font-bold transition-colors ${mode === 'password' ? 'bg-accent text-black' : 'bg-elevated text-text-muted hover:text-white'
+              }`}
           >
             🔑 Password
           </button>
           <button
             type="button"
             onClick={() => switchMode('otp')}
-            className={`flex-1 py-2 text-xs font-bold transition-colors ${
-              mode === 'otp' ? 'bg-accent text-black' : 'bg-elevated text-text-muted hover:text-white'
-            }`}
+            className={`flex-1 py-2 text-xs font-bold transition-colors ${mode === 'otp' ? 'bg-accent text-black' : 'bg-elevated text-text-muted hover:text-white'
+              }`}
           >
             📩 OTP Login
           </button>
@@ -339,7 +337,7 @@ function LoginForm() {
               )}
             </button>
 
-            <p className="text-center text-xs text-text-muted">
+            <p className="text-center text-xs text-text-secondary">
               Don&apos;t have an account?{' '}
               <Link
                 href={`/register${redirectPath !== '/' ? `?redirect=${encodeURIComponent(redirectPath)}` : ''}`}
@@ -356,7 +354,7 @@ function LoginForm() {
             {/* Target banner */}
             <div className="flex items-center justify-between bg-elevated border border-border/80 rounded-xl p-3 text-xs">
               <div className="truncate pr-2">
-                <span className="text-text-muted block text-[10px] uppercase font-bold">Code sent to:</span>
+                <span className="text-text-secondary block text-[10px] uppercase font-bold">Code sent to:</span>
                 <span className="font-semibold text-white truncate">{otpEmail}</span>
               </div>
               <button
@@ -388,7 +386,7 @@ function LoginForm() {
                   />
                 ))}
               </div>
-              <p className="text-[11px] text-text-muted mt-2 text-center">⏰ Code expires in 5 minutes</p>
+              <p className="text-[11px] text-text-secondary mt-2 text-center">⏰ Code expires in 5 minutes</p>
             </div>
 
             <button
@@ -409,7 +407,7 @@ function LoginForm() {
             {/* Resend */}
             <div className="text-center pt-2 border-t border-border/40">
               {cooldown > 0 ? (
-                <div className="text-xs text-text-muted">
+                <div className="text-xs text-text-secondary">
                   Resend in <strong className="text-accent font-mono">{cooldown}s</strong>
                 </div>
               ) : isLocked ? (
@@ -428,7 +426,7 @@ function LoginForm() {
           </form>
         )}
 
-        <div className="mt-6 pt-4 border-t border-border/60 text-center text-xs text-text-muted">
+        <div className="mt-6 pt-4 border-t border-border/60 text-center text-xs text-text-secondary">
           Need help? Contact <span className="text-text-primary font-semibold">allarena.team@gmail.com</span>
         </div>
       </div>
@@ -450,7 +448,7 @@ export default function LoginPage() {
           </div>
           <span>AllArena</span>
         </Link>
-        <Link href="/" className="text-xs text-text-muted hover:text-white">
+        <Link href="/" className="text-xs text-text-secondary hover:text-white">
           Back to Home
         </Link>
       </header>

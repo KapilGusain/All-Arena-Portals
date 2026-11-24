@@ -13,7 +13,7 @@ export const DEFAULT_TURF_IMAGE =
       <circle cx="400" cy="225" r="100" fill="none" stroke="#00E676" stroke-width="3" stroke-dasharray="6,6" stroke-opacity="0.3"/>
       <line x1="400" y1="0" x2="400" y2="450" stroke="#00E676" stroke-width="2" stroke-opacity="0.2"/>
       <text x="400" y="215" font-family="sans-serif" font-size="52" fill="#00E676" text-anchor="middle">🏟️</text>
-      <text x="400" y="260" font-family="sans-serif" font-size="20" fill="#F0F6FC" text-anchor="middle" font-weight="bold" letter-spacing="1">TURF SPORTS ARENA</text>
+      <text x="400" y="260" font-family="sans-serif" font-size="20" fill="#F0F6FC" text-anchor="middle" font-weight="bold" letter-spacing="1">SPORTS ARENA</text>
       <text x="400" y="285" font-family="sans-serif" font-size="13" fill="#8B949E" text-anchor="middle">Premium Ground</text>
     </svg>
   `);

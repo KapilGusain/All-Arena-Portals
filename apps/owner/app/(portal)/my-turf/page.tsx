@@ -549,7 +549,7 @@ export default function MyTurfPage() {
                         <div className="relative w-full h-full bg-black/60 flex items-center justify-center">
                           <video src={img} className="w-full h-full object-contain" muted playsInline />
                           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                            <span className="w-10 h-10 rounded-full bg-black/70 border border-white/20 flex items-center justify-center text-white text-base">▶</span>
+                            <span className="w-10 h-10 rounded-full bg-black/70 border border-white/20 flex items-center justify-center text-white">▶</span>
                           </div>
                         </div>
                       ) : (
