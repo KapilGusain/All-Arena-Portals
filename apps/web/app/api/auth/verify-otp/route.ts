@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { signToken } from '@/lib/jwt';
 
-const MAX_VERIFY_ATTEMPTS = 3;
+const MAX_VERIFY_ATTEMPTS = 5;
 
 export async function POST(request: NextRequest) {
   try {
@@ -85,7 +85,6 @@ export async function POST(request: NextRequest) {
       });
     } else {
       // ── OTP login flow: account must already exist ──────────────────────────
-      // We do NOT create new accounts here — registration has its own flow.
       if (!user) {
         return NextResponse.json(
           {
@@ -121,6 +120,7 @@ export async function POST(request: NextRequest) {
       email: user.email,
       name: user.name,
       role: user.role,
+      tokenVersion: user.tokenVersion,
     });
 
     const response = NextResponse.json({

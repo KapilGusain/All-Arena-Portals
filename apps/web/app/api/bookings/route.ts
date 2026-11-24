@@ -150,12 +150,13 @@ export async function POST(request: NextRequest) {
         throw new Error('SLOT_BLOCKED_BY_OWNER');
       }
 
-      // 4. Upsert user
-      const user = await tx.user.upsert({
-        where: { phone: userPhone.trim() },
-        update: { name: userName.trim() },
-        create: { phone: userPhone.trim(), name: userName.trim() },
+      // 4. Resolve authenticated user (accounts cannot be created by phone number)
+      const user = await tx.user.findUnique({
+        where: { id: authPayload.userId },
       });
+      if (!user) {
+        throw new Error('USER_NOT_FOUND');
+      }
 
       // 5. Create booking record with verified amount
       const newBooking = await tx.booking.create({

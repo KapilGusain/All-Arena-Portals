@@ -20,10 +20,20 @@ export async function GET(request: NextRequest) {
 
     const user = await prisma.user.findUnique({
       where: { id: payload.userId },
-      select: { id: true, name: true, phone: true, email: true, role: true },
+      select: { id: true, name: true, phone: true, email: true, role: true, tokenVersion: true },
     });
 
-    return NextResponse.json({ user: user || null });
+    if (!user) {
+      return NextResponse.json({ user: null }, { status: 200 });
+    }
+
+    // Invalidate revoked sessions
+    if (payload.tokenVersion !== undefined && user.tokenVersion !== payload.tokenVersion) {
+      return NextResponse.json({ user: null }, { status: 200 });
+    }
+
+    const { tokenVersion, ...safeUser } = user;
+    return NextResponse.json({ user: safeUser });
   } catch (err) {
     console.error('[GET /api/auth/me]', err);
     return NextResponse.json({ user: null }, { status: 200 });

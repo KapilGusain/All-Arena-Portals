@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
-import { verifyToken } from '@/lib/jwt';
+import { verifyToken, signToken } from '@/lib/jwt';
 
 export async function PATCH(request: NextRequest) {
   try {
@@ -58,6 +58,7 @@ export async function PATCH(request: NextRequest) {
         });
       }
       data.passwordHash = await bcrypt.hash(newPassword, 12);
+      data.tokenVersion = { increment: 1 };
     }
 
     if (Object.keys(data).length === 0) {
@@ -67,10 +68,41 @@ export async function PATCH(request: NextRequest) {
     const updated = await prisma.user.update({
       where: { id: payload.userId },
       data,
-      select: { id: true, name: true, phone: true, email: true, role: true },
+      select: { id: true, name: true, phone: true, email: true, role: true, tokenVersion: true },
     });
 
-    return NextResponse.json({ success: true, user: updated });
+    const response = NextResponse.json({
+      success: true,
+      user: {
+        id: updated.id,
+        name: updated.name,
+        phone: updated.phone,
+        email: updated.email,
+        role: updated.role,
+      },
+    });
+
+    // If password changed, update session cookie with new tokenVersion
+    if (newPassword) {
+      const newToken = signToken({
+        userId: updated.id,
+        phone: updated.phone,
+        email: updated.email,
+        name: updated.name,
+        role: updated.role,
+        tokenVersion: updated.tokenVersion,
+      });
+
+      response.cookies.set('auth_token', newToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 30 * 24 * 60 * 60,
+        path: '/',
+      });
+    }
+
+    return response;
   } catch (err) {
     console.error('[PATCH /api/auth/profile]', err);
     return NextResponse.json({ error: 'Update failed' }, { status: 500 });

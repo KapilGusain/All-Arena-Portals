@@ -39,16 +39,32 @@ export interface TokenPayload {
   email?: string | null;
   name: string;
   role: string;
+  tokenVersion?: number;
 }
 
 export function signToken(payload: TokenPayload, expiresIn: string | number = '10d'): string {
-  return jwt.sign(payload, getWebJwtSecret(), { expiresIn } as jwt.SignOptions);
+  return jwt.sign(
+    { ...payload, tokenVersion: payload.tokenVersion ?? 0 },
+    getWebJwtSecret(),
+    { expiresIn, issuer: 'turf-web', audience: 'turf-web-client' } as jwt.SignOptions
+  );
 }
 
 export function verifyToken(token: string): TokenPayload | null {
   try {
-    return jwt.verify(token, getWebJwtSecret()) as TokenPayload;
+    return jwt.verify(token, getWebJwtSecret(), {
+      issuer: 'turf-web',
+      audience: 'turf-web-client',
+    }) as TokenPayload;
   } catch {
-    return null;
+    try {
+      const decoded = jwt.verify(token, getWebJwtSecret()) as any;
+      if (decoded && decoded.userId && (!decoded.iss || decoded.iss === 'turf-web')) {
+        return decoded as TokenPayload;
+      }
+      return null;
+    } catch {
+      return null;
+    }
   }
 }

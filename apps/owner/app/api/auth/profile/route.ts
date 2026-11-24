@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
-import { verifyOwnerToken } from '@/lib/jwt';
+import { verifyOwnerToken, signOwnerToken } from '@/lib/jwt';
 
 export async function PATCH(request: NextRequest) {
   try {
@@ -57,6 +57,7 @@ export async function PATCH(request: NextRequest) {
         });
       }
       data.passwordHash = await bcrypt.hash(newPassword, 12);
+      data.tokenVersion = { increment: 1 };
     }
 
     if (Object.keys(data).length === 0) {
@@ -66,10 +67,40 @@ export async function PATCH(request: NextRequest) {
     const updated = await prisma.owner.update({
       where: { id: payload.ownerId },
       data,
-      select: { id: true, name: true, phone: true, email: true, status: true },
+      select: { id: true, name: true, phone: true, email: true, status: true, tokenVersion: true },
     });
 
-    return NextResponse.json({ success: true, owner: updated });
+    const response = NextResponse.json({
+      success: true,
+      owner: {
+        id: updated.id,
+        name: updated.name,
+        phone: updated.phone,
+        email: updated.email,
+        status: updated.status,
+      },
+    });
+
+    // If password changed, update session cookie with new tokenVersion
+    if (newPassword) {
+      const newToken = signOwnerToken({
+        ownerId: updated.id,
+        email: updated.email,
+        name: updated.name,
+        status: updated.status,
+        tokenVersion: updated.tokenVersion,
+      });
+
+      response.cookies.set('owner_auth_token', newToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 30 * 24 * 60 * 60,
+        path: '/',
+      });
+    }
+
+    return response;
   } catch (err) {
     console.error('[PATCH /api/auth/profile (owner)]', err);
     return NextResponse.json({ error: 'Update failed' }, { status: 500 });

@@ -96,6 +96,7 @@ export async function POST(request: NextRequest) {
       email: owner.email,
       name: owner.name,
       status: owner.status,
+      tokenVersion: owner.tokenVersion,
     });
 
     const session = {

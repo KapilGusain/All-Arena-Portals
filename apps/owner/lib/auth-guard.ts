@@ -43,7 +43,7 @@ export async function authenticateOwner(
 
   const ownerRecord = await prisma.owner.findUnique({
     where: { id: payload.ownerId },
-    select: { id: true, email: true, status: true, emailVerified: true },
+    select: { id: true, email: true, status: true, emailVerified: true, tokenVersion: true },
   });
 
   if (!ownerRecord) {
@@ -52,6 +52,17 @@ export async function authenticateOwner(
       response: NextResponse.json(
         { error: 'Forbidden: Owner account not found' },
         { status: 403 }
+      ),
+    };
+  }
+
+  // Session revocation guard (tokenVersion check)
+  if (payload.tokenVersion !== undefined && ownerRecord.tokenVersion !== payload.tokenVersion) {
+    return {
+      success: false,
+      response: NextResponse.json(
+        { error: 'Unauthorized: Session revoked. Please log in again.' },
+        { status: 401 }
       ),
     };
   }

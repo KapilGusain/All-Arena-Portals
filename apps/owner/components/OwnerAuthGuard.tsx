@@ -38,7 +38,7 @@ export default function OwnerAuthGuard({ children }: { children: React.ReactNode
   if (requiresTurf) {
     const turf = owner.turfs?.[0];
     const turfApprovalStatus = turf?.approvalStatus;
-    const isApproved = owner.status === 'APPROVED' || turfApprovalStatus === 'APPROVED';
+    const isApproved = owner.status === 'APPROVED' && turfApprovalStatus === 'APPROVED';
 
     if (!isApproved) {
       return (

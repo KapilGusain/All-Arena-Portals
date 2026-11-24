@@ -168,6 +168,8 @@ model User {
 
   role         UserRole @default(USER)
 
+  tokenVersion Int      @default(0)
+
   bookings     Booking[]
 
   createdAt    DateTime @default(now())
@@ -220,6 +222,8 @@ model Owner {
   emailVerified Boolean    @default(false)
 
   status    OwnerStatus @default(PENDING)
+
+  tokenVersion Int      @default(0)
 
   turfs     Turf[]
 

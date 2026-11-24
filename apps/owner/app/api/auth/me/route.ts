@@ -18,11 +18,19 @@ export async function GET(request: NextRequest) {
         phone: true,
         email: true,
         status: true,
+        tokenVersion: true,
         turfs: { select: { id: true, name: true, slug: true, approvalStatus: true, isActive: true } },
       },
     });
 
-    return NextResponse.json({ owner: owner || null, token: token || null });
+    if (!owner) return NextResponse.json({ owner: null });
+
+    if (payload.tokenVersion !== undefined && owner.tokenVersion !== payload.tokenVersion) {
+      return NextResponse.json({ owner: null });
+    }
+
+    const { tokenVersion, ...safeOwner } = owner;
+    return NextResponse.json({ owner: safeOwner, token: token || null });
   } catch (err) {
     console.error('[GET /api/auth/me (owner)]', err);
     return NextResponse.json({ owner: null });
