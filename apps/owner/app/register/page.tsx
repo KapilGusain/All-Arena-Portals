@@ -107,8 +107,8 @@ export default function OwnerRegisterPage() {
     try {
       setLoading(true);
       const session = await verifyRegistrationOtp(email.trim().toLowerCase(), code);
-      // Go to turf setup if no turfs yet  
-      router.replace(session.turfs.length === 0 ? '/setup-turf' : '/dashboard');
+      // Navigate to dashboard where owner can click "Set Up Your Turf"
+      router.replace('/dashboard');
     } catch (err: any) {
       setError(err.message || 'Verification failed.');
     } finally {

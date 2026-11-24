@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const PROTECTED_PATHS = ['/dashboard', '/bookings', '/payment'];
+// Note: /dashboard is open so unauthenticated users can access the "Track Your Booking" lookup view
+const PROTECTED_PATHS = ['/bookings', '/payment'];
 const AUTH_ONLY_PATHS = ['/login', '/register'];
 
 function base64UrlDecode(str: string): string {

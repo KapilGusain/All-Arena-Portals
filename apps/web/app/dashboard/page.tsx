@@ -13,7 +13,7 @@ interface BookingFromDB {
   id: string;
   bookingRef: string;
   turfId: string;
-  turf: { id?: string; name: string; location: string; images: string[]; city: string; slug?: string | null } | null;
+  turf: { id?: string; name: string; location: string; images: string[]; city: string; slug?: string | null; mapUrl?: string | null } | null;
   userName: string;
   userPhone: string;
   date: string;
@@ -166,6 +166,8 @@ function BookingCard({ b, onCancel }: { b: BookingFromDB; onCancel?: (b: Booking
   const [imgSrc, setImgSrc] = useState(rawImage);
   const turfName = b.turf?.name ?? 'Sports Turf';
   const location = b.turf?.location ?? '';
+  const mapUrl = b.turf?.mapUrl ?? '';
+  const locationLink = mapUrl || (location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${turfName} ${location}`)}` : '');
   const turfSlug = b.turf?.slug || (b.turf?.name ? slugify(b.turf.name) : b.turfId);
   const turfUrl = `/turfs/${turfSlug}`;
 
@@ -193,7 +195,7 @@ function BookingCard({ b, onCancel }: { b: BookingFromDB; onCancel?: (b: Booking
     `⚽ *Booking Confirmed!*`,
     `━━━━━━━━━━━━━━━━━━━━━━━━━`,
     `🏟️ *Venue:* ${turfName}`,
-    location ? `📍 *Location:* ${location}` : '',
+    location ? (locationLink ? `📍 *Location:* ${location}\n🗺️ *Location Link:* ${locationLink}` : `📍 *Location:* ${location}`) : '',
     `📅 *Date:* ${b.date ? formatDate(b.date) : '—'}`,
     `⏰ *Time Slot:* ${timeDisplay}`,
     b.userName ? `👤 *Booked By:* ${b.userName}` : '',
@@ -344,6 +346,8 @@ function UnauthenticatedView() {
     if (!lookupResult) return;
     const turfName = lookupResult.turf?.name ?? 'Sports Turf';
     const location = lookupResult.turf?.location ?? '';
+    const mapUrl = lookupResult.turf?.mapUrl ?? '';
+    const locationLink = mapUrl || (location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${turfName} ${location}`)}` : '');
     const sortedSlots = [...lookupResult.slots].sort((a, b) => a - b);
     const timeDisplay =
       sortedSlots.length === 1
@@ -356,7 +360,7 @@ function UnauthenticatedView() {
       `⚽ *Booking Confirmed!*`,
       `━━━━━━━━━━━━━━━━━━━━━━━━━`,
       `🏟️ *Venue:* ${turfName}`,
-      location ? `📍 *Location:* ${location}` : '',
+      location ? (locationLink ? `📍 *Location:* ${location}\n🗺️ *Location Link:* ${locationLink}` : `📍 *Location:* ${location}`) : '',
       `📅 *Date:* ${lookupResult.date ? formatDate(lookupResult.date) : '—'}`,
       `⏰ *Time Slot:* ${timeDisplay}`,
       lookupResult.userName ? `👤 *Booked By:* ${lookupResult.userName}` : '',
@@ -413,37 +417,24 @@ function UnauthenticatedView() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-[rgba(13,15,20,0.9)] backdrop-blur-md border-b border-border py-4 px-4 flex items-center justify-between">
-        <h1 className="font-display text-xl font-extrabold flex items-center gap-2"><ImProfile /><span className='text-gray-300'>Dashboard</span></h1>
+        <h1 className="font-display text-xl font-extrabold flex items-center gap-2"><ImProfile /><span className='text-gray-300'>Track Your Booking</span></h1>
+        <Link
+          href="/login?redirect=/dashboard"
+          className="text-xs font-bold text-accent hover:underline py-1.5 px-3 rounded-lg border border-accent/30 bg-accent/10"
+        >
+          Sign In →
+        </Link>
       </header>
-      <main className="pb-25 px-4 pt-8 max-w-md mx-auto flex flex-col items-center animate-fade-in">
+      <main className="pb-25 px-4 pt-6 max-w-md mx-auto flex flex-col items-center animate-fade-in w-full">
 
-        {/* Sign-in CTA */}
-        <div className="w-16 h-16 rounded-full bg-accent/10 border border-accent/30 text-accent text-3xl flex items-center justify-center mb-4 shadow-[0_0_20px_var(--color-accent-glow)]">🔒</div>
-        <h2 className="font-display text-2xl font-bold text-white mb-2 text-center">Sign In to Access Dashboard</h2>
-        <p className="text-xs text-text-secondary mb-5 leading-relaxed text-center">Your dashboard has your profile details, booking history, and stats — all in one place.</p>
-        <div className="flex flex-col gap-3 w-full mb-8">
-          <Link href="/login?redirect=/dashboard"
-            className="w-full py-3.5 bg-accent hover:bg-[#1aff88] text-black font-display font-bold text-sm rounded-xl transition-all shadow-[0_4px_20px_var(--color-accent-glow)] flex items-center justify-center">
-            Sign In →
-          </Link>
-          <Link href="/register?redirect=/dashboard"
-            className="w-full py-3 bg-elevated border border-border text-white font-semibold text-sm rounded-xl hover:border-accent flex items-center justify-center">
-            Create Account
-          </Link>
-        </div>
-
-        {/* Divider */}
-        <div className="flex items-center gap-3 w-full mb-6">
-          <div className="flex-1 h-px bg-border" />
-          <span className="text-[11px] text-text-secondary uppercase tracking-widest">or find a guest booking</span>
-          <div className="flex-1 h-px bg-border" />
-        </div>
-
-        {/* Guest Booking Lookup */}
-        <div className="w-full bg-elevated border border-border rounded-2xl p-5">
-          <h3 className="font-display font-bold text-white mb-1">📋 Track Your Booking</h3>
+        {/* Primary Card: Guest Booking Lookup */}
+        <div className="w-full bg-elevated border border-border rounded-2xl p-5 mb-6 shadow-lg">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-xl">📋</span>
+            <h2 className="font-display font-bold text-white text-lg">Track Your Booking</h2>
+          </div>
           <p className="text-[12px] text-text-secondary mb-4 leading-relaxed">
-            Booked without an account? Enter your phone number and booking reference to view it.
+            Enter your phone number and booking reference to view, track, or share your booking details.
           </p>
           <form onSubmit={handleLookup} className="flex flex-col gap-3">
             <input
@@ -514,6 +505,38 @@ function UnauthenticatedView() {
               </div>
             </div>
           )}
+        </div>
+
+        {/* Divider */}
+        <div className="flex items-center gap-3 w-full mb-6">
+          <div className="flex-1 h-px bg-border" />
+          <span className="text-[11px] text-text-secondary uppercase tracking-widest">or sign in to your account</span>
+          <div className="flex-1 h-px bg-border" />
+        </div>
+
+        {/* Sign-in / Register Card */}
+        <div className="w-full bg-elevated/60 border border-border rounded-2xl p-5 text-center">
+          <div className="w-12 h-12 rounded-full bg-accent/10 border border-accent/30 text-accent text-2xl flex items-center justify-center mb-3 mx-auto">
+            👤
+          </div>
+          <h3 className="font-display text-lg font-bold text-white mb-1">Looking for Your Dashboard?</h3>
+          <p className="text-xs text-text-secondary mb-4 leading-relaxed">
+            Sign in to view your complete booking history, profile details, and account stats.
+          </p>
+          <div className="flex flex-col gap-2.5 w-full">
+            <Link
+              href="/login?redirect=/dashboard"
+              className="w-full py-3 bg-accent hover:bg-[#1aff88] text-black font-display font-bold text-sm rounded-xl transition-all shadow-[0_4px_20px_var(--color-accent-glow)] flex items-center justify-center"
+            >
+              Sign In →
+            </Link>
+            <Link
+              href="/register?redirect=/dashboard"
+              className="w-full py-2.5 bg-elevated border border-border text-white font-semibold text-sm rounded-xl hover:border-accent flex items-center justify-center"
+            >
+              Create Account
+            </Link>
+          </div>
         </div>
       </main>
       <Navbar />

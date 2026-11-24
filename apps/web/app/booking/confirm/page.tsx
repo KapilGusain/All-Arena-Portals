@@ -17,6 +17,8 @@ function ConfirmContent() {
   const amount = Number(params.get('amount') ?? 0);
   const name = params.get('name') ?? '';
   const location = params.get('location') ?? '';
+  const mapUrl = params.get('mapUrl') ?? '';
+  const locationLink = mapUrl || (location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${turfName} ${location}`)}` : '');
   const paid = Number(params.get('paid') ?? 0);        // booking fee paid via Razorpay
   const paymentId = params.get('paymentId') ?? '';      // Razorpay payment ID
 
@@ -37,7 +39,7 @@ function ConfirmContent() {
     `⚽ *Booking Confirmed!*`,
     `━━━━━━━━━━━━━━━━━━━━━━━━━`,
     `🏟️ *Venue:* ${turfName}`,
-    location ? `📍 *Location:* ${location}` : '',
+    location ? (locationLink ? `📍 *Location:* ${location}\n🗺️ *Location Link:* ${locationLink}` : `📍 *Location:* ${location}`) : '',
     `📅 *Date:* ${date ? formatDate(date) : '—'}`,
     `⏰ *Time Slot:* ${timeDisplay}`,
     name ? `👤 *Booked By:* ${name}` : '',

@@ -27,6 +27,7 @@ interface TurfData {
   location: string;
   city: string;
   address: string | null;
+  mapUrl: string | null;
   description: string | null;
   surface: string;
   size: string;
@@ -100,6 +101,7 @@ export default function MyTurfPage() {
           location: editTurf.location,
           city: editTurf.city,
           address: editTurf.address,
+          mapUrl: editTurf.mapUrl,
           description: editTurf.description,
           surface: editTurf.surface,
           size: editTurf.size,
@@ -381,21 +383,36 @@ export default function MyTurfPage() {
           <div className="bg-card border border-border rounded-xl p-4 space-y-4">
             <div className="text-sm font-bold text-text-primary mb-2">📌 Basic Information</div>
             {[
-              { label: 'Turf Name', key: 'name' as const, type: 'text' },
-              { label: 'Tagline', key: 'tagline' as const, type: 'text' },
-              { label: 'City', key: 'city' as const, type: 'text' },
-              { label: 'Location / Area', key: 'location' as const, type: 'text' },
-              { label: 'Full Address', key: 'address' as const, type: 'text' },
-              { label: 'Description', key: 'description' as const, type: 'textarea' },
-            ].map(({ label, key, type }) => (
+              { label: 'Turf Name', key: 'name' as const, type: 'text', placeholder: 'e.g. Kickoff Arena' },
+              { label: 'Tagline', key: 'tagline' as const, type: 'text', placeholder: 'e.g. Premium 5-a-side Football Turf' },
+              { label: 'City', key: 'city' as const, type: 'text', placeholder: 'e.g. Dehradun' },
+              { label: 'Location / Area', key: 'location' as const, type: 'text', placeholder: 'e.g. Balawala' },
+              { label: 'Full Address', key: 'address' as const, type: 'text', placeholder: 'e.g. Sector 5, Near Ring Road, Balawala' },
+              { label: 'Location URL (Google Maps Link)', key: 'mapUrl' as const, type: 'text', placeholder: 'https://maps.google.com/?q=... or https://goo.gl/maps/...' },
+              { label: 'Description', key: 'description' as const, type: 'textarea', placeholder: 'Tell players about your arena...' },
+            ].map(({ label, key, type, placeholder }) => (
               <div key={key}>
-                <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                  {label}
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider">
+                    {label}
+                  </label>
+                  {key === 'mapUrl' && display.mapUrl && (
+                    <a
+                      href={display.mapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] text-accent hover:underline flex items-center gap-1 font-semibold"
+                    >
+                      <span>📍 Open Map</span>
+                      <span className="text-xs">↗</span>
+                    </a>
+                  )}
+                </div>
                 {type === 'textarea' ? (
                   <textarea
                     rows={3}
                     disabled={!editMode}
+                    placeholder={placeholder}
                     value={(display[key] as string) ?? ''}
                     onChange={(e) => set(key, e.target.value)}
                     className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none resize-none transition-colors disabled:opacity-60 focus:border-accent"
@@ -404,10 +421,16 @@ export default function MyTurfPage() {
                   <input
                     type="text"
                     disabled={!editMode}
+                    placeholder={placeholder}
                     value={(display[key] as string) ?? ''}
                     onChange={(e) => set(key, e.target.value)}
                     className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none transition-colors disabled:opacity-60 focus:border-accent"
                   />
+                )}
+                {key === 'mapUrl' && !editMode && !display.mapUrl && (
+                  <p className="text-[11px] text-text-muted mt-1 italic">
+                    Not provided yet. Click &quot;Edit Details&quot; to add a Google Maps link anytime.
+                  </p>
                 )}
               </div>
             ))}

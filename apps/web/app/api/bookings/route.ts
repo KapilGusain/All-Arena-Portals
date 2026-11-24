@@ -376,7 +376,7 @@ export async function GET(request: NextRequest) {
         where: { userPhone: cleanPhone },
         include: {
           turf: {
-            select: { id: true, name: true, location: true, images: true, city: true, slug: true },
+            select: { id: true, name: true, location: true, images: true, city: true, slug: true, mapUrl: true },
           },
         },
         orderBy: { createdAt: 'desc' },

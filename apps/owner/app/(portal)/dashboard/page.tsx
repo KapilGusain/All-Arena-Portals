@@ -265,9 +265,10 @@ export default function DashboardPage() {
             </div>
             <button
               onClick={() => router.push('/setup-turf')}
+              id="btn-setup-turf"
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-accent text-black font-bold text-sm rounded-xl hover:bg-[#1aff88] transition-colors shadow-[0_4px_20px_rgba(0,230,118,0.25)] cursor-pointer"
             >
-              🚀 Setup My Turf
+              🚀 Set Up Your Turf
             </button>
           </div>
         </div>

@@ -11,6 +11,7 @@ export interface BookingTurfData {
   name: string;
   location: string;
   pricePerHour: number;
+  mapUrl?: string | null;
 }
 
 interface BookingModalProps {
@@ -103,6 +104,7 @@ export default function BookingModal({
         amount: String(totalAmount),
         name: user.name,
         location: turf.location,
+        mapUrl: turf.mapUrl || '',
       });
 
       router.push(`/booking/confirm?${params.toString()}`);
