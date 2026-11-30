@@ -356,7 +356,7 @@ export default function SetupTurfPage() {
     return (
       <div className="min-h-screen bg-base flex flex-col items-center justify-center p-4">
         <div className="max-w-lg w-full bg-elevated border border-border rounded-2xl p-8 text-center shadow-2xl space-y-6 animate-fade-in-up">
-          <div className="w-20 h-20 rounded-full bg-accent/10 border border-accent/20 text-accent text-4xl flex items-center justify-center mx-auto shadow-[0_0_24px_rgba(0,230,118,0.2)]">
+          <div className="w-20 h-20 rounded-full bg-accent/10 border border-accent/20 text-accent text-4xl flex items-center justify-center mx-auto shadow-[0_0_24px_rgba(255,90,95,0.2)]">
             🎉
           </div>
 
@@ -396,7 +396,7 @@ export default function SetupTurfPage() {
 
           <button
             onClick={() => router.push('/dashboard')}
-            className="w-full py-3 px-5 rounded-xl bg-accent text-black font-display font-bold text-sm hover:bg-[#1aff88] transition-all shadow-[0_4px_20px_rgba(0,230,118,0.25)] cursor-pointer"
+            className="w-full py-3 px-5 rounded-xl bg-accent text-white font-display font-bold text-sm hover:bg-[#FF7A7F] transition-all shadow-[0_4px_20px_rgba(255,90,95,0.25)] cursor-pointer"
           >
             Go to Owner Dashboard →
           </button>
@@ -417,7 +417,7 @@ export default function SetupTurfPage() {
       {/* Top Bar */}
       <div className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-[rgba(255,255,255,0.06)] px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center text-black font-display font-black shadow-[0_0_16px_rgba(0,230,118,0.3)]">
+          <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center text-white font-display font-black shadow-[0_0_16px_rgba(255,90,95,0.3)]">
             <FaObjectGroup size={14} />
           </div>
           <div>
@@ -448,7 +448,7 @@ export default function SetupTurfPage() {
               <div className="flex items-center gap-2 flex-1">
                 <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 border-2 transition-all duration-300 ${
                   step > s.num
-                    ? 'bg-accent border-accent text-black'
+                    ? 'bg-accent border-accent text-white'
                     : step === s.num
                     ? 'border-accent text-accent bg-accent/10'
                     : 'border-border text-text-muted bg-elevated'
@@ -829,7 +829,7 @@ export default function SetupTurfPage() {
                       type="button"
                       onClick={addImage}
                       disabled={!imageUrl.trim()}
-                      className="px-4 py-2.5 rounded-lg bg-accent text-black text-sm font-bold hover:bg-[#1aff88] transition-colors disabled:opacity-40 cursor-pointer"
+                      className="px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-bold hover:bg-[#FF7A7F] transition-colors disabled:opacity-40 cursor-pointer"
                     >
                       Add
                     </button>
@@ -1008,7 +1008,7 @@ export default function SetupTurfPage() {
             type="button"
             onClick={step === 4 ? handleSubmit : goNext}
             disabled={submitting}
-            className="flex-1 py-3 rounded-xl bg-accent hover:bg-[#1aff88] text-black font-display font-bold text-sm transition-all duration-200 shadow-[0_4px_20px_rgba(0,230,118,0.25)] disabled:opacity-50 cursor-pointer"
+            className="flex-1 py-3 rounded-xl bg-accent hover:bg-[#FF7A7F] text-white font-display font-bold text-sm transition-all duration-200 shadow-[0_4px_20px_rgba(255,90,95,0.25)] disabled:opacity-50 cursor-pointer"
           >
             {submitting
               ? 'Submitting request...'

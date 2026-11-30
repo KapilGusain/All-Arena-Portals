@@ -133,7 +133,7 @@ export default function SlotsPage() {
         <p className="text-text-secondary text-sm mb-6">Set up your turf first to manage slots.</p>
         <Link
           href="/setup-turf"
-          className="px-6 py-3 bg-accent text-black font-bold rounded-xl hover:bg-[#1aff88] transition-colors no-underline"
+          className="px-6 py-3 bg-accent text-white font-bold rounded-xl hover:bg-[#FF7A7F] transition-colors no-underline"
         >
           Set Up My Turf →
         </Link>
@@ -204,7 +204,7 @@ export default function SlotsPage() {
     <div className="p-4 md:p-6 max-w-3xl mx-auto relative">
       {/* Realtime Toast Banner */}
       {realtimeToast && (
-        <div className="fixed top-4 right-4 z-50 bg-accent text-black font-extrabold text-sm py-3 px-5 rounded-2xl shadow-[0_8px_30px_rgba(0,230,118,0.4)] border border-white/20 animate-bounce flex items-center gap-2">
+        <div className="fixed top-4 right-4 z-50 bg-accent text-white font-extrabold text-sm py-3 px-5 rounded-2xl shadow-[0_8px_30px_rgba(255,90,95,0.4)] border border-white/20 animate-bounce flex items-center gap-2">
           <span>⚡</span>
           <span>{realtimeToast}</span>
         </div>
@@ -229,11 +229,11 @@ export default function SlotsPage() {
                 onClick={() => setSelectedDate(day.dateStr)}
                 className={`shrink-0 flex flex-col items-center justify-center w-13 h-17 rounded-xl border-2 transition-all duration-200 gap-0.5 px-3 py-2 ${
                   isActive
-                    ? 'bg-accent border-accent text-black shadow-[0_4px_16px_rgba(0,230,118,0.3)]'
+                    ? 'bg-accent border-accent text-white shadow-[0_4px_16px_rgba(255,90,95,0.3)]'
                     : 'bg-elevated border-border text-text-primary hover:border-accent'
                 }`}
               >
-                <span className={`text-[10px] font-bold tracking-wider ${isActive ? 'text-black/70' : 'text-text-muted'}`}>{day.dayLabel}</span>
+                <span className={`text-[10px] font-bold tracking-wider ${isActive ? 'text-white/70' : 'text-text-muted'}`}>{day.dayLabel}</span>
                 <span className={`font-display text-[20px] font-extrabold leading-none ${isActive ? 'text-black' : 'text-text-primary'}`}>{day.label}</span>
                 {day.isToday && <span className={`text-[9px] font-bold ${isActive ? 'text-black/70' : 'text-accent'}`}>TODAY</span>}
               </button>
@@ -265,7 +265,7 @@ export default function SlotsPage() {
         </button>
         <button
           onClick={unblockAll}
-          className="flex-1 py-2 px-3 rounded-lg bg-accent-subtle border border-border-accent text-accent text-xs font-bold hover:bg-[rgba(0,230,118,0.15)] transition-colors"
+          className="flex-1 py-2 px-3 rounded-lg bg-accent-subtle border border-border-accent text-accent text-xs font-bold hover:bg-[rgba(255,90,95,0.15)] transition-colors"
         >
           🔓 Unblock All
         </button>

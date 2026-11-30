@@ -73,7 +73,7 @@ export default function SearchPage() {
           </span>
           <input
             id="search-page-input"
-            className="w-full bg-elevated border border-border rounded-full py-3 pr-9 pl-11 text-sm text-text-primary outline-none transition-all duration-200 focus:border-accent focus:shadow-[0_0_15px_rgba(0,230,118,0.2)] placeholder:text-text-muted"
+            className="w-full bg-elevated border border-border rounded-full py-3 pr-9 pl-11 text-sm text-text-primary outline-none transition-all duration-200 focus:border-accent focus:shadow-[0_0_15px_rgba(255,90,95,0.2)] placeholder:text-text-muted"
             type="search"
             placeholder="Search by city, turf name, or sport…"
             value={query}
@@ -100,7 +100,7 @@ export default function SearchPage() {
               key={item}
               onClick={() => setQuery(item)}
               className={`shrink-0 py-1 px-3 rounded-full text-xs font-semibold border transition-all duration-200 ${query.toLowerCase() === item.toLowerCase()
-                  ? 'bg-accent text-black border-accent font-bold'
+                  ? 'bg-accent text-white border-accent font-bold'
                   : 'bg-elevated border-border text-text-muted hover:border-accent hover:text-accent'
                 }`}
             >

@@ -87,7 +87,7 @@ export default function TurfCard({ turf, delay = 0 }: TurfCardProps) {
 
         {/* Chips row */}
         <div className="flex gap-1.5 mb-2.5 flex-wrap">
-          <span className="inline-flex items-center gap-1 py-1 px-3 rounded-full text-xs font-semibold tracking-[0.02em] bg-accent-subtle text-accent border border-[rgba(0,230,118,0.2)]">
+          <span className="inline-flex items-center gap-1 py-1 px-3 rounded-full text-xs font-semibold tracking-[0.02em] bg-accent-subtle text-accent border border-[rgba(255,90,95,0.2)]">
             {turf.surface}
           </span>
           <span className="inline-flex items-center gap-1 py-1 px-3 rounded-full text-xs font-semibold tracking-[0.02em] bg-elevated text-text-secondary border border-border">

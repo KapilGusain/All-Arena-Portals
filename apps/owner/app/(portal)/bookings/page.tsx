@@ -117,7 +117,7 @@ export default function BookingsPage() {
         <div className="text-6xl mb-4">📋</div>
         <h1 className="font-display text-2xl font-extrabold text-text-primary mb-2">No Turf Yet</h1>
         <p className="text-text-secondary text-sm mb-6">Set up your turf first to see bookings.</p>
-        <Link href="/setup-turf" className="px-6 py-3 bg-accent text-black font-bold rounded-xl hover:bg-[#1aff88] transition-colors no-underline">
+        <Link href="/setup-turf" className="px-6 py-3 bg-accent text-white font-bold rounded-xl hover:bg-[#FF7A7F] transition-colors no-underline">
           Set Up My Turf →
         </Link>
       </div>
@@ -137,7 +137,7 @@ export default function BookingsPage() {
     <div className="p-4 md:p-6 max-w-3xl mx-auto relative">
       {/* Realtime Toast Banner */}
       {realtimeToast && (
-        <div className="fixed top-4 right-4 z-50 bg-accent text-black font-extrabold text-sm py-3 px-5 rounded-2xl shadow-[0_8px_30px_rgba(0,230,118,0.4)] border border-white/20 animate-bounce flex items-center gap-2">
+        <div className="fixed top-4 right-4 z-50 bg-accent text-white font-extrabold text-sm py-3 px-5 rounded-2xl shadow-[0_8px_30px_rgba(255,90,95,0.4)] border border-white/20 animate-bounce flex items-center gap-2">
           <span>⚡</span>
           <span>{realtimeToast}</span>
         </div>
@@ -156,7 +156,7 @@ export default function BookingsPage() {
             onClick={() => setFilter(s)}
             className={`shrink-0 px-4 py-2 rounded-full text-sm font-bold border transition-all duration-200 ${
               filter === s
-                ? 'bg-accent text-black border-accent shadow-[0_2px_12px_rgba(0,230,118,0.3)]'
+                ? 'bg-accent text-white border-accent shadow-[0_2px_12px_rgba(255,90,95,0.3)]'
                 : 'bg-elevated border-border text-text-muted hover:border-accent hover:text-accent'
             }`}
           >

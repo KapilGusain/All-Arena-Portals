@@ -52,7 +52,7 @@ export default function Sidebar() {
     <>
       {/* Logo */}
       <div className="flex items-center gap-3 px-5 py-5 border-b border-[rgba(255,255,255,0.06)]">
-        <div className="w-9 h-9 rounded-xl bg-accent flex items-center justify-center text-black font-display font-black text-[25px] shadow-[0_0_20px_rgba(0,230,118,0.3)]">
+        <div className="w-9 h-9 rounded-xl bg-accent flex items-center justify-center text-white font-display font-black text-[25px] shadow-[0_0_20px_rgba(255,90,95,0.3)]">
           <FaObjectGroup />
         </div>
         <div>
@@ -71,7 +71,7 @@ export default function Sidebar() {
               href={item.href}
               onClick={() => setMobileOpen(false)}
               className={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 group no-underline ${isActive
-                ? 'bg-accent-subtle text-accent border border-border-accent shadow-[0_0_12px_rgba(0,230,118,0.1)]'
+                ? 'bg-accent-subtle text-accent border border-border-accent shadow-[0_0_12px_rgba(255,90,95,0.1)]'
                 : 'text-text-secondary hover:bg-elevated hover:text-text-primary border border-transparent'
                 }`}
             >
@@ -80,7 +80,7 @@ export default function Sidebar() {
               </span>
               <span>{item.label}</span>
               {isActive && (
-                <div className="ml-auto w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_6px_rgba(0,230,118,0.8)]" />
+                <div className="ml-auto w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_6px_rgba(255,90,95,0.8)]" />
               )}
             </Link>
           );
@@ -151,7 +151,7 @@ export default function Sidebar() {
       {/* Mobile Top Bar */}
       <div className="md:hidden sticky top-0 z-50 flex items-center justify-between px-4 py-3 bg-[rgba(22,27,34,0.95)] backdrop-blur-md border-b border-[rgba(255,255,255,0.06)]">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center text-black font-display font-black shadow-[0_0_16px_rgba(0,230,118,0.3)]">
+          <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center text-white font-display font-black shadow-[0_0_16px_rgba(255,90,95,0.3)]">
             <FaObjectGroup size={14} />
           </div>
           <div>

@@ -72,7 +72,7 @@ export default function EarningsPage() {
         <div className="text-6xl mb-4">💰</div>
         <h1 className="font-display text-2xl font-extrabold text-text-primary mb-2">No Turf Yet</h1>
         <p className="text-text-secondary text-sm mb-6">Set up your turf to start earning.</p>
-        <Link href="/setup-turf" className="px-6 py-3 bg-accent text-black font-bold rounded-xl hover:bg-[#1aff88] transition-colors no-underline">
+        <Link href="/setup-turf" className="px-6 py-3 bg-accent text-white font-bold rounded-xl hover:bg-[#FF7A7F] transition-colors no-underline">
           Set Up My Turf →
         </Link>
       </div>
@@ -92,7 +92,7 @@ export default function EarningsPage() {
   const overviewStats = [
     { icon: '💰', label: 'Total Earned', value: formatCurrency(totalEarned), sub: `${completed.length} completed`, color: 'text-accent', bg: 'bg-accent-subtle border-border-accent' },
     { icon: '⏳', label: 'Upcoming', value: formatCurrency(pendingEarnings), sub: `${confirmed.length} confirmed`, color: 'text-warning', bg: 'bg-[rgba(255,215,64,0.06)] border-[rgba(255,215,64,0.2)]' },
-    { icon: '📈', label: 'Total Revenue', value: formatCurrency(totalRevenue), sub: 'earned + upcoming', color: 'text-purple', bg: 'bg-purple-subtle border-[rgba(124,77,255,0.2)]' },
+    { icon: '📈', label: 'Total Revenue', value: formatCurrency(totalRevenue), sub: 'earned + upcoming', color: 'text-purple', bg: 'bg-purple-subtle border-[rgba(255,184,107,0.2)]' },
     { icon: '📊', label: 'Avg / Booking', value: formatCurrency(avgPerBooking), sub: `${cancelled.length} cancelled`, color: 'text-text-primary', bg: 'bg-card border-border' },
   ];
 
@@ -138,7 +138,7 @@ export default function EarningsPage() {
                 <div className="w-[80px] text-[12px] text-text-muted shrink-0">{month.month}</div>
                 <div className="flex-1 bg-elevated rounded-full h-3 overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-accent to-[#00BFA5] rounded-full transition-all duration-700"
+                    className="h-full bg-gradient-to-r from-accent to-[#FFB86B] rounded-full transition-all duration-700"
                     style={{ width: `${(month.earned / maxEarned) * 100}%` }}
                   />
                 </div>
@@ -168,7 +168,7 @@ export default function EarningsPage() {
               <div key={booking.id} className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-bold text-sm ${
                   booking.status === 'COMPLETED' ? 'bg-accent-subtle text-accent'
-                  : booking.status === 'CONFIRMED' ? 'bg-[rgba(124,77,255,0.1)] text-purple'
+                  : booking.status === 'CONFIRMED' ? 'bg-[rgba(255,184,107,0.1)] text-purple'
                   : 'bg-danger-subtle text-danger'
                 }`}>
                   {booking.userName[0]}

@@ -182,7 +182,7 @@ function LoginForm() {
           <button
             type="button"
             onClick={() => switchMode('password')}
-            className={`flex-1 py-2 text-xs font-bold transition-colors ${mode === 'password' ? 'bg-accent text-black' : 'bg-elevated text-text-muted hover:text-white'
+            className={`flex-1 py-2 text-xs font-bold transition-colors ${mode === 'password' ? 'bg-accent text-white' : 'bg-elevated text-text-muted hover:text-white'
               }`}
           >
             🔑 Password
@@ -190,7 +190,7 @@ function LoginForm() {
           <button
             type="button"
             onClick={() => switchMode('otp')}
-            className={`flex-1 py-2 text-xs font-bold transition-colors ${mode === 'otp' ? 'bg-accent text-black' : 'bg-elevated text-text-muted hover:text-white'
+            className={`flex-1 py-2 text-xs font-bold transition-colors ${mode === 'otp' ? 'bg-accent text-white' : 'bg-elevated text-text-muted hover:text-white'
               }`}
           >
             📩 OTP Login
@@ -274,7 +274,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 bg-accent hover:bg-[#1aff88] text-black font-display font-black py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer"
+              className="w-full mt-2 bg-accent hover:bg-[#FF7A7F] text-white font-display font-black py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer"
             >
               {loading ? (
                 <span className="flex items-center gap-2">
@@ -323,7 +323,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading || isLocked}
-              className="w-full mt-2 bg-accent hover:bg-[#1aff88] text-black font-display font-black py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer"
+              className="w-full mt-2 bg-accent hover:bg-[#FF7A7F] text-white font-display font-black py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer"
             >
               {loading ? (
                 <span className="flex items-center gap-2">
@@ -382,7 +382,7 @@ function LoginForm() {
                     value={digit}
                     onChange={(e) => handleOtpChange(i, e.target.value)}
                     onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                    className="w-11 h-13 md:w-12 md:h-14 text-center bg-elevated border-2 border-border focus:border-accent rounded-xl text-xl font-bold font-mono text-white outline-none transition-all focus:shadow-[0_0_12px_rgba(0,230,118,0.3)]"
+                    className="w-11 h-13 md:w-12 md:h-14 text-center bg-elevated border-2 border-border focus:border-accent rounded-xl text-xl font-bold font-mono text-white outline-none transition-all focus:shadow-[0_0_12px_rgba(255,90,95,0.3)]"
                   />
                 ))}
               </div>
@@ -392,7 +392,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading || otp.join('').length < 6}
-              className="w-full bg-accent hover:bg-[#1aff88] text-black font-display font-black py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer"
+              className="w-full bg-accent hover:bg-[#FF7A7F] text-white font-display font-black py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer"
             >
               {loading ? (
                 <span className="flex items-center gap-2">
@@ -441,9 +441,9 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[#0d0f14d9] backdrop-blur-lg border-b border-border py-3 px-4 flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-[#120B0Ed9] backdrop-blur-lg border-b border-border py-3 px-4 flex items-center justify-between">
         <Link href="/" className="font-display font-black text-lg text-white flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-[8px] bg-linear-to-br from-accent to-[#00BFA5] flex items-center justify-center text-[16px] font-black text-black shrink-0">
+          <div className="w-7 h-7 rounded-[8px] bg-linear-to-br from-accent to-[#FFB86B] flex items-center justify-center text-[16px] font-black text-black shrink-0">
             <FaObjectGroup />
           </div>
           <span>AllArena</span>

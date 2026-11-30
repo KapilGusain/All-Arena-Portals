@@ -19,7 +19,7 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
   if (s <= 1) return { score: s, label: 'Weak', color: '#ff5252' };
   if (s <= 2) return { score: s, label: 'Fair', color: '#ffb300' };
   if (s <= 3) return { score: s, label: 'Good', color: '#64b5f6' };
-  return { score: s, label: 'Strong', color: '#00e676' };
+  return { score: s, label: 'Strong', color: '#FF5A5F' };
 }
 
 export default function OwnerLoginPage() {
@@ -177,7 +177,7 @@ export default function OwnerLoginPage() {
                 type="button"
                 onClick={() => switchMode(m)}
                 className={`flex-1 py-2.5 text-xs font-bold transition-colors ${
-                  mode === m ? 'bg-accent text-black' : 'bg-elevated text-text-secondary hover:text-white'
+                  mode === m ? 'bg-accent text-white' : 'bg-elevated text-text-secondary hover:text-white'
                 }`}
               >
                 {m === 'password' ? '🔑 Password' : '📩 OTP Login'}
@@ -241,7 +241,7 @@ export default function OwnerLoginPage() {
                 </div>
               </div>
               <button type="submit" disabled={loading}
-                className="w-full bg-accent hover:bg-[#1aff88] text-black font-display font-bold py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_rgba(0,230,118,0.25)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer">
+                className="w-full bg-accent hover:bg-[#FF7A7F] text-white font-display font-bold py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_rgba(255,90,95,0.25)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer">
                 {loading ? (
                   <span className="flex items-center gap-2">
                     <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />
@@ -274,7 +274,7 @@ export default function OwnerLoginPage() {
                 <span>OTP login is available for <strong>existing accounts</strong> (legacy or forgot password). New owners must <Link href="/register" className="text-accent hover:underline font-bold">register</Link>.</span>
               </div>
               <button type="submit" disabled={loading || isLocked}
-                className="w-full bg-accent hover:bg-[#1aff88] text-black font-display font-bold py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_rgba(0,230,118,0.25)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer">
+                className="w-full bg-accent hover:bg-[#FF7A7F] text-white font-display font-bold py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_rgba(255,90,95,0.25)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer">
                 {loading ? (
                   <span className="flex items-center gap-2">
                     <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />
@@ -310,14 +310,14 @@ export default function OwnerLoginPage() {
                       type="text" inputMode="numeric" maxLength={1} value={d}
                       onChange={(e) => handleOtpChange(i, e.target.value)}
                       onKeyDown={(e) => handleOtpKey(i, e)}
-                      className="w-11 h-13 md:w-12 md:h-14 text-center bg-elevated border-2 border-border focus:border-accent rounded-xl text-xl font-bold font-mono text-white outline-none transition-all focus:shadow-[0_0_12px_rgba(0,230,118,0.3)]"
+                      className="w-11 h-13 md:w-12 md:h-14 text-center bg-elevated border-2 border-border focus:border-accent rounded-xl text-xl font-bold font-mono text-white outline-none transition-all focus:shadow-[0_0_12px_rgba(255,90,95,0.3)]"
                     />
                   ))}
                 </div>
                 <p className="text-[11px] text-text-secondary mt-2 text-center">⏰ Expires in 5 minutes</p>
               </div>
               <button type="submit" disabled={loading || otp.join('').length < 6}
-                className="w-full bg-accent hover:bg-[#1aff88] text-black font-display font-bold py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_rgba(0,230,118,0.25)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer">
+                className="w-full bg-accent hover:bg-[#FF7A7F] text-white font-display font-bold py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_rgba(255,90,95,0.25)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer">
                 {loading ? (
                   <span className="flex items-center gap-2">
                     <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />

@@ -420,7 +420,7 @@ export default function TurfDetailPage({ params }: PageProps) {
 
             <div className="px-4 pb-5 flex flex-col sm:flex-row gap-2.5">
               <button
-                className="flex-1 flex items-center justify-center gap-2 bg-accent text-black font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-[52px] hover:bg-[#1aff88] hover:shadow-[0_6px_28px_rgba(0,230,118,0.45)] hover:-translate-y-px"
+                className="flex-1 flex items-center justify-center gap-2 bg-accent text-white font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-[52px] hover:bg-[#FF7A7F] hover:shadow-[0_6px_28px_rgba(255,90,95,0.45)] hover:-translate-y-px"
                 onClick={() => setTab('book')}
                 id="go-to-book-tab"
               >
@@ -464,7 +464,7 @@ export default function TurfDetailPage({ params }: PageProps) {
               </div>
             </div>
             <button
-              className="flex items-center justify-center gap-2 bg-accent text-black font-display font-bold text-[15px] py-3 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-13 hover:bg-[#1aff88] hover:shadow-[0_6px_28px_rgba(0,230,118,0.45)] hover:-translate-y-px"
+              className="flex items-center justify-center gap-2 bg-accent text-white font-display font-bold text-[15px] py-3 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-13 hover:bg-[#FF7A7F] hover:shadow-[0_6px_28px_rgba(255,90,95,0.45)] hover:-translate-y-px"
               onClick={() => setShowModal(true)}
               id="open-booking-modal"
             >

@@ -68,7 +68,7 @@ export default function OwnerAuthGuard({ children }: { children: React.ReactNode
             <div className="pt-4 border-t border-border flex flex-col gap-3">
               <button
                 onClick={() => router.push('/dashboard')}
-                className="w-full py-2.5 px-4 rounded-xl bg-accent text-black text-sm font-bold hover:bg-[#1aff88] transition-all cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl bg-accent text-white text-sm font-bold hover:bg-[#FF7A7F] transition-all cursor-pointer"
               >
                 Go to Dashboard
               </button>

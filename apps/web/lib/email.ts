@@ -68,14 +68,14 @@ export async function sendOtpEmail(
   }
 
   const html = `
-    <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#0d0f14;color:#fff;border-radius:16px;border:1px solid rgba(255,255,255,0.1);">
+    <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#120B0E;color:#fff;border-radius:16px;border:1px solid rgba(255,255,255,0.1);">
       <div style="text-align:center;margin-bottom:24px;">
-        <div style="font-size:28px;font-weight:900;color:#00e676;">⚽ AllArena</div>
+        <div style="font-size:28px;font-weight:900;color:#FF5A5F;">⚽ AllArena</div>
         <p style="color:#9ca3af;font-size:13px;margin-top:4px;">Player Authentication &amp; Ground Booking</p>
       </div>
-      <div style="background:#161b22;border-radius:12px;padding:24px;text-align:center;border:1px solid #30363d;margin-bottom:20px;">
+      <div style="background:#21141A;border-radius:12px;padding:24px;text-align:center;border:1px solid #30363d;margin-bottom:20px;">
         <p style="color:#d1d5db;font-size:14px;margin-bottom:12px;">Your one-time verification code:</p>
-        <div style="font-size:36px;font-weight:800;letter-spacing:8px;color:#00e676;padding:12px 0;font-family:monospace;">${otp}</div>
+        <div style="font-size:36px;font-weight:800;letter-spacing:8px;color:#FF5A5F;padding:12px 0;font-family:monospace;">${otp}</div>
         <p style="color:#9ca3af;font-size:12px;margin-top:12px;">⏰ Expires in <strong>5 minutes</strong>.</p>
       </div>
       <div style="background:rgba(255,82,82,0.08);border:1px solid rgba(255,82,82,0.2);border-radius:8px;padding:12px;margin-bottom:20px;">
@@ -141,10 +141,10 @@ function buildBookingHtml(data: BookingEmailData, recipient: 'user' | 'owner'): 
     : `New booking received for ${data.turfName}`;
 
   return `
-  <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:0;background:#0d0f14;color:#fff;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);">
+  <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:0;background:#120B0E;color:#fff;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);">
 
     <!-- Header -->
-    <div style="background:linear-gradient(135deg,#00e676,#00b0ff);padding:28px 32px;text-align:center;">
+    <div style="background:linear-gradient(135deg,#FF5A5F,#00b0ff);padding:28px 32px;text-align:center;">
       <div style="font-size:32px;font-weight:900;color:#000;letter-spacing:-1px;">⚽ AllArena</div>
       <div style="font-size:13px;color:rgba(0,0,0,0.7);margin-top:4px;font-weight:600;text-transform:uppercase;letter-spacing:1px;">Booking Confirmation</div>
     </div>
@@ -159,13 +159,13 @@ function buildBookingHtml(data: BookingEmailData, recipient: 'user' | 'owner'): 
       </p>
 
       <!-- Booking Ref -->
-      <div style="background:#161b22;border:1px solid #30363d;border-radius:12px;padding:16px 20px;text-align:center;margin-bottom:20px;">
+      <div style="background:#21141A;border:1px solid #30363d;border-radius:12px;padding:16px 20px;text-align:center;margin-bottom:20px;">
         <div style="color:#9ca3af;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Booking Reference</div>
-        <div style="color:#00e676;font-size:28px;font-weight:900;font-family:monospace;letter-spacing:4px;">${data.bookingRef}</div>
+        <div style="color:#FF5A5F;font-size:28px;font-weight:900;font-family:monospace;letter-spacing:4px;">${data.bookingRef}</div>
       </div>
 
       <!-- Details Grid -->
-      <div style="background:#161b22;border:1px solid #30363d;border-radius:12px;overflow:hidden;margin-bottom:20px;">
+      <div style="background:#21141A;border:1px solid #30363d;border-radius:12px;overflow:hidden;margin-bottom:20px;">
         ${[
           { icon: '🏟️', label: 'Venue', value: data.turfName },
           { icon: '📍', label: 'Location', value: `${data.turfLocation}, ${data.turfCity}` },
@@ -189,15 +189,15 @@ function buildBookingHtml(data: BookingEmailData, recipient: 'user' | 'owner'): 
       </div>
 
       <!-- Note -->
-      <div style="background:rgba(0,230,118,0.08);border:1px solid rgba(0,230,118,0.2);border-radius:8px;padding:14px 16px;margin-bottom:20px;">
-        <p style="color:#00e676;font-size:12px;margin:0;line-height:1.5;">
+      <div style="background:rgba(255,90,95,0.08);border:1px solid rgba(255,90,95,0.2);border-radius:8px;padding:14px 16px;margin-bottom:20px;">
+        <p style="color:#FF5A5F;font-size:12px;margin:0;line-height:1.5;">
           ✅ <strong>Instant Confirmation:</strong> No approval needed — your slot is guaranteed. Show your booking reference at the venue.
         </p>
       </div>
     </div>
 
     <!-- Footer -->
-    <div style="background:#161b22;border-top:1px solid #21262d;padding:16px 32px;text-align:center;">
+    <div style="background:#21141A;border-top:1px solid #21262d;padding:16px 32px;text-align:center;">
       <p style="color:#6b7280;font-size:11px;margin:0;">TURF · Your Sports Ground Booking Platform</p>
       <p style="color:#374151;font-size:10px;margin:6px 0 0;">If you did not make this booking, please contact support.</p>
     </div>

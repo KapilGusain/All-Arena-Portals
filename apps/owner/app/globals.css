@@ -38,33 +38,33 @@
   --radius-full: var(--radius-full);
 }
 
-/* ─── Design Tokens ─── */
+/* ─── Design Tokens  ·  Sunset Coral ─── */
 :root {
-  --bg-base: #0D0F14;
-  --bg-surface: #161B22;
-  --bg-elevated: #1C2230;
-  --bg-card: #1A1F2E;
+  --bg-base: #120B0E;
+  --bg-surface: #21141A;
+  --bg-elevated: #2A1A22;
+  --bg-card: #261820;
 
-  --accent: #00E676;
-  --accent-dim: #00b85a;
-  --accent-glow: rgba(0, 230, 118, 0.25);
-  --accent-subtle: rgba(0, 230, 118, 0.08);
+  --accent: #FF5A5F;
+  --accent-dim: #E04A4F;
+  --accent-glow: rgba(255, 90, 95, 0.25);
+  --accent-subtle: rgba(255, 90, 95, 0.08);
 
-  --purple: #7C4DFF;
-  --purple-glow: rgba(124, 77, 255, 0.3);
-  --purple-subtle: rgba(124, 77, 255, 0.1);
+  --purple: #FFB86B;
+  --purple-glow: rgba(255, 184, 107, 0.3);
+  --purple-subtle: rgba(255, 184, 107, 0.1);
 
   --danger: #FF5252;
   --danger-subtle: rgba(255, 82, 82, 0.12);
 
   --warning: #FFD740;
 
-  --text-primary: #F0F6FC;
-  --text-secondary: #8B949E;
-  --text-muted: #4A5568;
+  --text-primary: #FFF5F2;
+  --text-secondary: #B8A0A6;
+  --text-muted: #7A6269;
 
-  --border: rgba(255, 255, 255, 0.06);
-  --border-accent: rgba(0, 230, 118, 0.3);
+  --border: rgba(255, 245, 242, 0.06);
+  --border-accent: rgba(255, 90, 95, 0.3);
 
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -73,7 +73,7 @@
   --radius-full: 9999px;
 
   --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.4);
-  --shadow-accent: 0 0 24px rgba(0, 230, 118, 0.2);
+  --shadow-accent: 0 0 24px rgba(255, 90, 95, 0.2);
 
   --font-display: 'Outfit', 'Segoe UI', sans-serif;
   --font-body: 'Inter', sans-serif;
@@ -152,7 +152,7 @@ select {
 
 /* ─── Gradient text ─── */
 .gradient-text {
-  background: linear-gradient(135deg, var(--accent) 0%, #00BFA5 100%);
+  background: linear-gradient(135deg, var(--accent) 0%, #FFB86B 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;

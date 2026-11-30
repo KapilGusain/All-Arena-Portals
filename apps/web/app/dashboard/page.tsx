@@ -36,7 +36,7 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
   if (s <= 1) return { score: s, label: 'Weak', color: '#ff5252' };
   if (s <= 2) return { score: s, label: 'Fair', color: '#ffb300' };
   if (s <= 3) return { score: s, label: 'Good', color: '#64b5f6' };
-  return { score: s, label: 'Strong', color: '#00e676' };
+  return { score: s, label: 'Strong', color: '#FF5A5F' };
 }
 
 // StatusBadge
@@ -288,7 +288,7 @@ function BookingCard({ b, onCancel }: { b: BookingFromDB; onCancel?: (b: Booking
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/40">
           <Link
             href={turfUrl}
-            className="flex-1 min-w-30 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-accent/15 border border-accent/30 text-accent font-semibold text-xs hover:bg-accent hover:text-black transition-all cursor-pointer no-underline"
+            className="flex-1 min-w-30 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-accent/15 border border-accent/30 text-accent font-semibold text-xs hover:bg-accent hover:text-white transition-all cursor-pointer no-underline"
           >
             <span>🏟️</span> Open Arena Page
           </Link>
@@ -457,7 +457,7 @@ function UnauthenticatedView() {
             <button
               type="submit"
               disabled={looking}
-              className="w-full py-3 bg-accent hover:bg-[#1aff88] text-black font-display font-bold text-sm rounded-xl transition-all shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-60 cursor-pointer"
+              className="w-full py-3 bg-accent hover:bg-[#FF7A7F] text-white font-display font-bold text-sm rounded-xl transition-all shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-60 cursor-pointer"
             >
               {looking ? 'Searching…' : '🔍 Find Booking'}
             </button>
@@ -486,7 +486,7 @@ function UnauthenticatedView() {
                 <div className="flex gap-2">
                   <Link
                     href={`/turfs/${lookupResult.turf?.slug || (lookupResult.turf?.name ? slugify(lookupResult.turf.name) : lookupResult.turfId)}`}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-accent text-black font-bold text-xs hover:bg-[#1aff88] transition-all no-underline shadow-[0_2px_12px_rgba(0,230,118,0.3)]"
+                    className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-accent text-white font-bold text-xs hover:bg-[#FF7A7F] transition-all no-underline shadow-[0_2px_12px_rgba(255,90,95,0.3)]"
                   >
                     <span>🏟️</span> Open Arena Page
                   </Link>
@@ -526,7 +526,7 @@ function UnauthenticatedView() {
           <div className="flex flex-col gap-2.5 w-full">
             <Link
               href="/login?redirect=/dashboard"
-              className="w-full py-3 bg-accent hover:bg-[#1aff88] text-black font-display font-bold text-sm rounded-xl transition-all shadow-[0_4px_20px_var(--color-accent-glow)] flex items-center justify-center"
+              className="w-full py-3 bg-accent hover:bg-[#FF7A7F] text-white font-display font-bold text-sm rounded-xl transition-all shadow-[0_4px_20px_var(--color-accent-glow)] flex items-center justify-center"
             >
               Sign In →
             </Link>
@@ -670,7 +670,7 @@ export default function DashboardPage() {
         <div className="flex rounded-xl overflow-hidden border border-border mb-5">
           {TABS.map(([tab, label]) => (
             <button key={tab} type="button" onClick={() => setActiveTab(tab as any)}
-              className={`flex-1 py-2.5 text-xs font-bold transition-colors ${activeTab === tab ? 'bg-accent text-black' : 'bg-elevated text-text-secondary hover:text-white'
+              className={`flex-1 py-2.5 text-xs font-bold transition-colors ${activeTab === tab ? 'bg-accent text-white' : 'bg-elevated text-text-secondary hover:text-white'
                 }`}>
               {label}
             </button>
@@ -720,7 +720,7 @@ export default function DashboardPage() {
                 <p className="font-display font-bold text-white mb-1">No bookings yet</p>
                 <p className="text-xs text-text-secondary mb-4">Explore available turfs and book your first slot!</p>
                 <Link href="/"
-                  className="inline-flex items-center gap-2 bg-accent text-black font-display font-bold text-sm py-2.5 px-5 rounded-full transition-all hover:bg-[#1aff88] shadow-[0_4px_16px_var(--color-accent-glow)]">
+                  className="inline-flex items-center gap-2 bg-accent text-white font-display font-bold text-sm py-2.5 px-5 rounded-full transition-all hover:bg-[#FF7A7F] shadow-[0_4px_16px_var(--color-accent-glow)]">
                   ⚽ Explore Turfs
                 </Link>
               </div>
@@ -740,7 +740,7 @@ export default function DashboardPage() {
                 <div className="font-display text-xl font-bold">No Bookings Yet</div>
                 <p className="text-xs text-text-secondary max-w-70">You haven&apos;t booked any sports grounds yet. Explore turfs and book your slot!</p>
                 <Link href="/"
-                  className="no-underline flex items-center gap-2 bg-accent text-black font-display font-bold text-sm py-3 px-6 rounded-full mt-2 transition-all hover:bg-[#1aff88] shadow-[0_4px_16px_var(--color-accent-glow)]">
+                  className="no-underline flex items-center gap-2 bg-accent text-white font-display font-bold text-sm py-3 px-6 rounded-full mt-2 transition-all hover:bg-[#FF7A7F] shadow-[0_4px_16px_var(--color-accent-glow)]">
                   🏟️ Explore Turfs
                 </Link>
               </div>
@@ -881,7 +881,7 @@ export default function DashboardPage() {
               <button
                 type="submit"
                 disabled={profileLoading || !profileName.trim()}
-                className="w-full py-3 bg-accent hover:bg-[#1aff88] text-black font-display font-bold text-sm rounded-xl transition-all shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 cursor-pointer"
+                className="w-full py-3 bg-accent hover:bg-[#FF7A7F] text-white font-display font-bold text-sm rounded-xl transition-all shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 cursor-pointer"
               >
                 {profileLoading ? 'Saving...' : 'Save Profile Changes'}
               </button>

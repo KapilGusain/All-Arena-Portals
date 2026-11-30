@@ -169,7 +169,7 @@ export default function BookingModal({
                 </a>
                 <a
                   href={`/register?redirect=${encodeURIComponent(`/turfs/${turfSlug}`)}`}
-                  className="px-3 py-1 bg-accent/20 border border-accent/40 text-accent rounded-lg font-bold hover:bg-accent hover:text-black"
+                  className="px-3 py-1 bg-accent/20 border border-accent/40 text-accent rounded-lg font-bold hover:bg-accent hover:text-white"
                 >
                   Register →
                 </a>
@@ -264,7 +264,7 @@ export default function BookingModal({
           <button
             onClick={handleConfirmBooking}
             disabled={submitting}
-            className="w-full flex items-center justify-center gap-2 bg-accent text-black font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-13 hover:bg-[#1aff88] hover:shadow-[0_6px_28px_rgba(0,230,118,0.45)] hover:-translate-y-px disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-2 bg-accent text-white font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-13 hover:bg-[#FF7A7F] hover:shadow-[0_6px_28px_rgba(255,90,95,0.45)] hover:-translate-y-px disabled:opacity-50"
           >
             {submitting ? (
               <span className="flex items-center gap-2">

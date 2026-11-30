@@ -63,14 +63,14 @@ export async function sendOtpEmail(
   }
 
   const html = `
-    <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#0d0f14;color:#fff;border-radius:16px;border:1px solid rgba(255,255,255,0.1);">
+    <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#120B0E;color:#fff;border-radius:16px;border:1px solid rgba(255,255,255,0.1);">
       <div style="text-align:center;margin-bottom:24px;">
-        <div style="font-size:28px;font-weight:900;color:#00e676;">🏟️ AllArena Owner Portal</div>
+        <div style="font-size:28px;font-weight:900;color:#FF5A5F;">🏟️ AllArena Owner Portal</div>
         <p style="color:#9ca3af;font-size:13px;margin-top:4px;">Secure access for venue managers</p>
       </div>
-      <div style="background:#161b22;border-radius:12px;padding:24px;text-align:center;border:1px solid #30363d;margin-bottom:20px;">
+      <div style="background:#21141A;border-radius:12px;padding:24px;text-align:center;border:1px solid #30363d;margin-bottom:20px;">
         <p style="color:#d1d5db;font-size:14px;margin-bottom:12px;">Your one-time verification code:</p>
-        <div style="font-size:36px;font-weight:800;letter-spacing:8px;color:#00e676;padding:12px 0;font-family:monospace;">${otp}</div>
+        <div style="font-size:36px;font-weight:800;letter-spacing:8px;color:#FF5A5F;padding:12px 0;font-family:monospace;">${otp}</div>
         <p style="color:#9ca3af;font-size:12px;margin-top:12px;">⏰ Expires in <strong>5 minutes</strong>.</p>
       </div>
       <div style="background:rgba(255,82,82,0.08);border:1px solid rgba(255,82,82,0.2);border-radius:8px;padding:12px;margin-bottom:20px;">

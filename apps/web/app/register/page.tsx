@@ -21,7 +21,7 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
   if (score <= 1) return { score, label: 'Weak', color: '#ff5252' };
   if (score <= 2) return { score, label: 'Fair', color: '#ffb300' };
   if (score <= 3) return { score, label: 'Good', color: '#64b5f6' };
-  return { score, label: 'Strong', color: '#00e676' };
+  return { score, label: 'Strong', color: '#FF5A5F' };
 }
 
 // RegisterForm
@@ -321,7 +321,7 @@ function RegisterForm() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 bg-accent hover:bg-[#1aff88] text-black font-display font-black py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer"
+              className="w-full mt-2 bg-accent hover:bg-[#FF7A7F] text-white font-display font-black py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer"
             >
               {loading ? (
                 <span className="flex items-center gap-2">
@@ -379,7 +379,7 @@ function RegisterForm() {
                     value={digit}
                     onChange={(e) => handleOtpChange(i, e.target.value)}
                     onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                    className="w-11 h-13 md:w-12 md:h-14 text-center bg-elevated border-2 border-border focus:border-accent rounded-xl text-xl font-bold font-mono text-white outline-none transition-all focus:shadow-[0_0_12px_rgba(0,230,118,0.3)]"
+                    className="w-11 h-13 md:w-12 md:h-14 text-center bg-elevated border-2 border-border focus:border-accent rounded-xl text-xl font-bold font-mono text-white outline-none transition-all focus:shadow-[0_0_12px_rgba(255,90,95,0.3)]"
                   />
                 ))}
               </div>
@@ -389,7 +389,7 @@ function RegisterForm() {
             <button
               type="submit"
               disabled={loading || otp.join('').length < 6}
-              className="w-full bg-accent hover:bg-[#1aff88] text-black font-display font-black py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer"
+              className="w-full bg-accent hover:bg-[#FF7A7F] text-white font-display font-black py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer"
             >
               {loading ? (
                 <span className="flex items-center gap-2">
@@ -436,9 +436,9 @@ function RegisterForm() {
 export default function RegisterPage() {
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[#0d0f14d9] backdrop-blur-lg border-b border-border py-3 px-4 flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-[#120B0Ed9] backdrop-blur-lg border-b border-border py-3 px-4 flex items-center justify-between">
         <Link href="/" className="font-display font-black text-lg text-white flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-[8px] bg-linear-to-br from-accent to-[#00BFA5] flex items-center justify-center text-[16px] font-black text-black shrink-0">
+          <div className="w-7 h-7 rounded-[8px] bg-linear-to-br from-accent to-[#FFB86B] flex items-center justify-center text-[16px] font-black text-black shrink-0">
             <FaObjectGroup />
           </div>
           <span>AllArena</span>

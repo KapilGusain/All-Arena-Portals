@@ -80,7 +80,7 @@ function ConfirmContent() {
     <main className="flex flex-col min-h-dvh pt-6 px-4 pb-25 max-w-md mx-auto">
       {/* Toast Notice */}
       {copyToast && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-accent text-black font-extrabold text-xs py-2.5 px-4 rounded-full shadow-2xl border border-white/20 animate-fade-in flex items-center gap-2">
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-accent text-white font-extrabold text-xs py-2.5 px-4 rounded-full shadow-2xl border border-white/20 animate-fade-in flex items-center gap-2">
           <span>📋 Full booking details copied to clipboard!</span>
         </div>
       )}
@@ -94,7 +94,7 @@ function ConfirmContent() {
         </div>
         <h1 className="font-display text-[26px] font-black mt-5 mb-2 animate-fade-in-up [animation-delay:100ms]">
           Booking{' '}
-          <span className="bg-linear-to-br from-accent to-[#00BFA5] bg-clip-text text-transparent">
+          <span className="bg-linear-to-br from-accent to-[#FFB86B] bg-clip-text text-transparent">
             Confirmed!
           </span>
         </h1>
@@ -110,7 +110,7 @@ function ConfirmContent() {
         {/* Glow */}
         <div
           aria-hidden="true"
-          className="absolute -top-7.5 -right-7.5 w-25 h-25 bg-[radial-gradient(circle,rgba(0,230,118,0.15)_0%,transparent_70%)] pointer-events-none"
+          className="absolute -top-7.5 -right-7.5 w-25 h-25 bg-[radial-gradient(circle,rgba(255,90,95,0.15)_0%,transparent_70%)] pointer-events-none"
         />
 
         <div className="text-center mb-4">
@@ -222,7 +222,7 @@ function ConfirmContent() {
       <div className="flex flex-col gap-2.5 animate-fade-in-up [animation-delay:400ms]">
         <Link
           href="/bookings"
-          className="no-underline flex items-center justify-center gap-2 bg-accent text-black font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-13 hover:bg-[#1aff88] hover:shadow-[0_6px_28px_rgba(0,230,118,0.45)] hover:-translate-y-px"
+          className="no-underline flex items-center justify-center gap-2 bg-accent text-white font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-13 hover:bg-[#FF7A7F] hover:shadow-[0_6px_28px_rgba(255,90,95,0.45)] hover:-translate-y-px"
         >
           📋 View My Bookings
         </Link>

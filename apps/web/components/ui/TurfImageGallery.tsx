@@ -61,7 +61,7 @@ export default function TurfImageGallery({ images, turfName, badge }: TurfImageG
                   />
                 )}
                 {/* Smooth bottom gradient into page content */}
-                <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-[#0d0f14] to-transparent pointer-events-none z-2" />
+                <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-[#120B0E] to-transparent pointer-events-none z-2" />
               </div>
             </div>
           );

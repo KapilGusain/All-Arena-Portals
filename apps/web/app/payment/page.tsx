@@ -81,7 +81,7 @@ function PaymentContent() {
         <p className="text-text-secondary text-sm">Missing booking details. Please go back and try again.</p>
         <button
           onClick={() => router.back()}
-          className="mt-2 px-6 py-3 rounded-full bg-accent text-black font-bold"
+          className="mt-2 px-6 py-3 rounded-full bg-accent text-white font-bold"
         >
           ← Go Back
         </button>
@@ -137,7 +137,7 @@ function PaymentContent() {
             contact: user?.phone ?? '',
             email: user?.email ?? '',
           },
-          theme: { color: '#00e676' },
+          theme: { color: '#FF5A5F' },
           modal: {
             ondismiss() {
               reject(new Error('PAYMENT_CANCELLED'));
@@ -397,7 +397,7 @@ function PaymentContent() {
         <button
           onClick={handlePay}
           disabled={!razorpayReady || paying}
-          className="w-full flex items-center justify-center gap-2 bg-accent text-black font-display font-bold text-[16px] py-4 px-6 rounded-full cursor-pointer transition-all duration-200 shadow-[0_4px_24px_rgba(0,230,118,0.4)] hover:bg-[#1aff88] hover:shadow-[0_6px_32px_rgba(0,230,118,0.5)] hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none disabled:translate-y-0"
+          className="w-full flex items-center justify-center gap-2 bg-accent text-white font-display font-bold text-[16px] py-4 px-6 rounded-full cursor-pointer transition-all duration-200 shadow-[0_4px_24px_rgba(255,90,95,0.4)] hover:bg-[#FF7A7F] hover:shadow-[0_6px_32px_rgba(255,90,95,0.5)] hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none disabled:translate-y-0"
         >
           {!razorpayReady ? (
             <>

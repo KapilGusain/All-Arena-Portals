@@ -13,7 +13,7 @@ export default function Header() {
     <>
       <header className="sticky top-0 z-40 bg-[#0d1117]/90 backdrop-blur-md border-b border-border/80 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-[10px] bg-linear-to-br from-accent to-[#00BFA5] flex items-center justify-center text-[20px] font-black text-black shrink-0">
+          <div className="w-8 h-8 rounded-[10px] bg-linear-to-br from-accent to-[#FFB86B] flex items-center justify-center text-[20px] font-black text-black shrink-0">
             <FaObjectGroup />
           </div>
           <span className="font-display font-extrabold text-white text-lg tracking-wider">
@@ -24,7 +24,7 @@ export default function Header() {
         <div>
           {user ? (
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 bg-[#161b22] border border-border/60 rounded-full py-1 px-3">
+              <div className="flex items-center gap-2 bg-[#21141A] border border-border/60 rounded-full py-1 px-3">
                 <div className="w-6 h-6 rounded-full bg-accent/20 text-accent font-bold text-xs flex items-center justify-center">
                   {user.name ? user.name[0].toUpperCase() : 'U'}
                 </div>
@@ -43,7 +43,7 @@ export default function Header() {
           ) : (
             <button
               onClick={() => setShowAuthModal(true)}
-              className="bg-accent/10 border border-accent/40 text-accent hover:bg-accent hover:text-black text-xs font-bold py-1.5 px-3.5 rounded-full transition-all duration-200"
+              className="bg-accent/10 border border-accent/40 text-accent hover:bg-accent hover:text-white text-xs font-bold py-1.5 px-3.5 rounded-full transition-all duration-200"
             >
               Sign In / Register
             </button>

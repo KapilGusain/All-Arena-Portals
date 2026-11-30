@@ -271,7 +271,7 @@ export default function MyTurfPage() {
         <p className="text-text-secondary text-sm mb-6">You haven&apos;t set up your turf yet. Let&apos;s get started!</p>
         <Link
           href="/setup-turf"
-          className="px-6 py-3 bg-accent text-black font-bold rounded-xl shadow-[0_4px_20px_rgba(0,230,118,0.3)] hover:bg-[#1aff88] transition-colors no-underline"
+          className="px-6 py-3 bg-accent text-white font-bold rounded-xl shadow-[0_4px_20px_rgba(255,90,95,0.3)] hover:bg-[#FF7A7F] transition-colors no-underline"
         >
           Set Up My Turf →
         </Link>
@@ -307,7 +307,7 @@ export default function MyTurfPage() {
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-black shadow-[0_4px_16px_rgba(0,230,118,0.3)] hover:bg-[#1aff88] disabled:opacity-50 transition-all duration-200"
+                className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-white shadow-[0_4px_16px_rgba(255,90,95,0.3)] hover:bg-[#FF7A7F] disabled:opacity-50 transition-all duration-200"
               >
                 {saving ? '...' : '✓ Save Changes'}
               </button>
@@ -335,7 +335,7 @@ export default function MyTurfPage() {
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`flex-1 py-2.5 px-3 rounded-lg text-sm font-bold capitalize transition-all duration-200 ${activeTab === tab ? 'bg-accent text-black' : 'bg-transparent text-text-secondary hover:text-text-primary'
+            className={`flex-1 py-2.5 px-3 rounded-lg text-sm font-bold capitalize transition-all duration-200 ${activeTab === tab ? 'bg-accent text-white' : 'bg-transparent text-text-secondary hover:text-text-primary'
               }`}
           >
             {tab === 'details' ? '📋 Details' : tab === 'photos' ? '📷 Photos' : '✨ Amenities'}
@@ -357,7 +357,7 @@ export default function MyTurfPage() {
               </div>
               <button
                 onClick={() => editMode && set('isActive', !display.isActive)}
-                className={`relative w-12 h-6 rounded-full transition-all duration-300 ${display.isActive ? 'bg-accent shadow-[0_0_12px_rgba(0,230,118,0.4)]' : 'bg-elevated border border-border'
+                className={`relative w-12 h-6 rounded-full transition-all duration-300 ${display.isActive ? 'bg-accent shadow-[0_0_12px_rgba(255,90,95,0.4)]' : 'bg-elevated border border-border'
                   } ${editMode ? 'cursor-pointer' : 'cursor-not-allowed opacity-70'}`}
               >
                 <div className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all duration-300 ${display.isActive ? 'left-6' : 'left-0.5'}`} />
@@ -647,7 +647,7 @@ export default function MyTurfPage() {
                       <button
                         onClick={addImage}
                         disabled={!imageUrlInput.trim() || display.images.length >= 8}
-                        className="px-4 py-2.5 rounded-lg bg-accent text-black text-sm font-bold hover:bg-[#1aff88] transition-colors disabled:opacity-40"
+                        className="px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-bold hover:bg-[#FF7A7F] transition-colors disabled:opacity-40"
                       >
                         Add
                       </button>

@@ -16,7 +16,7 @@ export default function Navbar() {
 
   return (
     <nav 
-      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-107.5 md:max-w-5xl bg-[#161b22e6] backdrop-blur-lg border-t border-border flex items-center justify-around pb-[max(8px,env(safe-area-inset-bottom))] pt-2 z-50 md:rounded-t-[20px] md:border-l md:border-r" 
+      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-107.5 md:max-w-5xl bg-[#21141Ae6] backdrop-blur-lg border-t border-border flex items-center justify-around pb-[max(8px,env(safe-area-inset-bottom))] pt-2 z-50 md:rounded-t-[20px] md:border-l md:border-r" 
       role="navigation" 
       aria-label="Main navigation"
     >
@@ -34,7 +34,7 @@ export default function Navbar() {
             aria-current={isActive ? 'page' : undefined}
           >
             <span 
-              className={`text-[22px] leading-none transition-transform duration-200 ${isActive ? 'scale-[1.15] drop-shadow-[0_0_6px_#00E676]' : ''}`} 
+              className={`text-[22px] leading-none transition-transform duration-200 ${isActive ? 'scale-[1.15] drop-shadow-[0_0_6px_#FF5A5F]' : ''}`} 
               aria-hidden="true"
             >
               {item.icon}

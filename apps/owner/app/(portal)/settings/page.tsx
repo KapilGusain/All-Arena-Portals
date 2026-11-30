@@ -14,7 +14,7 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
   if (s <= 1) return { score: s, label: 'Weak', color: '#ff5252' };
   if (s <= 2) return { score: s, label: 'Fair', color: '#ffb300' };
   if (s <= 3) return { score: s, label: 'Good', color: '#64b5f6' };
-  return { score: s, label: 'Strong', color: '#00e676' };
+  return { score: s, label: 'Strong', color: '#FF5A5F' };
 }
 
 export default function OwnerSettingsPage() {
@@ -105,7 +105,7 @@ export default function OwnerSettingsPage() {
       {/* Profile Card */}
       <div className="bg-card border border-border rounded-2xl p-5 flex items-center gap-4 relative overflow-hidden shadow-lg animate-fade-in-up">
         <div className="absolute -top-6 -right-6 w-24 h-24 bg-accent/10 rounded-full blur-xl pointer-events-none" />
-        <div className="w-14 h-14 rounded-2xl bg-accent/20 border-2 border-accent/40 text-accent font-display font-black text-xl flex items-center justify-center shrink-0 shadow-[0_0_16px_var(--color-accent-glow,rgba(0,230,118,0.2))]">
+        <div className="w-14 h-14 rounded-2xl bg-accent/20 border-2 border-accent/40 text-accent font-display font-black text-xl flex items-center justify-center shrink-0 shadow-[0_0_16px_var(--color-accent-glow,rgba(255,90,95,0.2))]">
           {initials}
         </div>
         <div className="min-w-0">
@@ -260,7 +260,7 @@ export default function OwnerSettingsPage() {
         <button
           type="submit"
           disabled={loading || !name.trim()}
-          className="w-full py-3 bg-accent hover:bg-[#1aff88] text-black font-display font-bold text-sm rounded-xl transition-all shadow-[0_4px_20px_rgba(0,230,118,0.25)] disabled:opacity-50 cursor-pointer"
+          className="w-full py-3 bg-accent hover:bg-[#FF7A7F] text-white font-display font-bold text-sm rounded-xl transition-all shadow-[0_4px_20px_rgba(255,90,95,0.25)] disabled:opacity-50 cursor-pointer"
         >
           {loading ? 'Saving...' : 'Save Profile Changes'}
         </button>

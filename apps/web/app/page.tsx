@@ -105,9 +105,9 @@ export default function HomePage() {
   return (
     <>
       {/* ── Top Bar ── */}
-      <header className="sticky top-0 z-40 bg-[#0d0f14d9] backdrop-blur-lg border-b border-border py-3 px-4 flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-[#120B0Ed9] backdrop-blur-lg border-b border-border py-3 px-4 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8.5 h-8.5 rounded-[10px] bg-linear-to-br from-accent to-[#00BFA5] flex items-center justify-center text-[25px] font-black text-black font-display shrink-0">
+          <div className="w-8.5 h-8.5 rounded-[10px] bg-linear-to-br from-accent to-[#FFB86B] flex items-center justify-center text-[25px] font-black text-black font-display shrink-0">
             <FaObjectGroup />
           </div>
           <div>
@@ -146,7 +146,7 @@ export default function HomePage() {
               </button>
               <a
                 href="/register"
-                className="bg-accent/10 border border-accent/40 text-accent hover:bg-accent hover:text-black text-xs font-bold py-1.5 px-3 rounded-full transition-all duration-200"
+                className="bg-accent/10 border border-accent/40 text-accent hover:bg-accent hover:text-white text-xs font-bold py-1.5 px-3 rounded-full transition-all duration-200"
               >
                 Register
               </a>
@@ -168,31 +168,31 @@ export default function HomePage() {
           {/* ── Layered background glows ── */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             {/* Primary green orb — top-right */}
-            <div className="animate-glow-breathe absolute -top-24 -right-24 w-[320px] h-80 rounded-full bg-[radial-gradient(circle,rgba(0,230,118,0.22)_0%,transparent_70%)]" />
+            <div className="animate-glow-breathe absolute -top-24 -right-24 w-[320px] h-80 rounded-full bg-[radial-gradient(circle,rgba(255,90,95,0.22)_0%,transparent_70%)]" />
             {/* Purple orb — bottom-left */}
-            <div className="animate-glow-breathe-alt absolute -bottom-16 -left-20 w-70 h-70 rounded-full bg-[radial-gradient(circle,rgba(124,77,255,0.18)_0%,transparent_70%)]" style={{ animationDelay: '1.5s' }} />
+            <div className="animate-glow-breathe-alt absolute -bottom-16 -left-20 w-70 h-70 rounded-full bg-[radial-gradient(circle,rgba(255,184,107,0.18)_0%,transparent_70%)]" style={{ animationDelay: '1.5s' }} />
             {/* Teal orb — center-right */}
-            <div className="animate-glow-breathe absolute top-1/2 right-0 w-45 h-45 rounded-full bg-[radial-gradient(circle,rgba(0,191,165,0.12)_0%,transparent_70%)]" style={{ animationDelay: '2.8s' }} />
+            <div className="animate-glow-breathe absolute top-1/2 right-0 w-45 h-45 rounded-full bg-[radial-gradient(circle,rgba(255,184,107,0.12)_0%,transparent_70%)]" style={{ animationDelay: '2.8s' }} />
             {/* Subtle grid overlay */}
             <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'repeating-linear-gradient(0deg,#fff 0px,transparent 1px,transparent 48px),repeating-linear-gradient(90deg,#fff 0px,transparent 1px,transparent 48px)' }} />
             {/* Bottom fade */}
-            <div className="absolute bottom-0 inset-x-0 h-20 bg-linear-to-t from-[#0D0F14] to-transparent" />
+            <div className="absolute bottom-0 inset-x-0 h-20 bg-linear-to-t from-[#120B0E] to-transparent" />
           </div>
 
           {/* ── Floating Sports Icons ── */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden select-none">
             {/* ⚽ Football — top left */}
-            <span className="animate-float absolute top-[12%] left-[6%] text-3xl opacity-60 drop-shadow-[0_0_12px_rgba(0,230,118,0.6)]" style={{ animationDuration: '4.2s' }}>⚽</span>
+            <span className="animate-float absolute top-[12%] left-[6%] text-3xl opacity-60 drop-shadow-[0_0_12px_rgba(255,90,95,0.6)]" style={{ animationDuration: '4.2s' }}>⚽</span>
             {/* 🏏 Cricket — top right */}
-            <span className="animate-float-slow absolute top-[8%] right-[10%] text-3xl opacity-50 drop-shadow-[0_0_10px_rgba(124,77,255,0.5)]" style={{ animationDuration: '6.5s', animationDelay: '0.8s' }}>🏏</span>
+            <span className="animate-float-slow absolute top-[8%] right-[10%] text-3xl opacity-50 drop-shadow-[0_0_10px_rgba(255,184,107,0.5)]" style={{ animationDuration: '6.5s', animationDelay: '0.8s' }}>🏏</span>
             {/* 🏸 Badminton — mid left */}
-            <span className="animate-float-drift absolute top-[40%] left-[4%] text-2xl opacity-45 drop-shadow-[0_0_8px_rgba(0,191,165,0.5)]" style={{ animationDuration: '7.1s', animationDelay: '1.2s' }}>🏸</span>
+            <span className="animate-float-drift absolute top-[40%] left-[4%] text-2xl opacity-45 drop-shadow-[0_0_8px_rgba(255,184,107,0.5)]" style={{ animationDuration: '7.1s', animationDelay: '1.2s' }}>🏸</span>
             {/* 🏐 Volleyball — mid right */}
             <span className="animate-float absolute top-[38%] right-[5%] text-2xl opacity-40" style={{ animationDuration: '5s', animationDelay: '2s' }}>🏐</span>
             {/* 🎾 Tennis — bottom left */}
             <span className="animate-float-drift absolute bottom-[18%] left-[12%] text-2xl opacity-35" style={{ animationDuration: '6s', animationDelay: '0.4s' }}>🎾</span>
             {/* 🏑 Hockey — bottom right */}
-            <span className="animate-float-slow absolute bottom-[22%] right-[8%] text-2xl opacity-40 drop-shadow-[0_0_8px_rgba(0,230,118,0.4)]" style={{ animationDuration: '5.8s', animationDelay: '1.6s' }}>🏑</span>
+            <span className="animate-float-slow absolute bottom-[22%] right-[8%] text-2xl opacity-40 drop-shadow-[0_0_8px_rgba(255,90,95,0.4)]" style={{ animationDuration: '5.8s', animationDelay: '1.6s' }}>🏑</span>
             {/* 🏉 Rugby — far top-center */}
             <span className="animate-float absolute top-[5%] left-[45%] text-xl opacity-30" style={{ animationDuration: '4.8s', animationDelay: '3s' }}>🏉</span>
             {/* 🏓 Ping-pong — lower center */}
@@ -216,7 +216,7 @@ export default function HomePage() {
               Your Game.{' '}
               <span
                 className="animate-gradient-shift bg-clip-text text-transparent"
-                style={{ backgroundImage: 'linear-gradient(135deg, #00E676 0%, #00BFA5 30%, #7C4DFF 60%, #00E676 100%)' }}
+                style={{ backgroundImage: 'linear-gradient(135deg, #FF5A5F 0%, #FFB86B 30%, #FFB86B 60%, #FF5A5F 100%)' }}
               >
                 Your Arena.
               </span>
@@ -232,10 +232,10 @@ export default function HomePage() {
             {/* Sport-category pills */}
             <div className="animate-fade-in-up flex flex-wrap justify-center pt-4 gap-2 mb-8" style={{ animationDelay: '0.35s' }}>
               {[
-                { label: 'Football', emoji: '⚽', color: 'rgba(0,230,118,0.15)', border: 'rgba(0,230,118,0.35)', text: '#00E676' },
-                { label: 'Cricket', emoji: '🏏', color: 'rgba(124,77,255,0.12)', border: 'rgba(124,77,255,0.35)', text: '#7C4DFF' },
-                { label: 'Badminton', emoji: '🏸', color: 'rgba(0,191,165,0.12)', border: 'rgba(0,191,165,0.35)', text: '#00BFA5' },
-                { label: 'Futsal', emoji: '🏟️', color: 'rgba(0,230,118,0.1)', border: 'rgba(0,230,118,0.25)', text: '#00E676' },
+                { label: 'Football', emoji: '⚽', color: 'rgba(255,90,95,0.15)', border: 'rgba(255,90,95,0.35)', text: '#FF5A5F' },
+                { label: 'Cricket', emoji: '🏏', color: 'rgba(255,184,107,0.12)', border: 'rgba(255,184,107,0.35)', text: '#FFB86B' },
+                { label: 'Badminton', emoji: '🏸', color: 'rgba(255,184,107,0.12)', border: 'rgba(255,184,107,0.35)', text: '#FFB86B' },
+                { label: 'Futsal', emoji: '🏟️', color: 'rgba(255,90,95,0.1)', border: 'rgba(255,90,95,0.25)', text: '#FF5A5F' },
                 { label: 'Cricket', emoji: '🏑', color: 'rgba(255,215,64,0.1)', border: 'rgba(255,215,64,0.3)', text: '#FFD740' },
               ].filter((s, i, arr) => arr.findIndex(x => x.label === s.label) === i).map((s) => (
                 <a
@@ -253,7 +253,7 @@ export default function HomePage() {
             <div className="animate-fade-in-up flex flex-col sm:flex-row gap-3 w-full max-w-xs sm:max-w-none sm:justify-center" style={{ animationDelay: '0.45s' }}>
               <a
                 href="#all-turfs"
-                className="inline-flex items-center justify-center gap-2 bg-accent text-black font-display font-black text-sm py-3.5 px-7 rounded-full border-none cursor-pointer transition-all duration-200 shadow-[0_4px_24px_rgba(0,230,118,0.4)] hover:bg-[#1aff88] hover:shadow-[0_6px_32px_rgba(0,230,118,0.55)] hover:-translate-y-0.5 no-underline"
+                className="inline-flex items-center justify-center gap-2 bg-accent text-white font-display font-black text-sm py-3.5 px-7 rounded-full border-none cursor-pointer transition-all duration-200 shadow-[0_4px_24px_rgba(255,90,95,0.4)] hover:bg-[#FF7A7F] hover:shadow-[0_6px_32px_rgba(255,90,95,0.55)] hover:-translate-y-0.5 no-underline"
               >
                 🏟️ Explore All Turfs
               </a>

@@ -71,7 +71,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
 
   return (
     <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fade-in">
-      <div className="bg-[#161b22] border border-border rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
+      <div className="bg-[#21141A] border border-border rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
         <button
           onClick={onClose}
           className="absolute top-4 right-4 text-text-secondary hover:text-white text-xl font-bold p-1 cursor-pointer"
@@ -132,7 +132,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 bg-accent hover:bg-[#1aff88] text-black font-display font-bold py-3 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 cursor-pointer"
+              className="w-full mt-2 bg-accent hover:bg-[#FF7A7F] text-white font-display font-bold py-3 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 cursor-pointer"
             >
               {loading ? 'Sending Code...' : 'Send Verification Code ⚡'}
             </button>
@@ -173,7 +173,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
             <button
               type="submit"
               disabled={loading || otp.length < 6}
-              className="w-full bg-accent hover:bg-[#1aff88] text-black font-display font-bold py-3 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 cursor-pointer"
+              className="w-full bg-accent hover:bg-[#FF7A7F] text-white font-display font-bold py-3 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_var(--color-accent-glow)] disabled:opacity-50 cursor-pointer"
             >
               {loading ? 'Verifying...' : 'Verify & Continue →'}
             </button>

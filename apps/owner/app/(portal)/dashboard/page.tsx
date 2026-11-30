@@ -186,7 +186,7 @@ export default function DashboardPage() {
   const stats = [
     { icon: '💰', label: 'Total Earned', value: formatCurrency(totalEarned), sub: 'Completed bookings', color: 'text-accent', bg: 'bg-accent-subtle border-border-accent' },
     { icon: '⏳', label: 'Upcoming Revenue', value: formatCurrency(pendingRevenue), sub: 'Confirmed bookings', color: 'text-warning', bg: 'bg-[rgba(255,215,64,0.06)] border-[rgba(255,215,64,0.2)]' },
-    { icon: '📋', label: 'Total Bookings', value: String(bookings.length), sub: `${completed.length} completed`, color: 'text-purple', bg: 'bg-purple-subtle border-[rgba(124,77,255,0.2)]' },
+    { icon: '📋', label: 'Total Bookings', value: String(bookings.length), sub: `${completed.length} completed`, color: 'text-purple', bg: 'bg-purple-subtle border-[rgba(255,184,107,0.2)]' },
     { icon: '✅', label: 'Confirmed', value: String(confirmed.length), sub: 'Active slots', color: 'text-accent', bg: 'bg-card border-border' },
   ];
 
@@ -195,7 +195,7 @@ export default function DashboardPage() {
 
       {/* Realtime Toast Banner */}
       {realtimeToast && (
-        <div className="fixed top-4 right-4 z-50 bg-accent text-black font-extrabold text-sm py-3 px-5 rounded-2xl shadow-[0_8px_30px_rgba(0,230,118,0.4)] border border-white/20 animate-bounce flex items-center gap-2">
+        <div className="fixed top-4 right-4 z-50 bg-accent text-white font-extrabold text-sm py-3 px-5 rounded-2xl shadow-[0_8px_30px_rgba(255,90,95,0.4)] border border-white/20 animate-bounce flex items-center gap-2">
           <span>⚡</span>
           <span>{realtimeToast}</span>
         </div>
@@ -237,7 +237,7 @@ export default function DashboardPage() {
               target="_blank"
               rel="noopener noreferrer"
               id="btn-visit-turf-booking"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-black font-display font-bold text-xs sm:text-sm hover:bg-[#1aff88] transition-all shadow-[0_4px_16px_rgba(0,230,118,0.25)] no-underline cursor-pointer shrink-0"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-white font-display font-bold text-xs sm:text-sm hover:bg-[#FF7A7F] transition-all shadow-[0_4px_16px_rgba(255,90,95,0.25)] no-underline cursor-pointer shrink-0"
               title="Open your turf booking page in a new tab"
             >
               <span>Visit Booking Page</span>
@@ -266,7 +266,7 @@ export default function DashboardPage() {
             <button
               onClick={() => router.push('/setup-turf')}
               id="btn-setup-turf"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-accent text-black font-bold text-sm rounded-xl hover:bg-[#1aff88] transition-colors shadow-[0_4px_20px_rgba(0,230,118,0.25)] cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-accent text-white font-bold text-sm rounded-xl hover:bg-[#FF7A7F] transition-colors shadow-[0_4px_20px_rgba(255,90,95,0.25)] cursor-pointer"
             >
               🚀 Set Up Your Turf
             </button>
@@ -315,7 +315,7 @@ export default function DashboardPage() {
               </div>
               <button
                 onClick={() => router.push('/setup-turf')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-accent text-black font-bold text-sm rounded-xl hover:bg-[#1aff88] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-accent text-white font-bold text-sm rounded-xl hover:bg-[#FF7A7F] transition-colors cursor-pointer"
               >
                 ✏️ Edit &amp; Resubmit
               </button>
