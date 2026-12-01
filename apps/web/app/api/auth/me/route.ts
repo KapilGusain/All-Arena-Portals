@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { verifyToken } from '@/lib/jwt';
+import { CACHE_TTL, cacheGet, cacheKeys, cacheSet } from '@turf/cache';
 
 export async function GET(request: NextRequest) {
   try {
@@ -18,10 +19,27 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ user: null }, { status: 200 });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: payload.userId },
-      select: { id: true, name: true, phone: true, email: true, role: true, tokenVersion: true },
-    });
+    type CachedUser = {
+      id: string;
+      name: string;
+      phone: string;
+      email: string | null;
+      role: string;
+      tokenVersion: number;
+    };
+
+    const sessionKey = cacheKeys.userSession(payload.userId);
+    let user = await cacheGet<CachedUser>(sessionKey);
+
+    if (!user) {
+      user = await prisma.user.findUnique({
+        where: { id: payload.userId },
+        select: { id: true, name: true, phone: true, email: true, role: true, tokenVersion: true },
+      });
+      if (user) {
+        await cacheSet(sessionKey, user, CACHE_TTL.SESSION);
+      }
+    }
 
     if (!user) {
       return NextResponse.json({ user: null }, { status: 200 });

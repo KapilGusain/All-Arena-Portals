@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { authenticateOwner } from '@/lib/auth-guard';
 import { isValidDateStr, validateSlotBlockInput } from '@turf/validation';
+import { CACHE_TTL, cacheGet, cacheKeys, cacheSet, invalidateSlotCache } from '@turf/cache';
 
 // GET /api/slots?turfId=&date= — returns booked + blocked hours for a date
 export async function GET(request: NextRequest) {
@@ -14,21 +15,29 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const [booked, blocked] = await Promise.all([
-      prisma.bookedSlot.findMany({
-        where: { turfId, date },
-        select: { hour: true },
-      }),
-      prisma.blockedSlot.findMany({
-        where: { turfId, date },
-        select: { hour: true },
-      }),
-    ]);
+    const cacheKey = cacheKeys.slots(turfId, date);
+    let slotData = await cacheGet<{ bookedHours: number[]; blockedHours: number[] }>(cacheKey);
 
-    const bookedHours = booked.map((b) => b.hour);
-    const blockedHours = blocked.map((b) => b.hour);
+    if (!slotData) {
+      const [booked, blocked] = await Promise.all([
+        prisma.bookedSlot.findMany({
+          where: { turfId, date },
+          select: { hour: true },
+        }),
+        prisma.blockedSlot.findMany({
+          where: { turfId, date },
+          select: { hour: true },
+        }),
+      ]);
 
-    return NextResponse.json({ bookedHours, blockedHours });
+      slotData = {
+        bookedHours: booked.map((b) => b.hour),
+        blockedHours: blocked.map((b) => b.hour),
+      };
+      await cacheSet(cacheKey, slotData, CACHE_TTL.SLOTS);
+    }
+
+    return NextResponse.json(slotData);
   } catch (err) {
     console.error('[GET /api/slots]', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
@@ -113,6 +122,7 @@ export async function POST(request: NextRequest) {
       update: { reason: cleanReason },
     });
 
+    await invalidateSlotCache(turfId, date);
     await broadcastUpdatedSlots(turfId, auth.owner.ownerId, date);
 
     return NextResponse.json({ success: true });
@@ -158,6 +168,7 @@ export async function DELETE(request: NextRequest) {
       await prisma.blockedSlot.deleteMany({ where: { turfId, date, hour: hourNum } });
     }
 
+    await invalidateSlotCache(turfId, date);
     await broadcastUpdatedSlots(turfId, auth.owner.ownerId, date);
 
     return NextResponse.json({ success: true });

@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { slugify } from '@/lib/utils';
+import {
+  CACHE_NAMESPACES,
+  CACHE_TTL,
+  cacheGet,
+  cacheKeys,
+  cacheSet,
+  getCacheVersion,
+} from '@turf/cache';
 
 // GET /api/turfs — list active approved turfs with optional filtering and cursor pagination
 export async function GET(request: NextRequest) {
@@ -12,45 +20,68 @@ export async function GET(request: NextRequest) {
     const take = Math.min(50, parseInt(searchParams.get('take') || '50'));
     const cursor = searchParams.get('cursor') || undefined;
 
-    const where: any = { isActive: true, approvalStatus: 'APPROVED' };
-    if (city) where.city = city;
-    if (surface) where.surface = surface;
-    // sport filtering remains client-side since sports is a JSON text field (no index)
+    const version = await getCacheVersion(CACHE_NAMESPACES.TURFS_LIST);
+    const cacheKey = cacheKeys.turfList(version, { city, surface, take, cursor });
 
-    const turfs = await prisma.turf.findMany({
-      where,
-      orderBy: [{ featured: 'desc' }, { rating: 'desc' }, { id: 'desc' }],
-      take: take + 1,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      select: {
-        id: true, name: true, tagline: true, slug: true,
-        location: true, city: true, mapUrl: true,
-        rating: true, reviewCount: true, pricePerHour: true,
-        surface: true, size: true, dimensions: true, capacity: true,
-        images: true, amenities: true, sports: true,
-        description: true, featured: true, badge: true,
-        openHour: true, closeHour: true,
-      },
-    });
+    type CachedTurfList = {
+      turfs: Array<{
+        sports: string[];
+        [key: string]: unknown;
+      }>;
+      nextCursor: string | null;
+      hasMore: boolean;
+    };
 
-    const hasMore = turfs.length > take;
-    const results = hasMore ? turfs.slice(0, take) : turfs;
-    const nextCursor = hasMore ? results[results.length - 1].id : null;
+    let cached = await cacheGet<CachedTurfList>(cacheKey);
 
-    const parsed = results.map((t) => ({
-      ...t,
-      slug: t.slug || slugify(t.name),
-      images: JSON.parse(t.images) as string[],
-      amenities: JSON.parse(t.amenities) as { icon: string; label: string }[],
-      sports: JSON.parse(t.sports) as string[],
-    }));
+    if (!cached) {
+      const where: any = { isActive: true, approvalStatus: 'APPROVED' };
+      if (city) where.city = city;
+      if (surface) where.surface = surface;
+      // sport filtering remains client-side since sports is a JSON text field (no index)
+
+      const turfs = await prisma.turf.findMany({
+        where,
+        orderBy: [{ featured: 'desc' }, { rating: 'desc' }, { id: 'desc' }],
+        take: take + 1,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        select: {
+          id: true, name: true, tagline: true, slug: true,
+          location: true, city: true, mapUrl: true,
+          rating: true, reviewCount: true, pricePerHour: true,
+          surface: true, size: true, dimensions: true, capacity: true,
+          images: true, amenities: true, sports: true,
+          description: true, featured: true, badge: true,
+          openHour: true, closeHour: true,
+        },
+      });
+
+      const hasMore = turfs.length > take;
+      const results = hasMore ? turfs.slice(0, take) : turfs;
+      const nextCursor = hasMore ? results[results.length - 1].id : null;
+
+      const parsed = results.map((t) => ({
+        ...t,
+        slug: t.slug || slugify(t.name),
+        images: JSON.parse(t.images) as string[],
+        amenities: JSON.parse(t.amenities) as { icon: string; label: string }[],
+        sports: JSON.parse(t.sports) as string[],
+      }));
+
+      cached = { turfs: parsed, nextCursor, hasMore };
+      await cacheSet(cacheKey, cached, CACHE_TTL.TURF_LIST);
+    }
 
     // sport client-side filter (JSON text, no DB index)
     const filtered = sport
-      ? parsed.filter((t) => t.sports.some((s: string) => s.toLowerCase() === sport.toLowerCase()))
-      : parsed;
+      ? cached.turfs.filter((t) => t.sports.some((s: string) => s.toLowerCase() === sport.toLowerCase()))
+      : cached.turfs;
 
-    return NextResponse.json({ turfs: filtered, nextCursor, hasMore });
+    return NextResponse.json({
+      turfs: filtered,
+      nextCursor: cached.nextCursor,
+      hasMore: cached.hasMore,
+    });
   } catch (err) {
     console.error('[GET /api/turfs]', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

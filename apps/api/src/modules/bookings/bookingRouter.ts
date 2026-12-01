@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import prisma from '@turf/db';
 import { validateBookingInput } from '@turf/validation';
+import { invalidateBookingCache } from '@turf/cache';
 import jwt from 'jsonwebtoken';
 
 export const bookingRouter = Router();
@@ -165,6 +166,8 @@ bookingRouter.post('/', async (req: Request, res: Response, next: NextFunction) 
       maxWait: 10000,
       timeout: 25000,
     });
+
+    await invalidateBookingCache(turfId, date);
 
     res.json({
       success: true,

@@ -8,6 +8,7 @@
     "start": "node dist/server.js"
   },
   "dependencies": {
+    "@turf/cache": "1.0.0",
     "@turf/db": "1.0.0",
     "@turf/types": "1.0.0",
     "@turf/validation": "1.0.0",

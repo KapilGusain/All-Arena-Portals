@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import crypto from 'crypto';
 import { sendOtpEmail } from '@/lib/email';
+import { checkOtpRateLimit, recordOtpRateLimit } from '@turf/cache';
 
 const COOLDOWN_SECONDS = 60;
 const MAX_ATTEMPTS_PER_DAY = 5;
@@ -79,48 +80,81 @@ export async function POST(request: NextRequest) {
     const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
     const cooldownWindow = new Date(now.getTime() - COOLDOWN_SECONDS * 1000);
 
-    // 3. Strict Request Throttling: Max 1 OTP every 60s per email or IP
-    const recentRequest = await prisma.otpRateLimit.findFirst({
-      where: {
-        OR: [
-          { email: trimmedEmail, createdAt: { gte: cooldownWindow } },
-          { ip: clientIp, createdAt: { gte: cooldownWindow } },
-        ],
-      },
-      orderBy: { createdAt: 'desc' },
+    // 3. Strict Request Throttling & Daily Cap (Valkey first, MySQL fallback)
+    const valkeyCheck = await checkOtpRateLimit({
+      scope: 'USER',
+      email: trimmedEmail,
+      ip: clientIp,
+      cooldownSeconds: COOLDOWN_SECONDS,
+      maxAttemptsPerDay: MAX_ATTEMPTS_PER_DAY,
     });
 
-    if (recentRequest) {
-      const elapsedSeconds = Math.floor((now.getTime() - new Date(recentRequest.createdAt).getTime()) / 1000);
-      const waitSeconds = Math.max(1, COOLDOWN_SECONDS - elapsedSeconds);
-      return NextResponse.json(
-        {
-          error: `Please wait ${waitSeconds} seconds before requesting a new code.`,
-          retryAfter: waitSeconds,
-        },
-        { status: 429 }
-      );
-    }
+    let emailDailyCount = 0;
 
-    // 4. App-Level Daily Maximums: Max 5 OTP requests per 24 hours per email or IP
-    const [emailDailyCount, ipDailyCount] = await Promise.all([
-      prisma.otpRateLimit.count({
-        where: { email: trimmedEmail, createdAt: { gte: oneDayAgo } },
-      }),
-      prisma.otpRateLimit.count({
-        where: { ip: clientIp, createdAt: { gte: oneDayAgo } },
-      }),
-    ]);
-
-    if (emailDailyCount > MAX_ATTEMPTS_PER_DAY || ipDailyCount > MAX_ATTEMPTS_PER_DAY) {
-      return NextResponse.json(
-        {
-          error: `Daily verification limit reached (${emailDailyCount}/${MAX_ATTEMPTS_PER_DAY}). Please try again tomorrow.`,
-          locked: true,
-          dailyLimitReached: true,
+    if (valkeyCheck.handledByCache) {
+      if (!valkeyCheck.allowed) {
+        if (valkeyCheck.dailyLimitReached) {
+          return NextResponse.json(
+            {
+              error: `Daily verification limit reached (${valkeyCheck.emailDailyCount}/${MAX_ATTEMPTS_PER_DAY}). Please try again tomorrow.`,
+              locked: true,
+              dailyLimitReached: true,
+            },
+            { status: 429 }
+          );
+        }
+        return NextResponse.json(
+          {
+            error: `Please wait ${valkeyCheck.retryAfter} seconds before requesting a new code.`,
+            retryAfter: valkeyCheck.retryAfter,
+          },
+          { status: 429 }
+        );
+      }
+      emailDailyCount = valkeyCheck.emailDailyCount ?? 0;
+    } else {
+      const recentRequest = await prisma.otpRateLimit.findFirst({
+        where: {
+          OR: [
+            { email: trimmedEmail, createdAt: { gte: cooldownWindow } },
+            { ip: clientIp, createdAt: { gte: cooldownWindow } },
+          ],
         },
-        { status: 429 }
-      );
+        orderBy: { createdAt: 'desc' },
+      });
+
+      if (recentRequest) {
+        const elapsedSeconds = Math.floor((now.getTime() - new Date(recentRequest.createdAt).getTime()) / 1000);
+        const waitSeconds = Math.max(1, COOLDOWN_SECONDS - elapsedSeconds);
+        return NextResponse.json(
+          {
+            error: `Please wait ${waitSeconds} seconds before requesting a new code.`,
+            retryAfter: waitSeconds,
+          },
+          { status: 429 }
+        );
+      }
+
+      const [dbEmailCount, ipDailyCount] = await Promise.all([
+        prisma.otpRateLimit.count({
+          where: { email: trimmedEmail, createdAt: { gte: oneDayAgo } },
+        }),
+        prisma.otpRateLimit.count({
+          where: { ip: clientIp, createdAt: { gte: oneDayAgo } },
+        }),
+      ]);
+
+      emailDailyCount = dbEmailCount;
+      if (emailDailyCount > MAX_ATTEMPTS_PER_DAY || ipDailyCount > MAX_ATTEMPTS_PER_DAY) {
+        return NextResponse.json(
+          {
+            error: `Daily verification limit reached (${emailDailyCount}/${MAX_ATTEMPTS_PER_DAY}). Please try again tomorrow.`,
+            locked: true,
+            dailyLimitReached: true,
+          },
+          { status: 429 }
+        );
+      }
     }
 
     // 5. Generate cryptographically secure 6-digit OTP
@@ -145,13 +179,21 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // 8. Log rate limit attempt
-    await prisma.otpRateLimit.create({
-      data: {
-        email: trimmedEmail,
-        ip: clientIp,
-      },
+    // 8. Log rate limit attempt (Valkey first, MySQL fallback)
+    const recordedInValkey = await recordOtpRateLimit({
+      scope: 'USER',
+      email: trimmedEmail,
+      ip: clientIp,
+      cooldownSeconds: COOLDOWN_SECONDS,
     });
+    if (!recordedInValkey) {
+      await prisma.otpRateLimit.create({
+        data: {
+          email: trimmedEmail,
+          ip: clientIp,
+        },
+      });
+    }
 
     // 9. Dispatch OTP via email
     const sendResult = await sendOtpEmail(trimmedEmail, otp);

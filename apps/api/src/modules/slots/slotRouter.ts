@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import prisma from '@turf/db';
 import { isValidDateStr, validateSlotBlockInput } from '@turf/validation';
+import { CACHE_TTL, cacheGet, cacheKeys, cacheSet, invalidateSlotCache } from '@turf/cache';
 import jwt from 'jsonwebtoken';
 
 export const slotRouter = Router();
@@ -28,19 +29,29 @@ slotRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
       return;
     }
 
-    const [booked, blocked] = await Promise.all([
-      prisma.bookedSlot.findMany({
-        where: { turfId, date },
-        select: { hour: true },
-      }),
-      prisma.blockedSlot.findMany({
-        where: { turfId, date },
-        select: { hour: true },
-      }),
-    ]);
+    const cacheKey = cacheKeys.slots(turfId, date);
+    let slotData = await cacheGet<{ bookedHours: number[]; blockedHours: number[] }>(cacheKey);
 
-    const bookedHours = booked.map((b) => b.hour);
-    const blockedHours = blocked.map((b) => b.hour);
+    if (!slotData) {
+      const [booked, blocked] = await Promise.all([
+        prisma.bookedSlot.findMany({
+          where: { turfId, date },
+          select: { hour: true },
+        }),
+        prisma.blockedSlot.findMany({
+          where: { turfId, date },
+          select: { hour: true },
+        }),
+      ]);
+
+      slotData = {
+        bookedHours: booked.map((b) => b.hour),
+        blockedHours: blocked.map((b) => b.hour),
+      };
+      await cacheSet(cacheKey, slotData, CACHE_TTL.SLOTS);
+    }
+
+    const { bookedHours, blockedHours } = slotData;
 
     res.json({
       success: true,
@@ -91,6 +102,8 @@ slotRouter.post('/block', async (req: Request, res: Response, next: NextFunction
       update: { reason: cleanReason },
     });
 
+    await invalidateSlotCache(turfId, date);
+
     res.json({ success: true, slot });
   } catch (err) {
     next(err);
@@ -135,6 +148,8 @@ slotRouter.delete('/unblock', async (req: Request, res: Response, next: NextFunc
       }
       await prisma.blockedSlot.deleteMany({ where: { turfId, date, hour: hourNum } });
     }
+
+    await invalidateSlotCache(turfId, date);
 
     res.json({ success: true, message: 'Slot unblocked successfully' });
   } catch (err) {

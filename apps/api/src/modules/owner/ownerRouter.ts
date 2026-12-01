@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import prisma from '@turf/db';
+import { invalidateTurfCache } from '@turf/cache';
 import jwt from 'jsonwebtoken';
 
 export const ownerRouter = Router();
@@ -101,6 +102,8 @@ ownerRouter.patch('/turf', async (req: Request, res: Response, next: NextFunctio
       where: { id },
       data,
     });
+
+    await invalidateTurfCache(updated);
 
     res.json({ success: true, turf: updated });
   } catch (err) {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { verifyToken } from '@/lib/jwt';
+import { cacheDel, cacheKeys } from '@turf/cache';
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,10 +13,13 @@ export async function POST(request: NextRequest) {
     if (token) {
       const payload = verifyToken(token);
       if (payload?.userId) {
-        await prisma.user.update({
-          where: { id: payload.userId },
-          data: { tokenVersion: { increment: 1 } },
-        }).catch(() => {});
+        await Promise.all([
+          prisma.user.update({
+            where: { id: payload.userId },
+            data: { tokenVersion: { increment: 1 } },
+          }).catch(() => {}),
+          cacheDel(cacheKeys.userSession(payload.userId)),
+        ]);
       }
     }
   } catch (err) {

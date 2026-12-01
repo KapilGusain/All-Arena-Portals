@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { authenticateAdmin } from '@/lib/auth-guard';
+import { invalidateBookingCache } from '@turf/cache';
 
 // GET /api/admin/bookings?page=1&limit=20&status=&search=
 export async function GET(request: NextRequest) {
@@ -74,6 +75,8 @@ export async function PATCH(request: NextRequest) {
         where: { bookingId },
       });
     }
+
+    await invalidateBookingCache(booking.turfId, booking.date);
 
     return NextResponse.json({ success: true, booking });
   } catch (err) {

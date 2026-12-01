@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { authenticateAdmin } from '@/lib/auth-guard';
+import { cacheDel, cacheKeys, invalidateTurfCache } from '@turf/cache';
 
 // GET /api/admin/turfs?search=&city=&featured=&approvalStatus=
 export async function GET(request: NextRequest) {
@@ -89,6 +90,11 @@ export async function PATCH(request: NextRequest) {
         data: { status: 'REJECTED' },
       });
     }
+
+    await Promise.all([
+      invalidateTurfCache(turf),
+      ...(turf.ownerId ? [cacheDel(cacheKeys.ownerSession(turf.ownerId))] : []),
+    ]);
 
     return NextResponse.json({ success: true, turf });
   } catch (err) {

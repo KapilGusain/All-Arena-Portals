@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { cacheDel, cacheKeys } from '@turf/cache';
 import { verifyToken, signToken } from '@/lib/jwt';
 
 export async function PATCH(request: NextRequest) {
@@ -70,6 +71,8 @@ export async function PATCH(request: NextRequest) {
       data,
       select: { id: true, name: true, phone: true, email: true, role: true, tokenVersion: true },
     });
+
+    await cacheDel(cacheKeys.userSession(payload.userId));
 
     const response = NextResponse.json({
       success: true,

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { verifyToken } from '@/lib/jwt';
+import { invalidateBookingCache } from '@turf/cache';
 
 // PATCH /api/bookings/[id] — cancel a booking
 export async function PATCH(
@@ -73,6 +74,8 @@ export async function PATCH(
       },
       { maxWait: 10000, timeout: 25000 }
     );
+
+    await invalidateBookingCache(booking.turfId, booking.date);
 
     return NextResponse.json({ success: true, message: 'Booking cancelled successfully' });
   } catch (err) {

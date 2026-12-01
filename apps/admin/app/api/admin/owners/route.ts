@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { authenticateAdmin } from '@/lib/auth-guard';
+import {
+  CACHE_NAMESPACES,
+  bumpCacheVersion,
+  cacheDel,
+  cacheKeys,
+  invalidateAdminStats,
+} from '@turf/cache';
 
 // GET /api/admin/owners?status=PENDING|APPROVED|REJECTED
 export async function GET(request: NextRequest) {
@@ -91,6 +98,14 @@ export async function PATCH(request: NextRequest) {
         data: { approvalStatus: 'REJECTED', isActive: false },
       });
     }
+
+    await Promise.all([
+      invalidateAdminStats(),
+      cacheDel(cacheKeys.ownerSession(ownerId)),
+      ...(status === 'APPROVED' || status === 'REJECTED'
+        ? [bumpCacheVersion(CACHE_NAMESPACES.TURFS_LIST)]
+        : []),
+    ]);
 
     return NextResponse.json({ success: true, owner });
   } catch (err) {

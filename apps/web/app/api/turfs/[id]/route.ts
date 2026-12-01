@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { slugify } from '@/lib/utils';
+import { CACHE_TTL, cacheGet, cacheKeys, cacheSet } from '@turf/cache';
 
 // GET /api/turfs/[id] — single turf details by CUID id, slug, or turf name
 export async function GET(
@@ -11,6 +12,12 @@ export async function GET(
     const { id } = await params;
     const rawParam = decodeURIComponent(id || '').trim();
     const slugVariant = slugify(rawParam);
+
+    const cacheKey = cacheKeys.turfDetail(rawParam);
+    const cachedTurf = await cacheGet<Record<string, unknown>>(cacheKey);
+    if (cachedTurf) {
+      return NextResponse.json({ turf: cachedTurf });
+    }
 
     // Single efficient query: try id, slug, or slugVariant — approved+active only
     let turf = await prisma.turf.findFirst({
@@ -61,14 +68,21 @@ export async function GET(
       }
     }
 
+    const parsedTurf = {
+      ...turf,
+      slug: finalSlug,
+      images: JSON.parse(turf.images) as string[],
+      amenities: JSON.parse(turf.amenities) as { icon: string; label: string }[],
+      sports: JSON.parse(turf.sports) as string[],
+    };
+
+    await cacheSet(cacheKey, parsedTurf, CACHE_TTL.TURF_DETAIL);
+    if (turf.id !== rawParam) {
+      await cacheSet(cacheKeys.turfDetail(turf.id), parsedTurf, CACHE_TTL.TURF_DETAIL);
+    }
+
     return NextResponse.json({
-      turf: {
-        ...turf,
-        slug: finalSlug,
-        images: JSON.parse(turf.images) as string[],
-        amenities: JSON.parse(turf.amenities) as { icon: string; label: string }[],
-        sports: JSON.parse(turf.sports) as string[],
-      },
+      turf: parsedTurf,
     });
   } catch (err) {
     console.error('[GET /api/turfs/[id]]', err);

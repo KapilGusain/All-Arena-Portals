@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { authenticateOwner } from '@/lib/auth-guard';
+import { invalidateBookingCache } from '@turf/cache';
 
 // PATCH /api/bookings/[id] — update booking status (complete / cancel)
 export async function PATCH(
@@ -43,6 +44,8 @@ export async function PATCH(
         where: { bookingId: id },
       });
     }
+
+    await invalidateBookingCache(booking.turfId, booking.date);
 
     return NextResponse.json({
       success: true,

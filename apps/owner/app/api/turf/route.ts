@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { authenticateOwner } from '@/lib/auth-guard';
+import { cacheDel, cacheKeys, invalidateTurfCache } from '@turf/cache';
 
 function generateSlug(text: string): string {
   if (!text) return '';
@@ -306,6 +307,11 @@ export async function PATCH(request: NextRequest) {
       where: { id },
       data: updateData,
     });
+
+    await Promise.all([
+      invalidateTurfCache(updated),
+      cacheDel(cacheKeys.ownerSession(auth.owner.ownerId)),
+    ]);
 
     return NextResponse.json({
       success: true,

@@ -1,0 +1,16 @@
+{
+  "name": "@turf/cache",
+  "version": "1.0.0",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "verify": "tsx src/verify.ts"
+  },
+  "dependencies": {
+    "ioredis": "^5.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.0.0"
+  }
+}

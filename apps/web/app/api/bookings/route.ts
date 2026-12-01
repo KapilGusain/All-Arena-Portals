@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { sendBookingConfirmationEmail } from '@/lib/email';
 import { validateBookingInput } from '@turf/validation';
+import { invalidateBookingCache } from '@turf/cache';
 import { verifyToken } from '@/lib/jwt';
 
 function generateRef(): string {
@@ -207,6 +208,8 @@ export async function POST(request: NextRequest) {
       ...bookingResult,
       slots: JSON.parse(bookingResult.slots) as number[],
     };
+
+    await invalidateBookingCache(turfId, date);
 
     // Fetch updated booked hours for date to broadcast to viewers
     const [allBooked, allBlocked] = await Promise.all([

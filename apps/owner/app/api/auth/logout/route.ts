@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { verifyOwnerToken } from '@/lib/jwt';
+import { cacheDel, cacheKeys } from '@turf/cache';
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,10 +13,13 @@ export async function POST(request: NextRequest) {
     if (token) {
       const payload = verifyOwnerToken(token);
       if (payload?.ownerId) {
-        await prisma.owner.update({
-          where: { id: payload.ownerId },
-          data: { tokenVersion: { increment: 1 } },
-        }).catch(() => {});
+        await Promise.all([
+          prisma.owner.update({
+            where: { id: payload.ownerId },
+            data: { tokenVersion: { increment: 1 } },
+          }).catch(() => {}),
+          cacheDel(cacheKeys.ownerSession(payload.ownerId)),
+        ]);
       }
     }
   } catch (err) {
