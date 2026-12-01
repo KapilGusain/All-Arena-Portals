@@ -8,6 +8,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSith } from '@fortawesome/free-brands-svg-icons';
 import { useAuth } from '@/lib/auth-context';
 import AuthModal from '@/components/ui/AuthModal';
+import HelpSupportButton from '@/components/ui/HelpSupportButton';
+import Footer from '@/components/ui/Footer';
 
 
 const ALL = 'All';
@@ -117,6 +119,7 @@ export default function HomePage() {
         </div>
 
         <div className="flex items-center gap-2">
+          <HelpSupportButton compact />
           {user ? (
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1.5 bg-elevated border border-border/80 rounded-full py-1 px-3">
@@ -398,6 +401,8 @@ export default function HomePage() {
             </div>
           )}
         </section>
+
+        <Footer />
       </main>
 
       <Navbar />

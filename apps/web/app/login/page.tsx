@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { FaObjectGroup } from 'react-icons/fa';
+import HelpSupportButton from '@/components/ui/HelpSupportButton';
 import Navbar from '@/components/ui/Navbar';
 
 // Types
@@ -448,9 +449,12 @@ export default function LoginPage() {
           </div>
           <span>AllArena</span>
         </Link>
-        <Link href="/" className="text-xs text-text-secondary hover:text-white">
-          Back to Home
-        </Link>
+        <div className="flex items-center gap-2">
+          <HelpSupportButton compact />
+          <Link href="/" className="text-xs text-text-secondary hover:text-white">
+            Back to Home
+          </Link>
+        </div>
       </header>
 
       <main className="pb-24">

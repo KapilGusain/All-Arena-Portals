@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { DEFAULT_TURF_IMAGE } from '@/lib/utils';
 
 interface TurfImageGalleryProps {
@@ -13,22 +13,98 @@ const isVideoUrl = (url: string) => {
   return /\.(mp4|webm|mov|mkv|avi|m4v)/i.test(url) || url.includes('/video/upload/');
 };
 
+const SWIPE_THRESHOLD = 45;
+
 export default function TurfImageGallery({ images, turfName, badge }: TurfImageGalleryProps) {
   const [current, setCurrent] = useState(0);
   const displayImages = images && images.length > 0 ? images : [DEFAULT_TURF_IMAGE];
   const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
 
+  // Swipe / drag state
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const startPosRef = useRef<{ x: number; y: number } | null>(null);
+  const isHorizontalRef = useRef<boolean | null>(null);
+
   const prev = () => setCurrent((c) => (c === 0 ? displayImages.length - 1 : c - 1));
   const next = () => setCurrent((c) => (c === displayImages.length - 1 ? 0 : c + 1));
 
   const currentIsVideo = isVideoUrl(displayImages[current] || '');
+  const canSwipe = displayImages.length > 1;
+
+  const isInteractiveTarget = (target: EventTarget | null) => {
+    if (!(target instanceof HTMLElement)) return false;
+    return Boolean(target.closest('button, a, input'));
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (!canSwipe || isInteractiveTarget(e.target)) return;
+    const touch = e.touches[0];
+    startPosRef.current = { x: touch.clientX, y: touch.clientY };
+    isHorizontalRef.current = null;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!canSwipe || !startPosRef.current) return;
+    const touch = e.touches[0];
+    const dx = touch.clientX - startPosRef.current.x;
+    const dy = touch.clientY - startPosRef.current.y;
+
+    if (isHorizontalRef.current === null) {
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+        isHorizontalRef.current = Math.abs(dx) > Math.abs(dy);
+      }
+    }
+
+    if (isHorizontalRef.current) {
+      setIsDragging(true);
+      setDragOffset(dx);
+    }
+  };
+
+  const finishSwipe = () => {
+    if (isDragging) {
+      if (dragOffset < -SWIPE_THRESHOLD) {
+        next();
+      } else if (dragOffset > SWIPE_THRESHOLD) {
+        prev();
+      }
+    }
+    startPosRef.current = null;
+    isHorizontalRef.current = null;
+    setIsDragging(false);
+    setDragOffset(0);
+  };
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (!canSwipe || e.button !== 0 || isInteractiveTarget(e.target)) return;
+    if (e.target instanceof HTMLElement && e.target.closest('video')) return;
+    startPosRef.current = { x: e.clientX, y: e.clientY };
+    isHorizontalRef.current = true;
+    setIsDragging(true);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!canSwipe || !startPosRef.current || !isDragging) return;
+    setDragOffset(e.clientX - startPosRef.current.x);
+  };
 
   return (
-    <div className="relative overflow-hidden bg-card">
+    <div
+      className={`relative overflow-hidden bg-card ${canSwipe ? 'touch-pan-y select-none' : ''}`}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={finishSwipe}
+      onTouchCancel={finishSwipe}
+      onMouseDown={handleMouseDown}
+      onMouseMove={handleMouseMove}
+      onMouseUp={finishSwipe}
+      onMouseLeave={finishSwipe}
+    >
       {/* Track */}
       <div
-        className="flex transition-transform duration-350 ease-in-out"
-        style={{ transform: `translateX(-${current * 100}%)` }}
+        className={`flex ${isDragging ? '' : 'transition-transform duration-350 ease-in-out'}`}
+        style={{ transform: `translateX(calc(-${current * 100}% + ${dragOffset}px))` }}
         aria-live="polite"
       >
         {displayImages.map((src, i) => {
@@ -56,6 +132,7 @@ export default function TurfImageGallery({ images, turfName, badge }: TurfImageG
                   <img
                     src={actualSrc}
                     alt={`${turfName} photo ${i + 1}`}
+                    draggable={false}
                     onError={() => setFailedImages((prev) => ({ ...prev, [i]: true }))}
                     className="relative z-1 object-contain w-full h-full max-h-full"
                   />

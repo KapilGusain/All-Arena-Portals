@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { FaObjectGroup } from 'react-icons/fa';
 import { useOwnerAuth } from '@/lib/auth-context';
 import { useRouter } from 'next/navigation';
+import HelpSupportButton from './HelpSupportButton';
 
 const NAV_ITEMS_ALWAYS = [
   { href: '/dashboard', icon: '📊', label: 'Dashboard' },
@@ -87,8 +88,9 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* Bottom: Profile + Logout */}
+      {/* Bottom: Profile + Support + Logout */}
       <div className="p-4 border-t border-[rgba(255,255,255,0.06)] space-y-2">
+        <HelpSupportButton className="w-full justify-center rounded-xl py-2" />
         {owner ? (
           <>
             {/* Profile Card */}
@@ -160,6 +162,7 @@ export default function Sidebar() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <HelpSupportButton compact />
           {/* Mobile Logout */}
           <button
             id="btn-logout-mobile"

@@ -3,7 +3,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { FaObjectGroup } from 'react-icons/fa';
 import { useOwnerAuth } from '@/lib/auth-context';
+import HelpSupportButton from '@/components/HelpSupportButton';
 
 function getPasswordStrength(pw: string): { score: number; label: string; color: string } {
   if (!pw) return { score: 0, label: '', color: '' };
@@ -136,8 +138,30 @@ export default function OwnerRegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-base p-4">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen flex flex-col bg-base">
+      <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur-md border-b border-border px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center text-white font-display font-black shadow-[0_0_16px_rgba(255,90,95,0.3)]">
+            <FaObjectGroup size={14} />
+          </div>
+          <div>
+            <div className="font-display font-bold text-text-primary text-sm leading-none">AllArena</div>
+            <div className="text-[10px] text-text-secondary tracking-wider uppercase mt-0.5">Owner Portal</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <HelpSupportButton compact />
+          <Link
+            href="/login"
+            className="bg-accent/10 border border-accent/40 text-accent hover:bg-accent hover:text-white text-xs font-bold py-1.5 px-3 rounded-full transition-all duration-200 no-underline"
+          >
+            Sign In
+          </Link>
+        </div>
+      </header>
+
+      <div className="flex-1 flex items-center justify-center p-4">
+        <div className="w-full max-w-md">
         <div className="bg-card border border-border rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden">
           <div className="absolute -top-10 -left-10 w-36 h-36 bg-accent/10 rounded-full blur-2xl pointer-events-none" />
 
@@ -352,6 +376,7 @@ export default function OwnerRegisterPage() {
         <p className="text-center text-[11px] text-text-muted mt-4">
           AllArena Owner Portal · Secure access for venue managers
         </p>
+        </div>
       </div>
     </div>
   );
