@@ -7,15 +7,14 @@ import Navbar from '@/components/ui/Navbar';
 import TurfImageGallery from '@/components/ui/TurfImageGallery';
 import DateTimePicker from '@/components/ui/DateTimePicker';
 import BookingModal from '@/components/ui/BookingModal';
+import {
+  ArrowRightIcon,
+  CalendarIcon,
+  ClockIcon,
+  MapPinIcon,
+  ShareIcon,
+} from '@/components/ui/Icons';
 import { formatCurrency, getNext14Days, slugify } from '@/lib/utils';
-import { TbPlayFootball } from 'react-icons/tb';
-import { RxDimensions } from 'react-icons/rx';
-import { FaPeopleLine } from 'react-icons/fa6';
-import { FaMapMarkedAlt, FaShareAlt, FaMapMarkerAlt } from 'react-icons/fa';
-import { faCalendarPlus } from '@fortawesome/free-solid-svg-icons/faCalendarPlus';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCalendarCheck } from '@fortawesome/free-solid-svg-icons/faCalendarCheck';
-
 import { getSocket } from '@/lib/socket';
 
 interface PageProps {
@@ -47,25 +46,14 @@ interface TurfFromDB {
   closeHour: number;
 }
 
-const SPORT_ICONS: Record<string, string> = {
-  Football: '⚽',
-  Cricket: '🏏',
-  Hockey: '🏑',
-  Volleyball: '🏐',
-  Badminton: '🏸',
-  Futsal: '🏟️',
-  Rugby: '🏉',
-  Kabaddi: '🤼',
-};
-
 function SkeletonDetail() {
   return (
-    <div className="animate-pulse">
-      <div className="h-60 bg-elevated" />
-      <div className="p-4 space-y-3">
-        <div className="h-6 bg-border/50 rounded w-3/4" />
-        <div className="h-4 bg-border/30 rounded w-1/2" />
-        <div className="h-4 bg-border/30 rounded w-1/3" />
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <div className="h-72 sm:h-96 bg-card border border-border rounded-2xl skeleton" />
+      <div className="space-y-3">
+        <div className="h-7 skeleton w-2/3" />
+        <div className="h-4 skeleton w-1/2" />
+        <div className="h-4 skeleton w-1/3" />
       </div>
     </div>
   );
@@ -101,17 +89,17 @@ export default function TurfDetailPage({ params }: PageProps) {
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share(shareData);
-      } catch (err: any) {
-        if (err?.name !== 'AbortError') {
+      } catch (err: unknown) {
+        if ((err as { name?: string })?.name !== 'AbortError') {
           await navigator.clipboard.writeText(shareUrl);
-          setShareToast('Link copied to clipboard! 📋');
-          setTimeout(() => setShareToast(null), 3000);
+          setShareToast('Link copied to clipboard');
+          setTimeout(() => setShareToast(null), 2500);
         }
       }
     } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
       await navigator.clipboard.writeText(shareUrl);
-      setShareToast('Link copied to clipboard! 📋');
-      setTimeout(() => setShareToast(null), 3000);
+      setShareToast('Link copied to clipboard');
+      setTimeout(() => setShareToast(null), 2500);
     }
   };
 
@@ -154,7 +142,9 @@ export default function TurfDetailPage({ params }: PageProps) {
   useEffect(() => {
     const targetId = turf?.id || id;
     if (!targetId) return;
-    const datesToFetch = days.slice(0, 7).map((d) => d.dateStr);
+    const datesToFetch = getNext14Days()
+      .slice(0, 7)
+      .map((d) => d.dateStr);
     fetch(`/api/bookings/availability?turfId=${encodeURIComponent(targetId)}&dates=${datesToFetch.join(',')}`)
       .then((r) => r.json())
       .then((data) => {
@@ -162,12 +152,25 @@ export default function TurfDetailPage({ params }: PageProps) {
           setBookedHoursByDate((prev) => ({ ...prev, ...data.availability }));
         }
       })
-      .catch(() => { });
+      .catch(() => {});
   }, [turf?.id, id]);
 
   useEffect(() => {
-    fetchBookedHours(selectedDate);
-  }, [selectedDate, fetchBookedHours]);
+    const targetId = turf?.id || id;
+    if (!targetId) return;
+    let cancelled = false;
+    fetch(`/api/bookings?turfId=${encodeURIComponent(targetId)}&date=${selectedDate}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data) {
+          setBookedHoursByDate((prev) => ({ ...prev, [selectedDate]: data.bookedHours ?? [] }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [turf?.id, id, selectedDate]);
 
   // Realtime Socket Listener for slot updates
   useEffect(() => {
@@ -176,10 +179,16 @@ export default function TurfDetailPage({ params }: PageProps) {
     const socket = getSocket();
     socket.emit('join_turf_room', targetId);
 
-    const handleSlotUpdated = (data: { turfId: string; date: string; payload?: { bookedHours?: number[] } | unknown }) => {
-      if (data.turfId === targetId || (turf && data.turfId === turf.id)) {
+    const handleSlotUpdated = (data: {
+      turfId: string;
+      date: string;
+      bookedHours?: number[];
+      payload?: { bookedHours?: number[] } | unknown;
+    }) => {
+      if (data.turfId === targetId) {
         const updatedDate = data.date;
-        const updatedHours = (data.payload as any)?.bookedHours ?? (data as any)?.bookedHours;
+        const payloadObj = data.payload as { bookedHours?: number[] } | undefined;
+        const updatedHours = payloadObj?.bookedHours ?? data.bookedHours;
 
         if (Array.isArray(updatedHours)) {
           setBookedHoursByDate((prev) => ({ ...prev, [updatedDate]: updatedHours }));
@@ -187,16 +196,14 @@ export default function TurfDetailPage({ params }: PageProps) {
           fetchBookedHours(updatedDate);
         }
 
-        // Show toast banner
-        setRealtimeNotice('⚡ Realtime Update: Slot availability updated!');
+        setRealtimeNotice('Slot availability updated');
         setTimeout(() => setRealtimeNotice(null), 4000);
 
-        // Deselect if user had selected a newly booked slot
         if (updatedDate === selectedDate && Array.isArray(updatedHours)) {
           setSelectedSlots((prevSelected) => {
             const validSlots = prevSelected.filter((h) => !updatedHours.includes(h));
             if (validSlots.length !== prevSelected.length) {
-              setRealtimeNotice('⚠️ A slot you selected was just booked by someone else!');
+              setRealtimeNotice('A slot you selected was just booked');
             }
             return validSlots;
           });
@@ -220,16 +227,18 @@ export default function TurfDetailPage({ params }: PageProps) {
   if (loading) {
     return (
       <>
-        <header className="sticky top-0 z-40 bg-[rgba(13,15,20,0.9)] backdrop-blur-md border-b border-border py-3 px-4 flex items-center gap-3">
-          <Link
-            href="/"
-            className="flex items-center justify-center w-9.5 h-9.5 bg-elevated border border-border rounded-md no-underline text-lg shrink-0"
-          >
-            ←
-          </Link>
-          <div className="flex-1 h-5 bg-border/40 rounded animate-pulse" />
+        <header className="sticky top-0 z-40 h-16 bg-base/95 backdrop-blur-md border-b border-border">
+          <div className="max-w-5xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center gap-3">
+            <Link
+              href="/"
+              className="flex items-center justify-center w-9 h-9 bg-elevated border border-border rounded-lg no-underline text-text-primary shrink-0"
+            >
+              ←
+            </Link>
+            <div className="flex-1 h-5 skeleton rounded-md" />
+          </div>
         </header>
-        <main className="pb-24">
+        <main className="pb-28">
           <SkeletonDetail />
         </main>
         <Navbar />
@@ -248,102 +257,118 @@ export default function TurfDetailPage({ params }: PageProps) {
     <>
       {/* Realtime Toast Notice */}
       {realtimeNotice && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-accent text-black font-semibold text-xs py-2 px-4 rounded-full shadow-lg border border-white/20 animate-bounce">
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-elevated text-text-primary font-medium text-xs py-2 px-4 rounded-lg border border-border">
           {realtimeNotice}
         </div>
       )}
       {/* Share Toast Notice */}
       {shareToast && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-accent text-black font-bold text-xs py-2 px-4 rounded-full shadow-xl border border-white/20 animate-fade-in flex items-center gap-1.5">
-          <span>{shareToast}</span>
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-elevated text-text-primary font-medium text-xs py-2 px-4 rounded-lg border border-border">
+          {shareToast}
         </div>
       )}
-      <header className="sticky top-0 z-40 bg-[rgba(13,15,20,0.9)] backdrop-blur-md border-b border-border py-3 px-4 flex items-center gap-3">
-        <Link
-          href="/"
-          aria-label="Back to home"
-          className="flex items-center justify-center w-9.5 h-9.5 bg-elevated border border-border rounded-md no-underline text-lg shrink-0 transition-colors hover:border-accent"
-        >
-          ←
-        </Link>
-        <div className="flex-1 overflow-hidden">
-          <div className="font-display text-gray-200 font-bold whitespace-nowrap overflow-hidden text-ellipsis">
-            {turf.name}
-          </div>
-          <div className="text-[11px] text-text-secondary">{turf.location}</div>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            onClick={handleShareTurf}
-            aria-label="Share arena link"
-            title="Share this arena"
-            className="flex items-center justify-center w-9.5 h-9.5 bg-elevated border border-border rounded-md shrink-0 transition-colors hover:border-accent hover:text-accent cursor-pointer text-gray-300 text-lg"
+
+      <header className="sticky top-0 z-40 h-16 bg-base/95 backdrop-blur-md border-b border-border">
+        <div className="max-w-5xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center gap-3">
+          <Link
+            href="/"
+            aria-label="Back to home"
+            className="flex items-center justify-center w-9 h-9 bg-elevated border border-border rounded-lg no-underline text-text-primary shrink-0 transition-colors hover:border-white/20"
           >
-            <FaShareAlt />
-          </button>
-          {turf.mapUrl && (
-            <a
-              href={turf.mapUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Open in maps"
-              className="flex items-center justify-center w-9.5 h-9.5 bg-elevated border border-border rounded-md shrink-0 transition-colors hover:border-accent text-gray-300 text-lg"
+            ←
+          </Link>
+          <div className="flex-1 min-w-0">
+            <div className="font-display text-text-primary font-medium text-sm truncate">
+              {turf.name}
+            </div>
+            <div className="text-xs text-text-secondary truncate">{turf.location}</div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleShareTurf}
+              aria-label="Share arena link"
+              title="Share this arena"
+              className="flex items-center justify-center w-9 h-9 bg-elevated border border-border rounded-lg shrink-0 transition-colors hover:border-white/20 text-text-secondary hover:text-text-primary cursor-pointer"
             >
-              <FaMapMarkerAlt />
-            </a>
-          )}
+              <ShareIcon className="w-4 h-4" />
+            </button>
+            {turf.mapUrl && (
+              <a
+                href={turf.mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open in maps"
+                className="flex items-center justify-center w-9 h-9 bg-elevated border border-border rounded-lg shrink-0 transition-colors hover:border-white/20 text-text-secondary hover:text-text-primary"
+              >
+                <MapPinIcon className="w-4 h-4" />
+              </a>
+            )}
+          </div>
         </div>
       </header>
 
-      <main className={tab === 'book' ? 'pb-38.75' : 'pb-24'}>
+      <main className={`max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 ${tab === 'book' && selectedSlots.length > 0 ? 'pb-48' : 'pb-28'}`}>
         {/* ── Image Gallery ── */}
         <TurfImageGallery images={turf.images} turfName={turf.name} badge={turf.badge ?? undefined} />
 
         {/* ── Quick Info Row ── */}
-        <div className="flex items-center justify-between pt-4 px-4 pb-0 gap-2">
-          <div>
-            <h1 className="font-display text-[22px] font-extrabold mb-1">{turf.name}</h1>
-            <div className="flex items-center gap-1.5 text-[13px] text-text-secondary">
-              <span>📍</span>
-              <span>{turf.location}</span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+          <div className="space-y-1.5">
+            <h1 className="font-display text-2xl sm:text-3xl font-medium text-text-primary">
+              {turf.name}
+            </h1>
+            <div className="flex items-center gap-1.5 text-sm text-text-secondary">
+              <MapPinIcon className="w-4 h-4 text-text-muted shrink-0" />
+              <span>{turf.location}, {turf.city}</span>
             </div>
           </div>
-          <div className="text-right shrink-0">
-            <div className="font-display text-[22px] font-extrabold color-accent leading-none text-accent">
+          <div className="sm:text-right shrink-0">
+            <div className="font-mono text-2xl font-medium leading-none text-text-primary tabular-nums">
               {formatCurrency(turf.pricePerHour)}
             </div>
-            <div className="text-[11px] text-text-secondary">per hour</div>
+            <div className="text-xs text-text-muted mt-1">per hour</div>
           </div>
         </div>
 
-        {/* Rating + Sports */}
-        <div className="flex items-center gap-2.5 pt-2.5 px-4 pb-4 flex-wrap">
+        {/* Sports */}
+        <div className="flex items-center gap-2 flex-wrap">
           {turf.sports.map((s) => (
             <span
               key={s}
-              className="inline-flex items-center gap-1 bg-[rgba(124,77,255,0.1)] text-[#b388ff] border border-[rgba(124,77,255,0.2)] rounded-full py-1 px-3 text-[11px] font-semibold"
+              className="inline-flex items-center bg-surface text-text-secondary border border-border rounded-md py-1 px-2.5 text-xs font-medium"
             >
-              {SPORT_ICONS[s] ?? '🎯'} {s}
+              {s}
             </span>
           ))}
         </div>
 
         {/* ── Tab Switcher ── */}
-        <div className="flex mx-4 mb-5 bg-elevated rounded-md p-1 border border-border">
+        <div className="flex bg-surface rounded-xl p-1 border border-border gap-1">
           {(['overview', 'book'] as const).map((t) => (
             <button
               key={t}
+              type="button"
               onClick={() => setTab(t)}
               id={`tab-${t}`}
               role="tab"
               aria-selected={tab === t}
-              className={`flex-1 p-2.5 border-none rounded-[calc(var(--radius-md)-2px)] font-display text-sm font-bold cursor-pointer transition-all duration-200 ${tab === t ? 'bg-accent text-black' : 'bg-transparent text-text-secondary'
-                }`}
+              className={`flex-1 h-10 inline-flex items-center justify-center gap-2 rounded-lg font-display text-xs sm:text-sm font-medium cursor-pointer transition-[color,background-color] duration-150 ${
+                tab === t
+                  ? 'bg-elevated text-text-primary border border-border'
+                  : 'bg-transparent text-text-secondary hover:text-text-primary border border-transparent'
+              }`}
             >
               {t === 'overview' ? (
-                <><FontAwesomeIcon icon={faCalendarCheck} /> Overview</>
+                <>
+                  <CalendarIcon className="w-4 h-4" />
+                  <span>Overview</span>
+                </>
               ) : (
-                <><FontAwesomeIcon icon={faCalendarPlus} className="text-xl" /> Book Now</>
+                <>
+                  <ClockIcon className="w-4 h-4" />
+                  <span>Book timings</span>
+                </>
               )}
             </button>
           ))}
@@ -351,31 +376,30 @@ export default function TurfDetailPage({ params }: PageProps) {
 
         {/* ── OVERVIEW TAB ── */}
         {tab === 'overview' && (
-          <div className="animate-fade-in">
-            <div className="px-4 pb-5">
+          <div className="space-y-6 pt-2">
+            {(turf.description || turf.tagline) && (
               <p className="text-sm text-text-secondary leading-relaxed">
                 {turf.description ?? turf.tagline}
               </p>
-            </div>
+            )}
 
-            {/* Info Chips */}
-            <div className="px-4 pb-5">
-              <div className="mb-3 text-sm font-bold text-text-primary font-display">📐 Turf Details</div>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-3">
+            {/* Turf Details */}
+            <div className="space-y-3">
+              <h2 className="text-sm font-medium text-text-primary font-display">Turf details</h2>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {[
-                  { icon: <TbPlayFootball />, label: 'Format', value: turf.size },
-                  { icon: <RxDimensions />, label: 'Dimensions', value: turf.dimensions ?? '—' },
-                  { icon: <FaPeopleLine />, label: 'Capacity', value: turf.capacity ?? '—' },
-                  { icon: '🌿', label: 'Surface', value: turf.surface },
-                  { icon: '🕐', label: 'Opens', value: operatingHours.open },
-                  { icon: '🕙', label: 'Closes', value: operatingHours.close },
-                ].map(({ icon, label, value }) => (
-                  <div key={label} className="bg-elevated border border-border rounded-md py-3 px-3.5">
-                    <div className="text-2xl m-1 text-green-500">{icon}</div>
-                    <div className="text-[10px] text-text-secondary uppercase tracking-[0.06em] mb-0.5">
+                  { label: 'Format', value: turf.size },
+                  { label: 'Dimensions', value: turf.dimensions ?? '—' },
+                  { label: 'Capacity', value: turf.capacity ?? '—' },
+                  { label: 'Surface', value: turf.surface },
+                  { label: 'Opens', value: operatingHours.open },
+                  { label: 'Closes', value: operatingHours.close },
+                ].map(({ label, value }) => (
+                  <div key={label} className="bg-card border border-border rounded-xl py-3.5 px-4">
+                    <div className="text-xs text-text-muted mb-1">
                       {label}
                     </div>
-                    <div className="text-sm font-semibold text-text-primary">{value}</div>
+                    <div className="text-sm font-medium text-text-primary font-mono tabular-nums">{value}</div>
                   </div>
                 ))}
               </div>
@@ -383,16 +407,16 @@ export default function TurfDetailPage({ params }: PageProps) {
 
             {/* Amenities */}
             {turf.amenities.length > 0 && (
-              <div className="px-4 pb-5">
-                <div className="mb-3 text-sm font-bold text-text-primary font-display">◻️ Facilites</div>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+              <div className="space-y-3">
+                <h2 className="text-sm font-medium text-text-primary font-display">Facilities</h2>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   {turf.amenities.map((a) => (
                     <div
                       key={a.label}
-                      className="flex items-center gap-2.5 bg-elevated border border-border rounded-md py-2.5 px-3 text-[13px] text-text-secondary"
+                      className="flex items-center gap-2.5 bg-card border border-border rounded-xl py-3 px-3.5 text-xs text-text-secondary"
                     >
-                      <span className="text-[18px]">{a.icon}</span>
-                      {a.label}
+                      <span className="w-1.5 h-1.5 rounded-full bg-purple shrink-0" aria-hidden="true" />
+                      <span>{a.label}</span>
                     </div>
                   ))}
                 </div>
@@ -401,37 +425,43 @@ export default function TurfDetailPage({ params }: PageProps) {
 
             {/* Map Link */}
             {turf.mapUrl && (
-              <div className="px-4 pb-5">
-                <div className="mb-3 text-sm font-bold text-text-primary font-display">📍 Location</div>
+              <div className="space-y-3">
+                <h2 className="text-sm font-medium text-text-primary font-display">Location</h2>
                 <a
                   href={turf.mapUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 bg-elevated border border-border rounded-md py-3 px-4 no-underline text-text-secondary text-[13px] font-medium transition-all duration-200 w-full hover:border-accent hover:text-accent"
+                  className="flex items-center justify-between gap-3 bg-card border border-border rounded-xl py-3.5 px-4 no-underline text-text-secondary text-sm transition-colors duration-150 w-full hover:border-white/20"
                 >
-                  <span className="text-[20px] text-green-100"><FaMapMarkedAlt /></span>
-                  <div>
-                    <div className="font-semibold text-text-primary mb-0.5">{turf.location}</div>
-                    <div className="text-xs text-accent">Open in Google Maps →</div>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <MapPinIcon className="w-4 h-4 text-text-muted shrink-0" />
+                    <div className="min-w-0">
+                      <div className="font-medium text-text-primary truncate">{turf.location}</div>
+                      <div className="text-xs text-text-secondary mt-0.5">Open in Google Maps</div>
+                    </div>
                   </div>
+                  <ArrowRightIcon className="w-4 h-4 text-text-muted shrink-0" />
                 </a>
               </div>
             )}
 
-            <div className="px-4 pb-5 flex flex-col sm:flex-row gap-2.5">
+            <div className="pt-2 flex flex-col sm:flex-row gap-3">
               <button
-                className="flex-1 flex items-center justify-center gap-2 bg-accent text-white font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-[52px] hover:bg-[#FF7A7F] hover:shadow-[0_6px_28px_rgba(255,90,95,0.45)] hover:-translate-y-px"
+                type="button"
+                className="flex-1 inline-flex items-center justify-center gap-2 bg-accent text-[#111312] font-display font-semibold text-sm h-11 px-6 rounded-lg border-none cursor-pointer transition-colors duration-150 hover:bg-[#FF6E73]"
                 onClick={() => setTab('book')}
                 id="go-to-book-tab"
               >
-                📅 Check Availability &amp; Book
+                <ClockIcon className="w-4 h-4" />
+                Check availability &amp; book
               </button>
               <button
                 onClick={handleShareTurf}
                 type="button"
-                className="flex items-center justify-center gap-2 bg-elevated border border-border text-text-primary font-display font-bold text-[14px] py-3 px-5 rounded-full cursor-pointer transition-all hover:border-accent hover:text-accent shrink-0 min-h-[52px]"
+                className="inline-flex items-center justify-center gap-2 bg-elevated border border-border text-text-primary font-medium text-sm h-11 px-5 rounded-lg cursor-pointer transition-colors hover:border-white/20 shrink-0"
               >
-                <span>📤</span> Share Arena
+                <ShareIcon className="w-4 h-4 text-text-secondary" />
+                <span>Share</span>
               </button>
             </div>
           </div>
@@ -439,7 +469,7 @@ export default function TurfDetailPage({ params }: PageProps) {
 
         {/* ── BOOK TAB ── */}
         {tab === 'book' && (
-          <div className="animate-fade-in">
+          <div className="pt-2">
             <DateTimePicker
               turfId={turf.id}
               pricePerHour={turf.pricePerHour}
@@ -453,22 +483,24 @@ export default function TurfDetailPage({ params }: PageProps) {
 
       {/* ── Booking Bar ── */}
       {tab === 'book' && selectedSlots.length > 0 && (
-        <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-5xl pt-3 px-4 pb-[max(12px,env(safe-area-inset-bottom))] bg-[rgba(22,27,34,0.95)] backdrop-blur-md border-t border-border z-50 animate-slide-up">
-          <div className="flex items-center justify-between mb-16.5">
+        <div className="fixed bottom-[64px] left-0 right-0 bg-surface/95 backdrop-blur-md border-t border-border z-40">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
             <div>
               <div className="text-xs text-text-secondary">
                 {selectedSlots.length} slot{selectedSlots.length > 1 ? 's' : ''} selected
               </div>
-              <div className="font-display text-[20px] font-extrabold text-accent">
+              <div className="font-mono text-lg font-medium text-text-primary tabular-nums">
                 {formatCurrency(turf.pricePerHour * selectedSlots.length)}
               </div>
             </div>
             <button
-              className="flex items-center justify-center gap-2 bg-accent text-white font-display font-bold text-[15px] py-3 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-13 hover:bg-[#FF7A7F] hover:shadow-[0_6px_28px_rgba(255,90,95,0.45)] hover:-translate-y-px"
+              type="button"
+              className="inline-flex items-center justify-center gap-2 bg-accent text-[#111312] font-display font-semibold text-sm h-11 px-6 rounded-lg border-none cursor-pointer transition-colors duration-150 hover:bg-[#FF6E73]"
               onClick={() => setShowModal(true)}
               id="open-booking-modal"
             >
-              Book Now →
+              Book now
+              <ArrowRightIcon className="w-4 h-4" />
             </button>
           </div>
         </div>

@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { MapPinIcon, StarIcon } from '@/components/ui/Icons';
 import { formatCurrency, DEFAULT_TURF_IMAGE, slugify } from '@/lib/utils';
+
 export interface TurfCardData {
   id: string;
   slug?: string | null;
@@ -24,17 +26,6 @@ interface TurfCardProps {
   delay?: number;
 }
 
-const SPORT_ICONS: Record<string, string> = {
-  Football: '⚽',
-  Cricket: '🏏',
-  Hockey: '🏑',
-  Volleyball: '🏐',
-  Badminton: '🏸',
-  Futsal: '🏟️',
-  Rugby: '🏉',
-  Kabaddi: '🤼',
-};
-
 export default function TurfCard({ turf, delay = 0 }: TurfCardProps) {
   const rawSrc = turf.images?.[0]?.trim() || '';
   const [imgSrc, setImgSrc] = useState<string>(rawSrc || DEFAULT_TURF_IMAGE);
@@ -43,69 +34,68 @@ export default function TurfCard({ turf, delay = 0 }: TurfCardProps) {
   return (
     <Link
       href={`/turfs/${turfSlug}`}
-      className="group block bg-card border border-border rounded-sm overflow-hidden cursor-pointer transition-all duration-250 ease-in-out hover:border-accent/20 hover:-translate-y-0.5 hover:shadow-[0_8px_32px_rgba(0,0,0,0.3)] animate-fade-in-up"
+      className="group block bg-card border border-border rounded-xl overflow-hidden cursor-pointer transition-[border-color,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-white/16 hover:bg-elevated/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent animate-fade-in-up no-underline"
       id={`turf-card-${turf.id}`}
-      style={{ animationDelay: `${delay * 0.07}s` }}
+      style={{ animationDelay: `${Math.min(delay, 5) * 45}ms` }}
       aria-label={`${turf.name} in ${turf.location} — ${formatCurrency(turf.pricePerHour)} per hour`}
     >
       {/* Image */}
-      <div className="relative h-45 overflow-hidden bg-elevated">
+      <div className="relative h-44 overflow-hidden bg-elevated">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={imgSrc}
           alt={`${turf.name} turf`}
           onError={() => setImgSrc(DEFAULT_TURF_IMAGE)}
-          className="w-full h-full object-cover transition-transform duration-400 ease-in-out group-hover:scale-[1.04]"
+          className="w-full h-full object-cover transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-90"
         />
-        {/* Badge */}
         {turf.badge && (
-          <div className="absolute top-2.5 left-2.5 bg-black/65 backdrop-blur-sm rounded-full py-1 px-2.5 text-[11px] font-bold text-white border border-white/10">
+          <div className="absolute top-3 left-3 bg-base/85 backdrop-blur-sm rounded-md py-1 px-2 text-[11px] font-medium text-text-primary border border-border">
             {turf.badge}
           </div>
         )}
-        {/* Sports overlay */}
-        <div className="absolute bottom-2.5 right-2.5 flex gap-1">
-          {turf.sports.slice(0, 2).map((s) => (
-            <span
-              key={s}
-              title={s}
-              className="bg-black/60 backdrop-blur-[6px] rounded-full py-1 px-2 text-xs"
-            >
-              {SPORT_ICONS[s] ?? '🎯'}
-            </span>
-          ))}
-        </div>
+        {turf.sports.length > 0 && (
+          <div className="absolute bottom-3 right-3 flex gap-1.5">
+            {turf.sports.slice(0, 2).map((s) => (
+              <span
+                key={s}
+                className="bg-base/85 backdrop-blur-sm rounded-md py-1 px-2 text-[11px] font-medium text-text-secondary border border-border"
+              >
+                {s}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Body */}
-      <div className="p-2.5">
-        <div className="font-display text-gray-300 font-bold pl-1">{turf.name}</div>
-        <div className="text-xs text-text-secondary flex items-center py-1 gap-1">
-          <span aria-hidden="true">📍</span>
-          {turf.location}
+      {/* Body — 16px padding, 8px inner radius */}
+      <div className="p-4">
+        <div className="font-display text-base font-medium text-text-primary truncate">
+          {turf.name}
+        </div>
+        <div className="mt-1 text-[13px] text-text-secondary flex items-center gap-1.5 truncate">
+          <MapPinIcon className="w-4 h-4 shrink-0 text-text-muted" />
+          <span className="truncate">{turf.location}</span>
         </div>
 
-        {/* Chips row */}
-        <div className="flex gap-1.5 mb-2.5 flex-wrap">
-          <span className="inline-flex items-center gap-1 py-1 px-3 rounded-full text-xs font-semibold tracking-[0.02em] bg-accent-subtle text-accent border border-[rgba(255,90,95,0.2)]">
+        {/* Specs row */}
+        <div className="flex gap-2 mt-3 mb-4 flex-wrap">
+          <span className="inline-flex items-center py-1 px-2 rounded-md text-xs font-medium bg-elevated text-text-secondary border border-border">
             {turf.surface}
           </span>
-          <span className="inline-flex items-center gap-1 py-1 px-3 rounded-full text-xs font-semibold tracking-[0.02em] bg-elevated text-text-secondary border border-border">
+          <span className="inline-flex items-center py-1 px-2 rounded-md text-xs font-medium bg-elevated text-text-secondary border border-border">
             {turf.size}
           </span>
         </div>
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1 text-[13px]">
-            <span className="text-warning text-xs tracking-[1px]" aria-hidden="true">★</span>
-            <span className="font-bold text-[13px]">{turf.rating}</span>
-            <span className="text-text-muted text-xs">
-              ({turf.reviewCount})
-            </span>
+        <div className="pt-3 border-t border-border flex items-center justify-between">
+          <div className="flex items-center gap-1.5 text-[13px] tabular-nums">
+            <StarIcon className="w-4 h-4 text-warning fill-warning/20" />
+            <span className="font-medium text-text-primary">{turf.rating.toFixed(1)}</span>
+            <span className="text-text-muted text-xs">({turf.reviewCount})</span>
           </div>
-          <div className="font-display text-[15px] font-bold text-accent">
+          <div className="font-mono text-sm font-medium text-text-primary tabular-nums">
             {formatCurrency(turf.pricePerHour)}
-            <span className="text-[11px] font-normal text-text-secondary">/hr</span>
+            <span className="font-body text-xs font-normal text-text-muted">/hr</span>
           </div>
         </div>
       </div>

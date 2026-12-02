@@ -1,16 +1,20 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
+import Link from 'next/link';
+import { FaObjectGroup } from 'react-icons/fa';
+import {
+  ArrowRightIcon,
+  LogOutIcon,
+  SearchIcon,
+} from '@/components/ui/Icons';
 import Navbar from '@/components/ui/Navbar';
 import TurfCard from '@/components/ui/TurfCard';
-import { FaObjectGroup } from 'react-icons/fa';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faSith } from '@fortawesome/free-brands-svg-icons';
+import AnimatedPitchHero from '@/components/ui/AnimatedPitchHero';
 import { useAuth } from '@/lib/auth-context';
 import AuthModal from '@/components/ui/AuthModal';
 import HelpSupportButton from '@/components/ui/HelpSupportButton';
 import Footer from '@/components/ui/Footer';
-
 
 const ALL = 'All';
 const SURFACES = [ALL, 'Artificial Turf', 'Natural Grass', 'Hybrid', 'Synthetic'];
@@ -18,6 +22,7 @@ const SIZES = [ALL, '5-a-side', '7-a-side', '11-a-side'];
 
 interface TurfFromDB {
   id: string;
+  slug?: string | null;
   name: string;
   tagline?: string | null;
   location: string;
@@ -42,12 +47,15 @@ interface TurfFromDB {
 
 function SkeletonCard() {
   return (
-    <div className="bg-elevated border border-border rounded-2xl overflow-hidden animate-pulse">
-      <div className="h-44 bg-border/40" />
-      <div className="p-4 space-y-2.5">
-        <div className="h-4 bg-border/50 rounded w-2/3" />
-        <div className="h-3 bg-border/30 rounded w-1/2" />
-        <div className="h-3 bg-border/30 rounded w-1/3" />
+    <div className="bg-card border border-border rounded-xl overflow-hidden">
+      <div className="h-44 skeleton rounded-none" />
+      <div className="p-4 space-y-3">
+        <div className="h-4 skeleton w-2/3" />
+        <div className="h-3 skeleton w-1/2" />
+        <div className="flex gap-2 pt-1">
+          <div className="h-6 skeleton w-20" />
+          <div className="h-6 skeleton w-16" />
+        </div>
       </div>
     </div>
   );
@@ -75,8 +83,7 @@ export default function HomePage() {
   }, []);
 
   const cities = useMemo(() => {
-    const unique = [...new Set(turfs.map((t) => t.city))].sort();
-    return unique;
+    return [...new Set(turfs.map((t) => t.city).filter(Boolean))].sort();
   }, [turfs]);
 
   const filtered = useMemo(() => {
@@ -102,59 +109,61 @@ export default function HomePage() {
     return list;
   }, [turfs, query, cityFilter, surfaceFilter, sizeFilter, sortBy]);
 
-  const featuredTurfs = turfs.filter((t) => t.featured);
+  const featuredTurfs = useMemo(() => turfs.filter((t) => t.featured), [turfs]);
 
   return (
     <>
       {/* ── Top Bar ── */}
-      <header className="sticky top-0 z-40 bg-[#120B0Ed9] backdrop-blur-lg border-b border-border py-3 px-4 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8.5 h-8.5 rounded-[10px] bg-linear-to-br from-accent to-[#FFB86B] flex items-center justify-center text-[25px] font-black text-black font-display shrink-0">
-            <FaObjectGroup />
-          </div>
-          <div>
-            <div className="font-display font-extrabold text-lg leading-none">AllArena</div>
-            <div className="text-[11px] text-text-secondary leading-normal">Book sports grounds</div>
-          </div>
-        </div>
+      <header className="sticky top-0 z-40 h-16 bg-base/95 backdrop-blur-md border-b border-border">
+        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-6">
+          <Link href="/" className="flex items-center gap-2.5 no-underline shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-elevated border border-border text-purple flex items-center justify-center shrink-0">
+              <FaObjectGroup size='30'/>
+            </div>
+            <span className="font-display font-semibold  tracking-[-0.01em] text-text-primary leading-none">
+              AllArena
+            </span>
+          </Link>
 
-        <div className="flex items-center gap-2">
-          <HelpSupportButton compact />
-          {user ? (
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1.5 bg-elevated border border-border/80 rounded-full py-1 px-3">
-                <span className="w-5 h-5 rounded-full bg-accent/20 text-accent font-bold text-[11px] flex items-center justify-center">
-                  {user.name ? user.name[0].toUpperCase() : 'U'}
-                </span>
-                <span className="text-xs font-semibold text-gray-200 max-w-20 truncate">
-                  {user.name.split(' ')[0]}
-                </span>
+          <div className="flex items-center gap-3">
+            <HelpSupportButton compact />
+            {user ? (
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 bg-elevated border border-border rounded-lg h-8 px-2.5">
+                  <span className="w-5 h-5 rounded-md bg-accent-subtle text-accent font-medium text-xs flex items-center justify-center">
+                    {user.name ? user.name[0].toUpperCase() : 'U'}
+                  </span>
+                  <span className="text-xs font-medium text-text-primary max-w-24 truncate">
+                    {user.name.split(' ')[0]}
+                  </span>
+                </div>
+                <button
+                  onClick={logout}
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium border border-border bg-transparent text-text-secondary hover:text-text-primary hover:bg-elevated cursor-pointer"
+                  title="Sign out"
+                >
+                  <LogOutIcon className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Sign out</span>
+                </button>
               </div>
-              <button
-                onClick={logout}
-                className="px-2.5 py-1 rounded-full text-xs font-semibold border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-all duration-200 cursor-pointer"
-                title="Logout"
-              >
-                Logout 🚪
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setShowAuthModal(true)}
-                className="bg-elevated border border-border text-text-secondary hover:text-white text-xs font-semibold py-1.5 px-3 rounded-full transition-all duration-200 cursor-pointer"
-              >
-                Sign In
-              </button>
-              <a
-                href="/register"
-                className="bg-accent/10 border border-accent/40 text-accent hover:bg-accent hover:text-white text-xs font-bold py-1.5 px-3 rounded-full transition-all duration-200"
-              >
-                Register
-              </a>
-            </div>
-          )}
+            ) : (
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowAuthModal(true)}
+                  className="text-xs font-medium text-text-secondary hover:text-text-primary bg-transparent border-none py-1.5 px-1 cursor-pointer"
+                >
+                  Sign in
+                </button>
+                <Link
+                  href="/register"
+                  className="inline-flex items-center justify-center h-8 px-3.5 rounded-lg bg-elevated border border-border text-text-primary hover:border-white/20 text-xs font-medium no-underline"
+                >
+                  Register
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
@@ -163,226 +172,208 @@ export default function HomePage() {
         onClose={() => setShowAuthModal(false)}
       />
 
-      <main className="pb-24">
-        {/* ── Modern Hero Section ── */}
-        
-        <section className="relative pt-6 px-4 pb-8 md:pt-8 md:pb-6 overflow-hidden border-b border-border/40" aria-label="Hero">
+      <main className="pb-4">
+        {/* ── Hero Section ── */}
+        <section className="border-b border-border" aria-label="Overview">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12 md:pt-14 md:pb-14">
+            <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-10 lg:gap-12 items-center">
+              <div className="space-y-6">
+                <div className="space-y-4">
+                  <h1 className="hero-enter font-display font-medium leading-[1.04] tracking-[-0.03em] text-text-primary text-[clamp(2.25rem,5vw,3.75rem)]">
+                    Book  verified <br/>Sports  Arena's 
+                  </h1>
 
-          {/* ── Layered background glows ── */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            {/* Primary green orb — top-right */}
-            <div className="animate-glow-breathe absolute -top-24 -right-24 w-[320px] h-80 rounded-full bg-[radial-gradient(circle,rgba(255,90,95,0.22)_0%,transparent_70%)]" />
-            {/* Purple orb — bottom-left */}
-            <div className="animate-glow-breathe-alt absolute -bottom-16 -left-20 w-70 h-70 rounded-full bg-[radial-gradient(circle,rgba(255,184,107,0.18)_0%,transparent_70%)]" style={{ animationDelay: '1.5s' }} />
-            {/* Teal orb — center-right */}
-            <div className="animate-glow-breathe absolute top-1/2 right-0 w-45 h-45 rounded-full bg-[radial-gradient(circle,rgba(255,184,107,0.12)_0%,transparent_70%)]" style={{ animationDelay: '2.8s' }} />
-            {/* Subtle grid overlay */}
-            <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'repeating-linear-gradient(0deg,#fff 0px,transparent 1px,transparent 48px),repeating-linear-gradient(90deg,#fff 0px,transparent 1px,transparent 48px)' }} />
-            {/* Bottom fade */}
-            <div className="absolute bottom-0 inset-x-0 h-20 bg-linear-to-t from-[#120B0E] to-transparent" />
-          </div>
+                  <p
+                    className="hero-enter md:text-l text-text-secondary max-w-xl leading-relaxed"
+                    style={{ animationDelay: '70ms' }}
+                  >
+                    Compare pitch size, surface type, and hourly rates with real-time slot availability.
+                  </p>
+                </div>
 
-          {/* ── Floating Sports Icons ── */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden select-none">
-            {/* ⚽ Football — top left */}
-            <span className="animate-float absolute top-[12%] left-[6%] text-3xl opacity-60 drop-shadow-[0_0_12px_rgba(255,90,95,0.6)]" style={{ animationDuration: '4.2s' }}>⚽</span>
-            {/* 🏏 Cricket — top right */}
-            <span className="animate-float-slow absolute top-[8%] right-[10%] text-3xl opacity-50 drop-shadow-[0_0_10px_rgba(255,184,107,0.5)]" style={{ animationDuration: '6.5s', animationDelay: '0.8s' }}>🏏</span>
-            {/* 🏸 Badminton — mid left */}
-            <span className="animate-float-drift absolute top-[40%] left-[4%] text-2xl opacity-45 drop-shadow-[0_0_8px_rgba(255,184,107,0.5)]" style={{ animationDuration: '7.1s', animationDelay: '1.2s' }}>🏸</span>
-            {/* 🏐 Volleyball — mid right */}
-            <span className="animate-float absolute top-[38%] right-[5%] text-2xl opacity-40" style={{ animationDuration: '5s', animationDelay: '2s' }}>🏐</span>
-            {/* 🎾 Tennis — bottom left */}
-            <span className="animate-float-drift absolute bottom-[18%] left-[12%] text-2xl opacity-35" style={{ animationDuration: '6s', animationDelay: '0.4s' }}>🎾</span>
-            {/* 🏑 Hockey — bottom right */}
-            <span className="animate-float-slow absolute bottom-[22%] right-[8%] text-2xl opacity-40 drop-shadow-[0_0_8px_rgba(255,90,95,0.4)]" style={{ animationDuration: '5.8s', animationDelay: '1.6s' }}>🏑</span>
-            {/* 🏉 Rugby — far top-center */}
-            <span className="animate-float absolute top-[5%] left-[45%] text-xl opacity-30" style={{ animationDuration: '4.8s', animationDelay: '3s' }}>🏉</span>
-            {/* 🏓 Ping-pong — lower center */}
-            <span className="animate-float-drift absolute bottom-[28%] left-[50%] text-xl opacity-30" style={{ animationDuration: '7.4s', animationDelay: '0.6s' }}>🏓</span>
-          </div>
-
-          {/* ── Content ── */}
-          <div className="relative max-w-4xl mx-auto text-center flex flex-col items-center">
-
-            {/* Live badge */}
-            <div className="animate-badge-pop inline-flex items-center gap-2 bg-accent/10 border border-accent/30 rounded-full py-1.5 px-4 mb-5 text-xs font-bold text-accent" style={{ animationDelay: '0.1s' }}>
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-accent opacity-60 animate-ping" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
-              </span>
-              Live slot availability — Book in seconds
-            </div>
-
-            {/* Headline */}
-            <h1 className="animate-fade-in-up font-display font-black leading-[1.08] tracking-tight text-text-primary mb-4 text-[clamp(2.2rem,9vw,3.8rem)]" style={{ animationDelay: '0.15s' }}>
-              Your Game.{' '}
-              <span
-                className="animate-gradient-shift bg-clip-text text-transparent"
-                style={{ backgroundImage: 'linear-gradient(135deg, #FF5A5F 0%, #FFB86B 30%, #FFB86B 60%, #FF5A5F 100%)' }}
-              >
-                Your Arena.
-              </span>
-              <br />
-              <span className="text-text-primary">Any Sport. Anytime.</span>
-            </h1>
-
-            {/* Sub-copy */}
-            {/* <p className="animate-fade-in-up text-sm md:text-gray-400 text-text-secondary mb-8 max-w-md leading-relaxed" style={{ animationDelay: '0.25s' }}>
-              Discover premium sports turfs near you. Real-time slot locking, instant confirmation — zero double-bookings.
-            </p> */}
-
-            {/* Sport-category pills */}
-            <div className="animate-fade-in-up flex flex-wrap justify-center pt-4 gap-2 mb-8" style={{ animationDelay: '0.35s' }}>
-              {[
-                { label: 'Football', emoji: '⚽', color: 'rgba(255,90,95,0.15)', border: 'rgba(255,90,95,0.35)', text: '#FF5A5F' },
-                { label: 'Cricket', emoji: '🏏', color: 'rgba(255,184,107,0.12)', border: 'rgba(255,184,107,0.35)', text: '#FFB86B' },
-                { label: 'Badminton', emoji: '🏸', color: 'rgba(255,184,107,0.12)', border: 'rgba(255,184,107,0.35)', text: '#FFB86B' },
-                { label: 'Futsal', emoji: '🏟️', color: 'rgba(255,90,95,0.1)', border: 'rgba(255,90,95,0.25)', text: '#FF5A5F' },
-                { label: 'Cricket', emoji: '🏑', color: 'rgba(255,215,64,0.1)', border: 'rgba(255,215,64,0.3)', text: '#FFD740' },
-              ].filter((s, i, arr) => arr.findIndex(x => x.label === s.label) === i).map((s) => (
-                <a
-                  key={s.label}
-                  href={`/search?sport=${s.label.toLowerCase()}`}
-                  className="inline-flex items-center gap-1.5 font-bold text-xs py-1.5 px-3.5 rounded-full no-underline transition-all duration-200 hover:scale-105 hover:brightness-110"
-                  style={{ background: s.color, border: `1px solid ${s.border}`, color: s.text }}
+                {/* Primary + Secondary actions */}
+                <div
+                  className="hero-enter flex flex-col sm:flex-row gap-3 pt-1"
+                  style={{ animationDelay: '140ms' }}
                 >
-                  <span>{s.emoji}</span>{s.label}
-                </a>
-              ))}
-            </div>
-
-            {/* CTAs */}
-            <div className="animate-fade-in-up flex flex-col sm:flex-row gap-3 w-full max-w-xs sm:max-w-none sm:justify-center" style={{ animationDelay: '0.45s' }}>
-              <a
-                href="#all-turfs"
-                className="inline-flex items-center justify-center gap-2 bg-accent text-white font-display font-black text-sm py-3.5 px-7 rounded-full border-none cursor-pointer transition-all duration-200 shadow-[0_4px_24px_rgba(255,90,95,0.4)] hover:bg-[#FF7A7F] hover:shadow-[0_6px_32px_rgba(255,90,95,0.55)] hover:-translate-y-0.5 no-underline"
-              >
-                🏟️ Explore All Turfs
-              </a>
-              <a
-                href="/search"
-                className="inline-flex items-center justify-center gap-2 bg-elevated border border-border text-text-primary font-display font-bold text-sm py-3.5 px-7 rounded-full cursor-pointer transition-all duration-200 hover:border-accent hover:text-accent hover:-translate-y-0.5 no-underline"
-              >
-                🔍 Search
-              </a>
-            </div>
-
-            {/* Stats strip */}
-            <div className="animate-fade-in-up grid grid-cols-3 gap-2 md:gap-4 w-full max-w-sm md:max-w-lg mt-10" style={{ animationDelay: '0.55s' }}>
-              <div className="bg-elevated/50 backdrop-blur-md border border-border/60 rounded-2xl p-3 text-center">
-                <div className="font-display font-black text-xl text-accent">{loading ? '…' : `${turfs.length}+`}</div>
-                <div className="text-[11px] text-text-secondary mt-0.5">Verified Arenas</div>
+                  <a
+                    href="#all-turfs"
+                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-accent text-[#111312] font-display font-semibold text-sm hover:bg-[#FF6E73] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] no-underline"
+                  >
+                    Browse turfs
+                    <ArrowRightIcon className="w-4 h-4" />
+                  </a>
+                  <Link
+                    href="/search"
+                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-elevated border border-border text-text-primary font-medium text-sm hover:border-white/20 no-underline"
+                  >
+                    <SearchIcon className="w-4 h-4 text-text-secondary" />
+                    Search by location
+                  </Link>
+                </div>
               </div>
-              <div className="bg-elevated/50 backdrop-blur-md border border-border/60 rounded-2xl p-3 text-center">
-                <div className="font-display font-black text-xl text-accent">⚡</div>
-                <div className="text-[11px] text-text-secondary mt-0.5">Instant Confirm</div>
-              </div>
-              <div className="bg-elevated/50 backdrop-blur-md border border-border/60 rounded-2xl p-3 text-center">
-                <div className="font-display font-black text-xl text-accent">🔒</div>
-                <div className="text-[11px] text-text-secondary mt-0.5">No Double Slots</div>
+
+              <div className="hero-enter" style={{ animationDelay: '100ms' }}>
+                <AnimatedPitchHero />
               </div>
             </div>
-
           </div>
         </section>
 
-
+        {/* ── Featured Turfs ── */}
         {!loading && !query && cityFilter === ALL && featuredTurfs.length > 0 && (
-          <section className="my-7">
-            <div className="px-4 flex items-center justify-between mb-4">
-              <h2 className="font-display text-lg font-bold text-text-primary">
-                <FontAwesomeIcon icon={faSith} className="text-yellow-200" /> Featured Turfs
-              </h2>
-              <span className="text-xs text-text-secondary">Top picks</span>
-            </div>
-            <div className="flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-none] [&::-webkit-scrollbar]:hidden">
-              {featuredTurfs.map((turf, i) => (
-                <div key={turf.id} className="shrink-0 w-65">
-                  <TurfCard turf={turf} delay={i} />
-                </div>
-              ))}
+          <section className="border-b border-border">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+              <div className="flex items-baseline justify-between mb-5">
+                <h2 className="font-display text-xl font-medium text-text-primary">
+                  Featured turfs
+                </h2>
+                <span className="text-xs font-mono text-text-muted tabular-nums">
+                  {featuredTurfs.length} selected
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {featuredTurfs.slice(0, 3).map((turf, i) => (
+                  <TurfCard key={turf.id} turf={turf} delay={i} />
+                ))}
+              </div>
             </div>
           </section>
         )}
 
-        {/* ── Surface + Size + Sort Filters ── */}
-        <section className="mb-4">
-          <div className="flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-none] [&::-webkit-scrollbar]:hidden">
-            {SURFACES.map((s) => {
-              const isActive = surfaceFilter === s;
-              return (
-                <button
-                  key={s}
-                  className={`shrink-0 py-1.5 px-3.5 rounded-full border-[1.5px] font-semibold cursor-pointer transition-all duration-200 whitespace-nowrap text-[11px] ${isActive
-                    ? 'border-accent text-accent bg-accent-subtle'
-                    : 'border-border bg-transparent text-text-secondary hover:border-accent hover:text-accent hover:bg-accent-subtle'
-                    }`}
-                  onClick={() => setSurfaceFilter(s)}
-                  aria-pressed={isActive}
-                >
-                  {s === ALL ? 'All Surfaces' : s}
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex items-center gap-2 overflow-x-auto px-4 pt-2 [scrollbar-none] [&::-webkit-scrollbar]:hidden">
-            {SIZES.map((sz) => {
-              const isActive = sizeFilter === sz;
-              return (
-                <button
-                  key={sz}
-                  className={`shrink-0 py-1.5 px-3.5 rounded-full border-[1.5px] font-semibold cursor-pointer transition-all duration-200 whitespace-nowrap text-[11px] ${isActive
-                    ? 'border-accent text-accent bg-accent-subtle'
-                    : 'border-border bg-transparent text-text-secondary hover:border-accent hover:text-accent hover:bg-accent-subtle'
-                    }`}
-                  onClick={() => setSizeFilter(sz)}
-                  aria-pressed={isActive}
-                >
-                  {sz === ALL ? 'All Sizes' : sz}
-                </button>
-              );
-            })}
-            <div className="w-px h-5 bg-border shrink-0" />
-            {(['rating', 'price_asc', 'price_desc'] as const).map((s) => (
-              <button
-                key={s}
-                className={`shrink-0 py-1.5 px-3.5 rounded-full border-[1.5px] font-semibold cursor-pointer transition-all duration-200 whitespace-nowrap text-[11px] ${sortBy === s
-                  ? 'border-accent text-accent bg-accent-subtle'
-                  : 'border-border bg-transparent text-text-secondary hover:border-accent hover:text-accent hover:bg-accent-subtle'
-                  }`}
-                onClick={() => setSortBy(s)}
-              >
-                {s === 'rating' ? '⭐ Top Rated' : s === 'price_asc' ? '💰 Low Price' : '👑 Premium'}
-              </button>
-            ))}
-          </div>
-        </section>
+        {/* ── Filters & Listings ── */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 scroll-mt-20" id="all-turfs">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div className="flex items-baseline gap-3">
+              <h2 className="font-display text-xl font-medium text-text-primary">
+                {query || cityFilter !== ALL ? 'Matching turfs' : 'All turfs'}
+              </h2>
+              <span className="text-xs font-mono text-text-muted tabular-nums">
+                {loading ? '…' : `${filtered.length} grounds`}
+              </span>
+            </div>
 
-        {/* ── Turfs Grid ── */}
-        <section className="px-4 scroll-mt-20" id="all-turfs">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-lg font-bold text-text-primary">
-              {query || cityFilter !== ALL ? '🔍 Results' : '🏟️ All Turfs'}
-            </h2>
-            <span className="text-[13px] text-text-secondary">
-              {loading ? '...' : `${filtered.length} found`}
-            </span>
+            {/* Search & City filter */}
+            <div className="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto">
+              <div className="relative flex-1 sm:w-64">
+                <SearchIcon className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search ground, area, or sport"
+                  aria-label="Search grounds"
+                  className="w-full h-9 pl-9 pr-3 rounded-lg bg-surface border border-border text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/60"
+                />
+              </div>
+              {cities.length > 1 && (
+                <select
+                  value={cityFilter}
+                  onChange={(e) => setCityFilter(e.target.value)}
+                  aria-label="Filter by city"
+                  className="h-9 px-3 rounded-lg bg-surface border border-border text-xs text-text-primary focus:outline-none focus:border-accent/60 cursor-pointer"
+                >
+                  <option value={ALL}>All cities</option>
+                  {cities.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </div>
+
+          {/* Surface + Size + Sort controls */}
+          <div className="space-y-2 mb-6">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-none] [&::-webkit-scrollbar]:hidden">
+              {SURFACES.map((s) => {
+                const isActive = surfaceFilter === s;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    className={`shrink-0 h-9 px-3 rounded-lg border text-xs font-medium cursor-pointer whitespace-nowrap ${
+                      isActive
+                        ? 'border-accent/50 bg-accent-subtle text-text-primary'
+                        : 'border-border bg-surface text-text-secondary hover:text-text-primary hover:border-white/16'
+                    }`}
+                    onClick={() => setSurfaceFilter(s)}
+                    aria-pressed={isActive}
+                  >
+                    {s === ALL ? 'All surfaces' : s}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-none] [&::-webkit-scrollbar]:hidden">
+              {SIZES.map((sz) => {
+                const isActive = sizeFilter === sz;
+                return (
+                  <button
+                    key={sz}
+                    type="button"
+                    className={`shrink-0 h-9 px-3 rounded-lg border text-xs font-medium cursor-pointer whitespace-nowrap ${
+                      isActive
+                        ? 'border-accent/50 bg-accent-subtle text-text-primary'
+                        : 'border-border bg-surface text-text-secondary hover:text-text-primary hover:border-white/16'
+                    }`}
+                    onClick={() => setSizeFilter(sz)}
+                    aria-pressed={isActive}
+                  >
+                    {sz === ALL ? 'All sizes' : sz}
+                  </button>
+                );
+              })}
+
+              <div className="w-px h-5 bg-border shrink-0 mx-1" aria-hidden="true" />
+
+              {(
+                [
+                  { id: 'rating', label: 'Top rated' },
+                  { id: 'price_asc', label: 'Price: low to high' },
+                  { id: 'price_desc', label: 'Price: high to low' },
+                ] as const
+              ).map((opt) => {
+                const isActive = sortBy === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`shrink-0 h-9 px-3 rounded-lg border text-xs font-medium cursor-pointer whitespace-nowrap ${
+                      isActive
+                        ? 'border-accent/50 bg-accent-subtle text-text-primary'
+                        : 'border-border bg-surface text-text-secondary hover:text-text-primary hover:border-white/16'
+                    }`}
+                    onClick={() => setSortBy(opt.id)}
+                    aria-pressed={isActive}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {loading ? (
-            <div className="flex flex-col gap-3.5 md:grid md:grid-cols-[repeat(auto-fill,minmax(320px,1fr))] md:gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {Array.from({ length: 6 }).map((_, i) => (
                 <SkeletonCard key={i} />
               ))}
             </div>
           ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 px-6 text-center gap-3 text-text-secondary animate-fade-in">
-              <span className="text-[48px] leading-none">🏜️</span>
-              <div className="font-semibold text-text-secondary">No turfs found</div>
-              <div className="text-[13px]">Try a different search or filter</div>
+            <div className="flex flex-col items-center justify-center py-14 px-6 text-center gap-3 bg-card border border-border rounded-xl">
+              <SearchIcon className="w-6 h-6 text-text-muted" />
+              <div className="font-display font-medium text-text-primary">
+                No turfs match these filters
+              </div>
+              <div className="text-sm text-text-secondary">
+                Reset your search, city, surface, or size selection to see all available grounds.
+              </div>
               <button
-                className="flex items-center justify-center gap-1.5 bg-transparent text-text-secondary font-body font-medium text-sm py-2.5 px-4 rounded-full border border-border cursor-pointer transition-all duration-200 min-h-11 hover:border-accent hover:text-accent mt-2"
+                type="button"
+                className="mt-2 h-10 px-4 rounded-lg bg-elevated border border-border text-text-primary text-xs font-medium hover:border-white/20 cursor-pointer"
                 onClick={() => {
                   setQuery('');
                   setCityFilter(ALL);
@@ -390,11 +381,11 @@ export default function HomePage() {
                   setSizeFilter(ALL);
                 }}
               >
-                Clear Filters
+                Clear filters
               </button>
             </div>
           ) : (
-            <div className="flex flex-col gap-3.5 md:grid md:grid-cols-[repeat(auto-fill,minmax(320px,1fr))] md:gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {filtered.map((turf, i) => (
                 <TurfCard key={turf.id} turf={turf} delay={i} />
               ))}

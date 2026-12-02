@@ -2,51 +2,56 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CgProfile } from "react-icons/cg";
-import { FaSearch } from 'react-icons/fa';
+import { CompassIcon, SearchIcon, UserIcon } from '@/components/ui/Icons';
 
 const NAV_ITEMS = [
-  { href: '/', icon: '⚽', label: 'Explore' },
-  { href: '/search', icon: <FaSearch />, label: 'Search' },
-  { href: '/dashboard', icon: <CgProfile />, label: 'Dashboard' },
+  { href: '/', icon: CompassIcon, label: 'Explore' },
+  { href: '/search', icon: SearchIcon, label: 'Search' },
+  { href: '/dashboard', icon: UserIcon, label: 'Dashboard' },
 ];
 
 export default function Navbar() {
   const pathname = usePathname();
 
   return (
-    <nav 
-      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-107.5 md:max-w-5xl bg-[#21141Ae6] backdrop-blur-lg border-t border-border flex items-center justify-around pb-[max(8px,env(safe-area-inset-bottom))] pt-2 z-50 md:rounded-t-[20px] md:border-l md:border-r" 
-      role="navigation" 
+    <nav
+      className="fixed bottom-0 left-0 right-0 bg-surface/95 backdrop-blur-md border-t border-border pb-[max(8px,env(safe-area-inset-bottom))] pt-2 z-50"
+      role="navigation"
       aria-label="Main navigation"
     >
-      {NAV_ITEMS.map((item) => {
-        const isActive =
-          item.href === '/'
-            ? pathname === '/'
-            : pathname.startsWith(item.href);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="group flex flex-col items-center gap-1 py-1.5 px-5 rounded-md cursor-pointer transition-all duration-200"
-            aria-label={item.label}
-            aria-current={isActive ? 'page' : undefined}
-          >
-            <span 
-              className={`text-[22px] leading-none transition-transform duration-200 ${isActive ? 'scale-[1.15] drop-shadow-[0_0_6px_#FF5A5F]' : ''}`} 
-              aria-hidden="true"
+      <div className="max-w-lg mx-auto flex items-center justify-around px-4">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const isActive =
+            item.href === '/'
+              ? pathname === '/'
+              : pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`group flex flex-col items-center gap-1 py-1.5 px-5 rounded-lg cursor-pointer transition-[color,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent no-underline ${
+                isActive ? 'bg-elevated/80' : 'hover:bg-elevated/40'
+              }`}
+              aria-label={item.label}
+              aria-current={isActive ? 'page' : undefined}
             >
-              {item.icon}
-            </span>
-            <span 
-              className={`text-[10px] font-semibold tracking-wider transition-colors duration-200 ${isActive ? 'text-accent' : 'text-text-secondary group-hover:text-text-primary'}`}
-            >
-              {item.label}
-            </span>
-          </Link>
-        );
-      })}
+              <Icon
+                className={`w-[18px] h-[18px] transition-colors duration-150 ${
+                  isActive ? 'text-accent' : 'text-text-muted group-hover:text-text-secondary'
+                }`}
+              />
+              <span
+                className={`text-xs font-medium transition-colors duration-150 ${
+                  isActive ? 'text-text-primary' : 'text-text-secondary group-hover:text-text-primary'
+                }`}
+              >
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

@@ -13,17 +13,17 @@ const isVideoUrl = (url: string) => {
   return /\.(mp4|webm|mov|mkv|avi|m4v)/i.test(url) || url.includes('/video/upload/');
 };
 
-const SWIPE_THRESHOLD = 45;
+const SWIPE_THRESHOLD = 40;
 
 export default function TurfImageGallery({ images, turfName, badge }: TurfImageGalleryProps) {
   const [current, setCurrent] = useState(0);
   const displayImages = images && images.length > 0 ? images : [DEFAULT_TURF_IMAGE];
   const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
 
-  // Swipe / drag state
+  // Unified pointer/touch swipe state
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const startPosRef = useRef<{ x: number; y: number } | null>(null);
+  const startPosRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const isHorizontalRef = useRef<boolean | null>(null);
 
   const prev = () => setCurrent((c) => (c === 0 ? displayImages.length - 1 : c - 1));
@@ -34,25 +34,33 @@ export default function TurfImageGallery({ images, turfName, badge }: TurfImageG
 
   const isInteractiveTarget = (target: EventTarget | null) => {
     if (!(target instanceof HTMLElement)) return false;
-    return Boolean(target.closest('button, a, input'));
+    return Boolean(target.closest('button, a, input, video'));
   };
 
-  const handleTouchStart = (e: React.TouchEvent) => {
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!canSwipe || isInteractiveTarget(e.target)) return;
-    const touch = e.touches[0];
-    startPosRef.current = { x: touch.clientX, y: touch.clientY };
-    isHorizontalRef.current = null;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    startPosRef.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+    isHorizontalRef.current = e.pointerType === 'mouse' ? true : null;
+    if (e.pointerType === 'mouse') {
+      setIsDragging(true);
+    }
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore if pointer capture is unavailable
+    }
   };
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (!canSwipe || !startPosRef.current) return;
-    const touch = e.touches[0];
-    const dx = touch.clientX - startPosRef.current.x;
-    const dy = touch.clientY - startPosRef.current.y;
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!canSwipe || !startPosRef.current || startPosRef.current.pointerId !== e.pointerId) return;
+    const dx = e.clientX - startPosRef.current.x;
+    const dy = e.clientY - startPosRef.current.y;
 
     if (isHorizontalRef.current === null) {
-      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
-        isHorizontalRef.current = Math.abs(dx) > Math.abs(dy);
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+        isHorizontalRef.current = Math.abs(dx) >= Math.abs(dy);
       }
     }
 
@@ -62,7 +70,17 @@ export default function TurfImageGallery({ images, turfName, badge }: TurfImageG
     }
   };
 
-  const finishSwipe = () => {
+  const finishSwipe = (e?: React.PointerEvent<HTMLDivElement>) => {
+    if (e && startPosRef.current && startPosRef.current.pointerId === e.pointerId) {
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // Ignore
+      }
+    }
+
     if (isDragging) {
       if (dragOffset < -SWIPE_THRESHOLD) {
         next();
@@ -76,34 +94,21 @@ export default function TurfImageGallery({ images, turfName, badge }: TurfImageG
     setDragOffset(0);
   };
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (!canSwipe || e.button !== 0 || isInteractiveTarget(e.target)) return;
-    if (e.target instanceof HTMLElement && e.target.closest('video')) return;
-    startPosRef.current = { x: e.clientX, y: e.clientY };
-    isHorizontalRef.current = true;
-    setIsDragging(true);
-  };
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!canSwipe || !startPosRef.current || !isDragging) return;
-    setDragOffset(e.clientX - startPosRef.current.x);
-  };
-
   return (
     <div
-      className={`relative overflow-hidden bg-card ${canSwipe ? 'touch-pan-y select-none' : ''}`}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={finishSwipe}
-      onTouchCancel={finishSwipe}
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={finishSwipe}
-      onMouseLeave={finishSwipe}
+      className={`relative overflow-hidden bg-card rounded-2xl border border-border ${
+        canSwipe ? 'touch-pan-y select-none cursor-grab active:cursor-grabbing' : ''
+      }`}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={finishSwipe}
+      onPointerCancel={finishSwipe}
     >
       {/* Track */}
       <div
-        className={`flex ${isDragging ? '' : 'transition-transform duration-350 ease-in-out'}`}
+        className={`flex ${
+          isDragging ? '' : 'transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+        }`}
         style={{ transform: `translateX(calc(-${current * 100}% + ${dragOffset}px))` }}
         aria-live="polite"
       >
@@ -112,14 +117,7 @@ export default function TurfImageGallery({ images, turfName, badge }: TurfImageG
           const actualSrc = failedImages[i] || !src || src.trim() === '' ? DEFAULT_TURF_IMAGE : src;
           return (
             <div className="shrink-0 w-full" key={i}>
-              <div className="relative h-72 sm:h-96 md:h-120 bg-[#07090e] flex items-center justify-center overflow-hidden">
-                {/* Ambient blurred backdrop so letterbox margins blend gracefully */}
-                {!isVideo && (
-                  <div
-                    className="absolute inset-0 bg-center bg-cover blur-2xl opacity-20 scale-110 pointer-events-none"
-                    style={{ backgroundImage: `url(${actualSrc})` }}
-                  />
-                )}
+              <div className="relative h-72 sm:h-96 md:h-110 bg-surface flex items-center justify-center overflow-hidden">
                 {isVideo ? (
                   <video
                     src={actualSrc}
@@ -133,12 +131,11 @@ export default function TurfImageGallery({ images, turfName, badge }: TurfImageG
                     src={actualSrc}
                     alt={`${turfName} photo ${i + 1}`}
                     draggable={false}
-                    onError={() => setFailedImages((prev) => ({ ...prev, [i]: true }))}
-                    className="relative z-1 object-contain w-full h-full max-h-full"
+                    onError={() => setFailedImages((prevState) => ({ ...prevState, [i]: true }))}
+                    className="relative z-1 object-cover w-full h-full select-none pointer-events-none"
                   />
                 )}
-                {/* Smooth bottom gradient into page content */}
-                <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-[#120B0E] to-transparent pointer-events-none z-2" />
+                <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-base/80 to-transparent pointer-events-none z-2" />
               </div>
             </div>
           );
@@ -147,32 +144,38 @@ export default function TurfImageGallery({ images, turfName, badge }: TurfImageG
 
       {/* Badge */}
       {badge && (
-        <div className="absolute top-3 left-3 pointer-events-none">
-          <span className="bg-black/65 backdrop-blur-md rounded-full py-1 px-3 text-xs font-bold text-white border border-white/10">
+        <div className="absolute top-3 left-3 pointer-events-none z-10">
+          <span className="bg-base/85 backdrop-blur-sm rounded-md py-1 px-2.5 text-xs font-medium text-text-primary border border-border">
             {badge}
           </span>
         </div>
       )}
 
       {/* Media count */}
-      <div className="absolute top-3 right-3 bg-black/60 text-white text-xs font-semibold py-1 px-2.5 rounded-full backdrop-blur-sm pointer-events-none" aria-label={`Media ${current + 1} of ${displayImages.length}`}>
-        {currentIsVideo ? '🎥' : '📷'} {current + 1}/{displayImages.length}
+      <div
+        className="absolute top-3 right-3 bg-base/85 text-text-primary text-xs font-mono tabular-nums py-1 px-2.5 rounded-md border border-border backdrop-blur-sm pointer-events-none z-10"
+        aria-label={`Media ${current + 1} of ${displayImages.length}`}
+      >
+        {currentIsVideo ? 'Video · ' : ''}
+        {current + 1} / {displayImages.length}
       </div>
 
-      {/* Prev / Next */}
+      {/* Prev / Next buttons */}
       {displayImages.length > 1 && (
         <>
           <button
+            type="button"
             onClick={prev}
-            aria-label="Previous item"
-            className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/50 border border-white/15 rounded-full w-9 h-9 flex items-center justify-center cursor-pointer text-white text-base backdrop-blur-sm transition-colors duration-200 hover:bg-black/60 z-10"
+            aria-label="Previous image"
+            className="absolute left-3 top-1/2 -translate-y-1/2 bg-base/80 border border-border rounded-lg w-9 h-9 flex items-center justify-center cursor-pointer text-text-primary text-lg backdrop-blur-sm transition-colors duration-150 hover:bg-elevated z-10"
           >
             ‹
           </button>
           <button
+            type="button"
             onClick={next}
-            aria-label="Next item"
-            className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/50 border border-white/15 rounded-full w-9 h-9 flex items-center justify-center cursor-pointer text-white text-base backdrop-blur-sm transition-colors duration-200 hover:bg-black/60 z-10"
+            aria-label="Next image"
+            className="absolute right-3 top-1/2 -translate-y-1/2 bg-base/80 border border-border rounded-lg w-9 h-9 flex items-center justify-center cursor-pointer text-text-primary text-lg backdrop-blur-sm transition-colors duration-150 hover:bg-elevated z-10"
           >
             ›
           </button>
@@ -180,18 +183,23 @@ export default function TurfImageGallery({ images, turfName, badge }: TurfImageG
       )}
 
       {/* Dots */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10" role="tablist" aria-label="Media navigation">
-        {displayImages.map((_, i) => (
-          <button
-            key={i}
-            className={`h-1.5 transition-all duration-200 border-none cursor-pointer ${i === current ? 'bg-white w-5 rounded-[3px]' : 'bg-white/40 w-1.5 rounded-full'}`}
-            onClick={() => setCurrent(i)}
-            role="tab"
-            aria-selected={i === current}
-            aria-label={`Go to media ${i + 1}`}
-          />
-        ))}
-      </div>
+      {displayImages.length > 1 && (
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10" role="tablist" aria-label="Media navigation">
+          {displayImages.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              className={`h-1.5 transition-all duration-150 border-none cursor-pointer ${
+                i === current ? 'bg-text-primary w-5 rounded-sm' : 'bg-text-primary/40 w-1.5 rounded-full'
+              }`}
+              onClick={() => setCurrent(i)}
+              role="tab"
+              aria-selected={i === current}
+              aria-label={`Go to media ${i + 1}`}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
