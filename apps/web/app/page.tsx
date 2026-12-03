@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/Icons';
 import Navbar from '@/components/ui/Navbar';
 import TurfCard from '@/components/ui/TurfCard';
-import AnimatedPitchHero from '@/components/ui/AnimatedPitchHero';
+import AnimatedArenaHero from '@/components/ui/AnimatedArenaHero';
 import { useAuth } from '@/lib/auth-context';
 import AuthModal from '@/components/ui/AuthModal';
 import HelpSupportButton from '@/components/ui/HelpSupportButton';
@@ -118,7 +118,7 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-6">
           <Link href="/" className="flex items-center gap-2.5 no-underline shrink-0">
             <div className="w-10 h-10 rounded-lg bg-elevated border border-border text-purple flex items-center justify-center shrink-0">
-              <FaObjectGroup size='30'/>
+              <FaObjectGroup size='30' />
             </div>
             <span className="font-display font-semibold  tracking-[-0.01em] text-text-primary leading-none">
               AllArena
@@ -173,50 +173,11 @@ export default function HomePage() {
       />
 
       <main className="pb-4">
+
         {/* ── Hero Section ── */}
         <section className="border-b border-border" aria-label="Overview">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12 md:pt-14 md:pb-14">
-            <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-10 lg:gap-12 items-center">
-              <div className="space-y-6">
-                <div className="space-y-4">
-                  <h1 className="hero-enter font-display font-medium leading-[1.04] tracking-[-0.03em] text-text-primary text-[clamp(2.25rem,5vw,3.75rem)]">
-                    Book  verified <br/>Sports  Arena's 
-                  </h1>
-
-                  <p
-                    className="hero-enter md:text-l text-text-secondary max-w-xl leading-relaxed"
-                    style={{ animationDelay: '70ms' }}
-                  >
-                    Compare pitch size, surface type, and hourly rates with real-time slot availability.
-                  </p>
-                </div>
-
-                {/* Primary + Secondary actions */}
-                <div
-                  className="hero-enter flex flex-col sm:flex-row gap-3 pt-1"
-                  style={{ animationDelay: '140ms' }}
-                >
-                  <a
-                    href="#all-turfs"
-                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-accent text-[#111312] font-display font-semibold text-sm hover:bg-[#FF6E73] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] no-underline"
-                  >
-                    Browse turfs
-                    <ArrowRightIcon className="w-4 h-4" />
-                  </a>
-                  <Link
-                    href="/search"
-                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-elevated border border-border text-text-primary font-medium text-sm hover:border-white/20 no-underline"
-                  >
-                    <SearchIcon className="w-4 h-4 text-text-secondary" />
-                    Search by location
-                  </Link>
-                </div>
-              </div>
-
-              <div className="hero-enter" style={{ animationDelay: '100ms' }}>
-                <AnimatedPitchHero />
-              </div>
-            </div>
+          <div className="hero-enter" style={{ animationDelay: '100ms' }}>
+            <AnimatedArenaHero />
           </div>
         </section>
 
@@ -293,11 +254,10 @@ export default function HomePage() {
                   <button
                     key={s}
                     type="button"
-                    className={`shrink-0 h-9 px-3 rounded-lg border text-xs font-medium cursor-pointer whitespace-nowrap ${
-                      isActive
-                        ? 'border-accent/50 bg-accent-subtle text-text-primary'
-                        : 'border-border bg-surface text-text-secondary hover:text-text-primary hover:border-white/16'
-                    }`}
+                    className={`shrink-0 h-9 px-3 rounded-lg border text-xs font-medium cursor-pointer whitespace-nowrap ${isActive
+                      ? 'border-accent/50 bg-accent-subtle text-text-primary'
+                      : 'border-border bg-surface text-text-secondary hover:text-text-primary hover:border-white/16'
+                      }`}
                     onClick={() => setSurfaceFilter(s)}
                     aria-pressed={isActive}
                   >
@@ -314,11 +274,10 @@ export default function HomePage() {
                   <button
                     key={sz}
                     type="button"
-                    className={`shrink-0 h-9 px-3 rounded-lg border text-xs font-medium cursor-pointer whitespace-nowrap ${
-                      isActive
-                        ? 'border-accent/50 bg-accent-subtle text-text-primary'
-                        : 'border-border bg-surface text-text-secondary hover:text-text-primary hover:border-white/16'
-                    }`}
+                    className={`shrink-0 h-9 px-3 rounded-lg border text-xs font-medium cursor-pointer whitespace-nowrap ${isActive
+                      ? 'border-accent/50 bg-accent-subtle text-text-primary'
+                      : 'border-border bg-surface text-text-secondary hover:text-text-primary hover:border-white/16'
+                      }`}
                     onClick={() => setSizeFilter(sz)}
                     aria-pressed={isActive}
                   >
@@ -341,11 +300,10 @@ export default function HomePage() {
                   <button
                     key={opt.id}
                     type="button"
-                    className={`shrink-0 h-9 px-3 rounded-lg border text-xs font-medium cursor-pointer whitespace-nowrap ${
-                      isActive
-                        ? 'border-accent/50 bg-accent-subtle text-text-primary'
-                        : 'border-border bg-surface text-text-secondary hover:text-text-primary hover:border-white/16'
-                    }`}
+                    className={`shrink-0 h-9 px-3 rounded-lg border text-xs font-medium cursor-pointer whitespace-nowrap ${isActive
+                      ? 'border-accent/50 bg-accent-subtle text-text-primary'
+                      : 'border-border bg-surface text-text-secondary hover:text-text-primary hover:border-white/16'
+                      }`}
                     onClick={() => setSortBy(opt.id)}
                     aria-pressed={isActive}
                   >

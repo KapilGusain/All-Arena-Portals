@@ -445,7 +445,7 @@ export default function TurfDetailPage({ params }: PageProps) {
               </div>
             )}
 
-            <div className="pt-2 flex flex-col sm:flex-row gap-3">
+            <div className="pt-2 flex sm:flex-row gap-3">
               <button
                 type="button"
                 className="flex-1 inline-flex items-center justify-center gap-2 bg-accent text-[#111312] font-display font-semibold text-sm h-11 px-6 rounded-lg border-none cursor-pointer transition-colors duration-150 hover:bg-[#FF6E73]"
@@ -453,7 +453,7 @@ export default function TurfDetailPage({ params }: PageProps) {
                 id="go-to-book-tab"
               >
                 <ClockIcon className="w-4 h-4" />
-                Check availability &amp; book
+                Check slots &amp; book
               </button>
               <button
                 onClick={handleShareTurf}
