@@ -163,7 +163,7 @@ export default function AnimatedArenaHero() {
           <h1 className="mt-5 text-3xl font-semibold leading-tight tracking-tight text-text-primary sm:text-5xl">
             Every game. <span className="text-accent">For EveryOne.</span>
           </h1>
-          <p className="mx-auto mt-4 max-w-xl text-sm text-text-secondary ">
+          <p className="mx-auto mt-4 max-w-xl text-sm text-text-muted">
             Book verified Sports Arenas. Find a venue near you, pick a slot and lock it in. No calls, no
             back and forth.
           </p>
@@ -191,7 +191,7 @@ export default function AnimatedArenaHero() {
         </div>
 
         {/* Trust row */}
-        <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-text-muted">
+        <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-text-secondary">
           {TRUST_POINTS.map((t) => (
             <li key={t} className="inline-flex items-center gap-1.5">
               <span className="h-1 w-1 rounded-full bg-[#4CC38A]" />
