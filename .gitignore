@@ -16,9 +16,10 @@
 /.next/
 /out/
 
-# agents
+# ai and agents
 .agent
 .agents
+.impeccable
 
 # production
 /build

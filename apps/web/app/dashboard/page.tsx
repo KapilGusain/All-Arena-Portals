@@ -16,6 +16,7 @@ import {
   RefreshIcon,
   SearchIcon,
   ShareIcon,
+  StarIcon,
   UserIcon,
 } from '@/components/ui/Icons';
 import { useAuth } from '@/lib/auth-context';
@@ -27,6 +28,13 @@ import {
   formatDate,
   formatHour,
 } from '@/lib/utils';
+
+interface BookingReview {
+  id: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
 
 interface BookingFromDB {
   id: string;
@@ -48,6 +56,7 @@ interface BookingFromDB {
   totalAmount: number;
   status: 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
   createdAt: string;
+  review?: BookingReview | null;
 }
 
 function getPasswordStrength(pw: string): { score: number; label: string; color: string } {
@@ -227,12 +236,187 @@ function buildShareMessage(b: BookingFromDB, displayStatus: string): string {
     .join('\n');
 }
 
+const RATING_LABELS: Record<number, string> = {
+  1: 'Poor',
+  2: 'Fair',
+  3: 'Good',
+  4: 'Very good',
+  5: 'Excellent',
+};
+
+function BookingRatingSection({
+  bookingId,
+  turfName,
+  review,
+  onRated,
+}: {
+  bookingId: string;
+  turfName: string;
+  review?: BookingReview | null;
+  onRated: (bookingId: string, review: BookingReview) => void;
+}) {
+  const [selectedRating, setSelectedRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+
+  if (review) {
+    return (
+      <div className="bg-surface border border-border rounded-lg p-3 space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-medium text-text-secondary">Your rating</span>
+          <div className="flex items-center gap-1" aria-label={`Rated ${review.rating} out of 5`}>
+            {[1, 2, 3, 4, 5].map((star) => (
+              <StarIcon
+                key={star}
+                className={`w-3.5 h-3.5 ${
+                  star <= review.rating
+                    ? 'text-warning fill-warning'
+                    : 'text-text-muted/30'
+                }`}
+              />
+            ))}
+            <span className="font-mono text-xs font-medium text-text-primary ml-1 tabular-nums">
+              {review.rating}/5
+            </span>
+          </div>
+        </div>
+        {review.comment && (
+          <p className="text-xs text-text-secondary leading-relaxed">{review.comment}</p>
+        )}
+      </div>
+    );
+  }
+
+  const activeRating = hoverRating || selectedRating;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedRating < 1 || selectedRating > 5 || submitting) return;
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+      const res = await fetch(`/api/bookings/${bookingId}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rating: selectedRating,
+          comment: comment.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSubmitError(data.error || 'Could not submit rating. Please try again.');
+        return;
+      }
+      onRated(bookingId, data.review);
+    } catch {
+      setSubmitError('Network error. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="bg-surface border border-border rounded-lg p-3 space-y-2.5"
+    >
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-text-primary">Rate this arena</p>
+          <p className="text-[11px] text-text-muted truncate">
+            {activeRating > 0
+              ? RATING_LABELS[activeRating]
+              : `How was your game at ${turfName}?`}
+          </p>
+        </div>
+        <div
+          className="flex items-center gap-1"
+          role="group"
+          aria-label={`Rate ${turfName}`}
+          onMouseLeave={() => setHoverRating(0)}
+        >
+          {[1, 2, 3, 4, 5].map((star) => {
+            const filled = star <= activeRating;
+            return (
+              <button
+                key={star}
+                type="button"
+                onClick={() => {
+                  setSelectedRating(star);
+                  setSubmitError('');
+                }}
+                onMouseEnter={() => setHoverRating(star)}
+                aria-label={`Rate ${star} ${star === 1 ? 'star' : 'stars'}`}
+                aria-pressed={selectedRating === star}
+                className="p-0.5 rounded bg-transparent border-none cursor-pointer transition-transform hover:scale-110 focus:outline-none"
+              >
+                <StarIcon
+                  className={`w-4 h-4 transition-colors ${
+                    filled
+                      ? 'text-warning fill-warning'
+                      : 'text-text-muted hover:text-warning/70'
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {selectedRating > 0 && (
+        <div className="space-y-2 pt-1 border-t border-border/70">
+          <input
+            type="text"
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            maxLength={500}
+            placeholder="Add a quick note about the turf (optional)"
+            className="w-full h-9 bg-elevated border border-border rounded-md px-2.5 text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/60"
+          />
+          {submitError && (
+            <p className="text-[11px] text-danger flex items-center gap-1.5">
+              <AlertIcon className="w-3.5 h-3.5 shrink-0" />
+              <span>{submitError}</span>
+            </p>
+          )}
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedRating(0);
+                setComment('');
+                setSubmitError('');
+              }}
+              disabled={submitting}
+              className="h-8 px-2.5 rounded-md bg-transparent border border-border text-text-secondary hover:text-text-primary text-xs font-medium cursor-pointer disabled:opacity-50"
+            >
+              Clear
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="h-8 px-3 rounded-md bg-accent hover:bg-[#FF6E73] text-[#111312] font-display font-semibold text-xs cursor-pointer disabled:opacity-60"
+            >
+              {submitting ? 'Submitting…' : 'Submit rating'}
+            </button>
+          </div>
+        </div>
+      )}
+    </form>
+  );
+}
+
 function BookingCard({
   b,
   onCancel,
+  onRated,
 }: {
   b: BookingFromDB;
   onCancel?: (b: BookingFromDB) => void;
+  onRated?: (bookingId: string, review: BookingReview) => void;
 }) {
   const [copyToast, setCopyToast] = useState(false);
   const [nowMs] = useState(() => Date.now());
@@ -341,6 +525,15 @@ function BookingCard({
             {formatCurrency(b.totalAmount)}
           </span>
         </div>
+
+        {displayStatus === 'COMPLETED' && onRated && (
+          <BookingRatingSection
+            bookingId={b.id}
+            turfName={turfName}
+            review={b.review}
+            onRated={onRated}
+          />
+        )}
 
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border">
           <Link
@@ -560,6 +753,43 @@ function UnauthenticatedView() {
                   {formatCurrency(lookupResult.totalAmount)}
                 </p>
               </div>
+              {lookupResult.status === 'COMPLETED' && (
+                lookupResult.review ? (
+                  <div className="bg-surface border border-border rounded-lg p-3 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-medium text-text-secondary">Your rating</span>
+                      <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <StarIcon
+                            key={star}
+                            className={`w-3.5 h-3.5 ${
+                              star <= lookupResult.review!.rating
+                                ? 'text-warning fill-warning'
+                                : 'text-text-muted/30'
+                            }`}
+                          />
+                        ))}
+                        <span className="font-mono text-xs font-medium text-text-primary ml-1 tabular-nums">
+                          {lookupResult.review.rating}/5
+                        </span>
+                      </div>
+                    </div>
+                    {lookupResult.review.comment && (
+                      <p className="text-xs text-text-secondary">{lookupResult.review.comment}</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="bg-surface border border-border rounded-lg p-3 flex items-center justify-between gap-3">
+                    <span className="text-xs text-text-secondary">Played here? Rate this arena</span>
+                    <Link
+                      href="/login?redirect=/dashboard"
+                      className="text-xs font-medium text-accent hover:underline no-underline shrink-0"
+                    >
+                      Sign in to rate
+                    </Link>
+                  </div>
+                )
+              )}
               <div className="flex gap-2 pt-2">
                 <Link
                   href={`/turfs/${
@@ -958,6 +1188,15 @@ export default function DashboardPage() {
                       key={b.id}
                       b={b}
                       onCancel={b.status === 'CONFIRMED' ? setCancelTarget : undefined}
+                      onRated={(bookingId, review) =>
+                        setBookings((prev) =>
+                          prev.map((item) =>
+                            item.id === bookingId
+                              ? { ...item, status: 'COMPLETED', review }
+                              : item
+                          )
+                        )
+                      }
                     />
                   ))}
                 </div>

@@ -381,6 +381,9 @@ export async function GET(request: NextRequest) {
           turf: {
             select: { id: true, name: true, location: true, images: true, city: true, slug: true, mapUrl: true },
           },
+          review: {
+            select: { id: true, rating: true, comment: true, createdAt: true },
+          },
         },
         orderBy: { createdAt: 'desc' },
         take: 50,

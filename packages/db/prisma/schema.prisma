@@ -61,6 +61,7 @@ model Turf {
   bookings     Booking[]
   blockedSlots BlockedSlot[]
   bookedSlots  BookedSlot[]
+  reviews      Review[]
 
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -100,6 +101,7 @@ model Booking {
   status       BookingStatus @default(CONFIRMED)
 
   bookedSlots  BookedSlot[]
+  review       Review?
 
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
@@ -171,6 +173,7 @@ model User {
   tokenVersion Int      @default(0)
 
   bookings     Booking[]
+  reviews      Review[]
 
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -303,4 +306,28 @@ enum PaymentStatus {
   PAID
   FAILED
   REFUNDED
+}
+
+// ─── Review ───────────────────────────────────────────────────────────────────
+
+model Review {
+  id        String   @id @default(cuid())
+
+  bookingId String   @unique
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  turfId    String
+  turf      Turf     @relation(fields: [turfId], references: [id], onDelete: Cascade)
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  rating    Int
+  comment   String?  @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([turfId, createdAt(sort: Desc)])
+  @@index([userId])
 }
