@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { verifyToken } from '@/lib/jwt';
 import { invalidateBookingCache } from '@turf/cache';
+import { sendBookingCancellationEmail } from '@/lib/email';
+import { SITE_CONTACT } from '@/lib/site-config';
 
 // PATCH /api/bookings/[id] — cancel a booking
 export async function PATCH(
@@ -35,7 +37,10 @@ export async function PATCH(
     // Find booking
     const booking = await prisma.booking.findUnique({
       where: { id },
-      include: { turf: { select: { name: true } } },
+      include: {
+        turf: { select: { name: true, location: true, city: true } },
+        user: { select: { email: true } },
+      },
     });
 
     if (!booking) {
@@ -76,6 +81,28 @@ export async function PATCH(
     );
 
     await invalidateBookingCache(booking.turfId, booking.date);
+
+    // Fetch linked payment (if any) for online amount & fallback email
+    const payment = await prisma.payment.findUnique({
+      where: { bookingId: id },
+      select: { amountPaid: true, userEmail: true },
+    });
+
+    await sendBookingCancellationEmail({
+      bookingRef: booking.bookingRef,
+      turfName: booking.turf?.name ?? 'Sports Turf',
+      turfLocation: booking.turf?.location ?? '',
+      turfCity: booking.turf?.city ?? '',
+      date: booking.date,
+      slots,
+      totalAmount: booking.totalAmount,
+      paidOnline: payment?.amountPaid ? Math.round(payment.amountPaid / 100) : undefined,
+      userName: booking.userName,
+      userPhone: booking.userPhone,
+      userEmail: booking.user?.email || payment?.userEmail || payload.email,
+      cancelledAt: new Date(),
+      supportEmail: SITE_CONTACT.email,
+    });
 
     return NextResponse.json({ success: true, message: 'Booking cancelled successfully' });
   } catch (err) {

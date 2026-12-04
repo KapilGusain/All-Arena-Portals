@@ -1,8 +1,8 @@
 'use client';
 
-import { use, useState, useEffect, useCallback } from 'react';
+import { Suspense, use, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, useSearchParams } from 'next/navigation';
 import Navbar from '@/components/ui/Navbar';
 import TurfImageGallery from '@/components/ui/TurfImageGallery';
 import DateTimePicker from '@/components/ui/DateTimePicker';
@@ -44,6 +44,7 @@ interface TurfFromDB {
   badge?: string | null;
   openHour: number;
   closeHour: number;
+  nightChargeNotice?: string | null;
 }
 
 function SkeletonDetail() {
@@ -59,16 +60,32 @@ function SkeletonDetail() {
   );
 }
 
-export default function TurfDetailPage({ params }: PageProps) {
-  const { id } = use(params);
-
+function TurfDetailContent({ id }: { id: string }) {
+  const searchParams = useSearchParams();
   const [turf, setTurf] = useState<TurfFromDB | null>(null);
   const [loading, setLoading] = useState(true);
   const days = getNext14Days();
-  const [selectedDate, setSelectedDate] = useState(days[0].dateStr);
-  const [selectedSlots, setSelectedSlots] = useState<number[]>([]);
-  const [showModal, setShowModal] = useState(false);
-  const [tab, setTab] = useState<'overview' | 'book'>('overview');
+  const paramDate = searchParams.get('date');
+  const paramSlots = searchParams.get('slots');
+  const paramTab = searchParams.get('tab');
+  const paramBook = searchParams.get('book');
+
+  const initialDate =
+    paramDate && days.some((d) => d.dateStr === paramDate) ? paramDate : days[0].dateStr;
+  const initialSlots = paramSlots
+    ? paramSlots
+        .split(',')
+        .map((n) => Number(n))
+        .filter((n) => Number.isInteger(n) && n >= 0 && n <= 23)
+        .sort((a, b) => a - b)
+    : [];
+
+  const [selectedDate, setSelectedDate] = useState(initialDate);
+  const [selectedSlots, setSelectedSlots] = useState<number[]>(initialSlots);
+  const [showModal, setShowModal] = useState(paramBook === '1' && initialSlots.length > 0);
+  const [tab, setTab] = useState<'overview' | 'book'>(
+    paramTab === 'book' || (paramBook === '1' && initialSlots.length > 0) ? 'book' : 'overview'
+  );
   const [bookedHoursByDate, setBookedHoursByDate] = useState<Record<string, number[]>>({});
   const [realtimeNotice, setRealtimeNotice] = useState<string | null>(null);
   const [shareToast, setShareToast] = useState<string | null>(null);
@@ -113,7 +130,7 @@ export default function TurfDetailPage({ params }: PageProps) {
           // If URL was opened using CUID or non-canonical format, cleanly update address bar to slug
           const cleanSlug = d.turf.slug || slugify(d.turf.name);
           if (cleanSlug && typeof window !== 'undefined' && decodeURIComponent(id) !== cleanSlug) {
-            window.history.replaceState(null, '', `/turfs/${cleanSlug}`);
+            window.history.replaceState(null, '', `/turfs/${cleanSlug}${window.location.search}`);
           }
         }
         setLoading(false);
@@ -469,13 +486,31 @@ export default function TurfDetailPage({ params }: PageProps) {
 
         {/* ── BOOK TAB ── */}
         {tab === 'book' && (
-          <div className="pt-2">
+          <div className="pt-2 space-y-4">
+            <div className="bg-card border border-warning/30 rounded-xl px-4 py-3 flex items-start gap-3">
+              <span className="text-base leading-none mt-0.5 shrink-0" aria-hidden="true">💡</span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-warning">
+                  {turf.nightChargeNotice?.trim()
+                    ? 'Night / Floodlight Charge Notice'
+                    : 'Night-time light usage note'}
+                </p>
+                <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
+                  {turf.nightChargeNotice?.trim()
+                    ? turf.nightChargeNotice.trim()
+                    : 'Night-time light usage charges may be taken by the arena owner for evening or night slots, payable directly at the venue if applicable.'}
+                </p>
+              </div>
+            </div>
+
             <DateTimePicker
               turfId={turf.id}
               pricePerHour={turf.pricePerHour}
               operatingHours={operatingHours}
               bookedHoursByDate={bookedHoursByDate}
               onSelectionChange={handleSelectionChange}
+              initialDate={selectedDate}
+              initialSlots={selectedSlots}
             />
           </div>
         )}
@@ -518,5 +553,14 @@ export default function TurfDetailPage({ params }: PageProps) {
 
       <Navbar />
     </>
+  );
+}
+
+export default function TurfDetailPage({ params }: PageProps) {
+  const { id } = use(params);
+  return (
+    <Suspense fallback={<SkeletonDetail />}>
+      <TurfDetailContent id={id} />
+    </Suspense>
   );
 }

@@ -38,6 +38,7 @@ interface TurfForm {
   pricePerHour: string;
   openHour: string;
   closeHour: string;
+  nightChargeNotice: string;
   sports: string[];
   amenities: { icon: string; label: string }[];
   images: string[];
@@ -58,6 +59,7 @@ const INITIAL_FORM: TurfForm = {
   pricePerHour: '',
   openHour: '6',
   closeHour: '23',
+  nightChargeNotice: '',
   sports: [],
   amenities: [],
   images: [],
@@ -113,6 +115,7 @@ export default function SetupTurfPage() {
             pricePerHour: String(data.turf.pricePerHour || ''),
             openHour: String(data.turf.openHour ?? 6),
             closeHour: String(data.turf.closeHour ?? 23),
+            nightChargeNotice: data.turf.nightChargeNotice || '',
             sports: Array.isArray(data.turf.sports) ? data.turf.sports : [],
             amenities: Array.isArray(data.turf.amenities) ? data.turf.amenities : [],
             images: Array.isArray(data.turf.images) ? data.turf.images : [],
@@ -300,6 +303,7 @@ export default function SetupTurfPage() {
         pricePerHour: Number(form.pricePerHour),
         openHour: Number(form.openHour),
         closeHour: Number(form.closeHour),
+        nightChargeNotice: form.nightChargeNotice.trim() || undefined,
         sports: form.sports,
         amenities: form.amenities,
         images: form.images,
@@ -703,6 +707,22 @@ export default function SetupTurfPage() {
                   💡 Preview: ₹{Number(form.pricePerHour).toLocaleString('en-IN')} / hr · {form.openHour}:00 – {form.closeHour}:00
                 </div>
               )}
+              <div className="pt-2 border-t border-border/60">
+                <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1">
+                  💡 Night / Floodlight Charge Notice (Optional)
+                </label>
+                <p className="text-[11px] text-text-muted mb-2">
+                  Shown to players above the timing selection interface.
+                </p>
+                <textarea
+                  rows={2}
+                  maxLength={300}
+                  value={form.nightChargeNotice}
+                  onChange={(e) => set('nightChargeNotice', e.target.value)}
+                  placeholder="e.g. Extra ₹100 or ₹200 will be charged after 6 PM / 7 PM for floodlight usage"
+                  className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none focus:border-accent transition-colors resize-none"
+                />
+              </div>
             </div>
 
             {/* Sports */}

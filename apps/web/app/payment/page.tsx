@@ -65,12 +65,13 @@ function PaymentContent() {
   useEffect(() => {
     if (!user && !turfId) return;
     if (!user) {
-      const slug = params.get('slug') || (turfName ? slugify(turfName) : turfId);
+      const currentQuery = params.toString();
+      const returnUrl = currentQuery ? `/payment?${currentQuery}` : '/payment';
       router.replace(
-        `/login?redirect=${encodeURIComponent(`/turfs/${slug}`)}`
+        `/login?redirect=${encodeURIComponent(returnUrl)}`
       );
     }
-  }, [user, turfId, turfName, params, router]);
+  }, [user, turfId, params, router]);
 
   // Guard: missing params
   if (!turfId || !date || slots.length === 0) {

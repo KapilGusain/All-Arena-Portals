@@ -9,6 +9,8 @@ interface DateTimePickerProps {
   operatingHours: { open: string; close: string };
   bookedHoursByDate: Record<string, number[]>;
   onSelectionChange: (date: string, slots: number[]) => void;
+  initialDate?: string;
+  initialSlots?: number[];
 }
 
 function parseHour(timeStr: string): number {
@@ -21,10 +23,18 @@ export default function DateTimePicker({
   operatingHours,
   bookedHoursByDate,
   onSelectionChange,
+  initialDate,
+  initialSlots,
 }: DateTimePickerProps) {
   const days = getNext14Days();
-  const [selectedDate, setSelectedDate] = useState(days[0].dateStr);
-  const [selectedSlots, setSelectedSlots] = useState<number[]>([]);
+  const [selectedDate, setSelectedDate] = useState(() =>
+    initialDate && days.some((d) => d.dateStr === initialDate)
+      ? initialDate
+      : days[0].dateStr
+  );
+  const [selectedSlots, setSelectedSlots] = useState<number[]>(() =>
+    initialSlots && initialSlots.length > 0 ? [...initialSlots].sort((a, b) => a - b) : []
+  );
   const dateStripRef = useRef<HTMLDivElement>(null);
 
   const openHour = parseHour(operatingHours.open);

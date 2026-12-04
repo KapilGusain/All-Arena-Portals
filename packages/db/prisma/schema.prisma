@@ -31,6 +31,7 @@ model Turf {
 
   openHour     Int      @default(6)
   closeHour    Int      @default(23)
+  nightChargeNotice String? @db.VarChar(300)
 
   // Stored as JSON strings for now
   // Example: ["Football", "Cricket"]

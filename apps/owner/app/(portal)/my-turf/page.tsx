@@ -36,6 +36,7 @@ interface TurfData {
   pricePerHour: number;
   openHour: number;
   closeHour: number;
+  nightChargeNotice: string | null;
   sports: string[];
   amenities: { icon: string; label: string }[];
   images: string[];
@@ -110,6 +111,7 @@ export default function MyTurfPage() {
           pricePerHour: Number(editTurf.pricePerHour),
           openHour: Number(editTurf.openHour),
           closeHour: Number(editTurf.closeHour),
+          nightChargeNotice: editTurf.nightChargeNotice,
           isActive: editTurf.isActive,
           sports: editTurf.sports,
           amenities: editTurf.amenities,
@@ -515,6 +517,25 @@ export default function MyTurfPage() {
                 />
               </div>
             </div>
+          </div>
+
+          {/* Night / Floodlight Charge Notice */}
+          <div className="bg-card border border-border rounded-xl p-4 space-y-2.5">
+            <div>
+              <div className="text-sm font-bold text-text-primary">💡 Night / Floodlight Charge Notice</div>
+              <p className="text-xs text-text-secondary mt-0.5">
+                Let players know if you charge extra for floodlights during evening/night slots. Shown above the time slot selector.
+              </p>
+            </div>
+            <textarea
+              rows={2}
+              maxLength={300}
+              disabled={!editMode}
+              value={display.nightChargeNotice ?? ''}
+              onChange={(e) => set('nightChargeNotice', e.target.value)}
+              placeholder="e.g. Extra ₹100 or ₹200 will be charged after 6 PM / 7 PM for floodlight usage"
+              className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none transition-colors disabled:opacity-60 focus:border-accent resize-none"
+            />
           </div>
 
           {/* Sports */}

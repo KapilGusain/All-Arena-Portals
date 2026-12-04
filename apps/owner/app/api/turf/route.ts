@@ -71,6 +71,7 @@ export async function POST(request: NextRequest) {
       pricePerHour,
       openHour,
       closeHour,
+      nightChargeNotice,
       sports,
       amenities,
       images,
@@ -124,6 +125,10 @@ export async function POST(request: NextRequest) {
         pricePerHour: Number(pricePerHour),
         openHour: openH,
         closeHour: closeH,
+        nightChargeNotice:
+          typeof nightChargeNotice === 'string' && nightChargeNotice.trim()
+            ? nightChargeNotice.trim().slice(0, 300)
+            : null,
         sports: JSON.stringify(Array.isArray(sports) ? sports : []),
         amenities: JSON.stringify(Array.isArray(amenities) ? amenities : []),
         images: JSON.stringify(Array.isArray(images) ? images : []),
@@ -272,6 +277,21 @@ export async function PATCH(request: NextRequest) {
 
     if (openHour >= closeHour) {
       return NextResponse.json({ error: 'Close hour must be greater than open hour' }, { status: 400 });
+    }
+
+    if (body.nightChargeNotice !== undefined) {
+      if (typeof body.nightChargeNotice === 'string') {
+        const trimmed = body.nightChargeNotice.trim();
+        if (trimmed.length > 300) {
+          return NextResponse.json(
+            { error: 'Night charge notice must be 300 characters or fewer' },
+            { status: 400 }
+          );
+        }
+        updateData.nightChargeNotice = trimmed || null;
+      } else {
+        updateData.nightChargeNotice = null;
+      }
     }
 
     if (body.images !== undefined) {

@@ -45,13 +45,20 @@ export default function BookingModal({
       : `${formatHour(sortedSlots[0])} – ${formatHour(sortedSlots[sortedSlots.length - 1] + 1)} (${sortedSlots.length} hrs)`;
 
   const turfSlug = turf.slug || slugify(turf.name) || turf.id;
+  const returnParams = new URLSearchParams({
+    tab: 'book',
+    date: selectedDate,
+    slots: sortedSlots.join(','),
+    book: '1',
+  });
+  const returnUrl = `/turfs/${turfSlug}?${returnParams.toString()}`;
 
   /*
   // ── To re-enable Razorpay Payment Portal in the future: ─────────────────
   // 1. Uncomment this function:
   function handleProceedToPayment() {
     if (!user) {
-      router.push(`/login?redirect=${encodeURIComponent(`/turfs/${turfSlug}`)}`);
+      router.push(`/login?redirect=${encodeURIComponent(returnUrl)}`);
       return;
     }
     const params = new URLSearchParams({
@@ -70,7 +77,7 @@ export default function BookingModal({
 
   async function handleConfirmBooking() {
     if (!user) {
-      router.push(`/login?redirect=${encodeURIComponent(`/turfs/${turfSlug}`)}`);
+      router.push(`/login?redirect=${encodeURIComponent(returnUrl)}`);
       return;
     }
 
@@ -162,13 +169,13 @@ export default function BookingModal({
               </p>
               <div className="flex gap-2">
                 <a
-                  href={`/login?redirect=${encodeURIComponent(`/turfs/${turfSlug}`)}`}
+                  href={`/login?redirect=${encodeURIComponent(returnUrl)}`}
                   className="px-3 py-1 bg-elevated border border-border rounded-lg text-white font-semibold hover:border-accent"
                 >
                   Sign In →
                 </a>
                 <a
-                  href={`/register?redirect=${encodeURIComponent(`/turfs/${turfSlug}`)}`}
+                  href={`/register?redirect=${encodeURIComponent(returnUrl)}`}
                   className="px-3 py-1 bg-accent/20 border border-accent/40 text-accent rounded-lg font-bold hover:bg-accent hover:text-white"
                 >
                   Register →

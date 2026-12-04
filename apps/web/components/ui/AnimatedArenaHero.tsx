@@ -194,19 +194,19 @@ export default function AnimatedArenaHero() {
         <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-text-secondary">
           {TRUST_POINTS.map((t) => (
             <li key={t} className="inline-flex items-center gap-1.5">
-              <span className="h-1 w-1 rounded-full bg-[#4CC38A]" />
+              <span className="h-2 w-2 rounded-full bg-[#4CC38A]" />
               {t}
             </li>
           ))}
         </ul>
 
         {/* Sports: football, cricket, pickleball + more */}
-        <div className="mt-9 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {/* <div className="mt-9 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {SPORTS.map((s) => (
             <SportTile key={s.key} sport={s} />
           ))}
           <MoreSportsTile />
-        </div>
+        </div> */}
       </div>
     </section>
   );
