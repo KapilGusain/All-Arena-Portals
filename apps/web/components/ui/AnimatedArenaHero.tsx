@@ -158,14 +158,13 @@ export default function AnimatedArenaHero() {
         <div className="mx-auto max-w-2xl text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-3 py-1 text-xs font-medium text-text-secondary">
             <span className="h-1.5 w-1.5 rounded-full bg-[#4CC38A]" />
-            Turfs &amp; courts, open for booking
+            Live slot availability, Book in seconds
           </span>
           <h1 className="mt-5 text-3xl font-semibold leading-tight tracking-tight text-text-primary sm:text-5xl">
-            Every game. <span className="text-accent">For EveryOne.</span>
+            Your Game. <span className="text-accent">Your Arena</span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-sm text-text-muted">
-            Book verified Sports Arenas. Find a venue near you, pick a slot and lock it in. No calls, no
-            back and forth.
+            Book verified Sports Arenas.<br/> No calls, no back and forth. Find a venue near you, pick a slot and lock it in.
           </p>
         </div>
 
@@ -178,7 +177,7 @@ export default function AnimatedArenaHero() {
             href="#all-turfs"
             className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-accent text-[#111312] font-display font-semibold text-sm hover:bg-[#FF6E73] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] no-underline"
           >
-            Browse turfs
+            Browse Arenas
             <ArrowRightIcon className="w-4 h-4" />
           </a>
           <Link

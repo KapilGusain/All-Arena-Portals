@@ -189,9 +189,9 @@ export default function HomePage() {
                 <h2 className="font-display text-xl font-medium text-text-primary">
                   Featured Arenas
                 </h2>
-                <span className="text-xs font-mono text-text-muted tabular-nums">
+                {/* <span className="text-xs font-mono text-text-muted tabular-nums">
                   {featuredTurfs.length} selected
-                </span>
+                </span> */}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {featuredTurfs.slice(0, 3).map((turf, i) => (
@@ -209,9 +209,9 @@ export default function HomePage() {
               <h2 className="font-display text-xl font-medium text-text-primary">
                 {query || cityFilter !== ALL ? 'Matching Arenas' : 'All Arenas'}
               </h2>
-              <span className="text-xs font-mono text-text-muted tabular-nums">
+              {/* <span className="text-xs font-mono text-text-muted tabular-nums">
                 {loading ? '…' : `${filtered.length} grounds`}
-              </span>
+              </span> */}
             </div>
 
             {/* Search & City filter */}
@@ -232,7 +232,7 @@ export default function HomePage() {
                   value={cityFilter}
                   onChange={(e) => setCityFilter(e.target.value)}
                   aria-label="Filter by city"
-                  className="h-9 px-3 rounded-lg bg-surface border border-border text-xs text-text-primary focus:outline-none focus:border-accent/60 cursor-pointer"
+                  className="h-9 px-2 rounded-lg bg-surface border border-border text-xs text-text-primary focus:outline-none focus:border-accent/60 cursor-pointer"
                 >
                   <option value={ALL}>All cities</option>
                   {cities.map((c) => (

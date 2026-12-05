@@ -189,7 +189,7 @@ export default function DateTimePicker({
                   aria-label={`${formatHour(hour)} to ${formatHour(hour + 1)}${booked ? ', Booked' : past ? ', Past' : selected ? ', Selected' : ', Available'}`}
                   id={`slot-${hour}`}
                 >
-                  <span className={`font-mono text-xs font-medium tabular-nums ${booked ? 'line-through' : ''}`}>
+                  <span className={`font-disply pt-1 text-xs font-medium tabular-nums ${booked ? 'line-through' : ''}`}>
                     {formatHour(hour)} – {formatHour(hour + 1)}
                   </span>
                   <span className={`text-[11px] ${booked ? 'text-danger' : selected ? 'text-accent font-medium' : 'text-text-muted'}`}>

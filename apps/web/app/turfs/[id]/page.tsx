@@ -70,12 +70,8 @@ function TurfDetailContent({ id }: { id: string }) {
   const paramTab = searchParams.get('tab');
   const paramBook = searchParams.get('book');
 
-  const initialDate =
-    paramDate && days.some((d) => d.dateStr === paramDate) ? paramDate : days[0].dateStr;
-  const initialSlots = paramSlots
-    ? paramSlots
-        .split(',')
-        .map((n) => Number(n))
+  const initialDate = paramDate && days.some((d) => d.dateStr === paramDate) ? paramDate : days[0].dateStr;
+  const initialSlots = paramSlots ? paramSlots.split(',').map((n) => Number(n))
         .filter((n) => Number.isInteger(n) && n >= 0 && n <= 23)
         .sort((a, b) => a - b)
     : [];
@@ -402,7 +398,7 @@ function TurfDetailContent({ id }: { id: string }) {
 
             {/* Turf Details */}
             <div className="space-y-3">
-              <h2 className="text-sm font-medium text-text-primary font-display">Turf details</h2>
+              <h2 className="text-sm font-medium text-text-secondary font-display">Arena details</h2>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {[
                   { label: 'Format', value: turf.size },
@@ -416,7 +412,7 @@ function TurfDetailContent({ id }: { id: string }) {
                     <div className="text-xs text-text-muted mb-1">
                       {label}
                     </div>
-                    <div className="text-sm font-medium text-text-primary font-mono tabular-nums">{value}</div>
+                    <div className="text-sm font-medium text-text-primary font-display tabular-nums">{value}</div>
                   </div>
                 ))}
               </div>
