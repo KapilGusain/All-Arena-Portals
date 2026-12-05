@@ -267,15 +267,16 @@ export default function MyTurfPage() {
   // No Turf
   if (!turf) {
     return (
-      <div className="p-4 md:p-6 max-w-3xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center">
-        <div className="text-6xl mb-4">🏟️</div>
-        <h1 className="font-display text-2xl font-extrabold text-text-primary mb-2">No Turf Yet</h1>
-        <p className="text-text-secondary text-sm mb-6">You haven&apos;t set up your turf yet. Let&apos;s get started!</p>
+      <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center space-y-3">
+        <h1 className="font-display text-2xl font-medium text-text-primary">No turf yet</h1>
+        <p className="text-text-secondary text-sm max-w-sm">
+          Set up your arena details to publish your ground on AllArena.
+        </p>
         <Link
           href="/setup-turf"
-          className="px-6 py-3 bg-accent text-white font-bold rounded-xl shadow-[0_4px_20px_rgba(255,90,95,0.3)] hover:bg-[#FF7A7F] transition-colors no-underline"
+          className="inline-flex items-center gap-2 h-10 px-4 bg-accent text-[#111312] font-display font-semibold text-xs rounded-lg hover:bg-[#FF6E73] no-underline"
         >
-          Set Up My Turf →
+          Set up turf
         </Link>
       </div>
     );
@@ -284,63 +285,72 @@ export default function MyTurfPage() {
   const display = editMode ? editTurf! : turf;
 
   return (
-    <div className="p-4 md:p-6 max-w-3xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto space-y-6">
       {/* ── Header ── */}
-      <div className="flex items-center justify-between mb-6 animate-fade-in-up">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-text-primary">My Turf</h1>
-          <div className="text-sm text-text-secondary mt-1">
+          <h1 className="font-display text-2xl md:text-3xl font-medium text-text-primary">
+            My turf
+          </h1>
+          <div className="text-xs text-text-secondary mt-1">
             {turf.city} · {turf.location}
           </div>
         </div>
         <div className="flex items-center gap-2">
           {saved && (
-            <span className="text-xs text-accent font-semibold bg-accent-subtle border border-border-accent px-3 py-1.5 rounded-full animate-scale-in">
-              ✅ Saved!
+            <span className="text-xs text-purple font-medium bg-purple-subtle border border-purple/30 px-3 py-1.5 rounded-md">
+              Saved
             </span>
           )}
           {error && (
-            <span className="text-xs text-danger font-semibold bg-danger-subtle border border-[rgba(255,82,82,0.2)] px-3 py-1.5 rounded-full">
-              ⚠️ {error}
+            <span className="text-xs text-danger font-medium bg-danger-subtle border border-danger/30 px-3 py-1.5 rounded-md">
+              {error}
             </span>
           )}
           {editMode ? (
             <>
               <button
+                type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="px-4 py-2 rounded-xl text-sm font-bold bg-accent text-white shadow-[0_4px_16px_rgba(255,90,95,0.3)] hover:bg-[#FF7A7F] disabled:opacity-50 transition-all duration-200"
+                className="h-9 px-4 rounded-lg text-xs font-semibold bg-accent text-[#111312] hover:bg-[#FF6E73] disabled:opacity-50 cursor-pointer"
               >
-                {saving ? '...' : '✓ Save Changes'}
+                {saving ? 'Saving…' : 'Save changes'}
               </button>
               <button
+                type="button"
                 onClick={cancelEdit}
-                className="px-3 py-2 rounded-xl text-sm font-semibold bg-elevated border border-border text-text-secondary hover:text-text-primary"
+                className="h-9 px-3 rounded-lg text-xs font-medium bg-elevated border border-border text-text-secondary hover:text-text-primary cursor-pointer"
               >
                 Cancel
               </button>
             </>
           ) : (
             <button
+              type="button"
               onClick={() => setEditMode(true)}
-              className="px-4 py-2 rounded-xl text-sm font-bold bg-elevated border border-border text-text-secondary hover:border-accent hover:text-accent transition-all duration-200"
+              className="h-9 px-4 rounded-lg text-xs font-medium bg-elevated border border-border text-text-primary hover:border-white/20 cursor-pointer"
             >
-              ✏️ Edit Turf
+              Edit turf
             </button>
           )}
         </div>
       </div>
 
       {/* ── Tab Switcher ── */}
-      <div className="flex gap-1 bg-surface border border-border rounded-xl p-1 mb-5 animate-fade-in-up delay-1">
+      <div className="inline-flex w-full sm:w-auto gap-1 bg-surface border border-border rounded-lg p-1">
         {(['details', 'photos', 'amenities'] as const).map((tab) => (
           <button
             key={tab}
+            type="button"
             onClick={() => setActiveTab(tab)}
-            className={`flex-1 py-2.5 px-3 rounded-lg text-sm font-bold capitalize transition-all duration-200 ${activeTab === tab ? 'bg-accent text-white' : 'bg-transparent text-text-secondary hover:text-text-primary'
-              }`}
+            className={`flex-1 sm:flex-none h-8 px-4 rounded-md text-xs font-medium capitalize cursor-pointer transition-[color,background-color] duration-150 ${
+              activeTab === tab
+                ? 'bg-elevated text-text-primary border border-border'
+                : 'bg-transparent text-text-secondary hover:text-text-primary border border-transparent'
+            }`}
           >
-            {tab === 'details' ? '📋 Details' : tab === 'photos' ? '📷 Photos' : '✨ Amenities'}
+            {tab}
           </button>
         ))}
       </div>
@@ -370,20 +380,20 @@ export default function MyTurfPage() {
           {/* Stats */}
           <div className="grid grid-cols-3 gap-3">
             {[
-              { label: 'Rating', value: `⭐ ${turf.rating.toFixed(1)}`, sub: `${turf.reviewCount} reviews` },
-              { label: 'Price / Hr', value: `₹${turf.pricePerHour.toLocaleString('en-IN')}`, sub: 'per hour' },
+              { label: 'Rating', value: turf.rating.toFixed(1), sub: `${turf.reviewCount} reviews` },
+              { label: 'Price / hr', value: `₹${turf.pricePerHour.toLocaleString('en-IN')}`, sub: 'per hour' },
               { label: 'Hours', value: `${turf.openHour}:00–${turf.closeHour}:00`, sub: 'operating hours' },
             ].map((stat) => (
-              <div key={stat.label} className="bg-card border border-border rounded-xl p-3 text-center">
-                <div className="font-display text-white font-bold">{stat.value}</div>
-                <div className="text-[10px] text-text-secondary mt-0.5">{stat.sub}</div>
+              <div key={stat.label} className="bg-card border border-border rounded-xl p-3.5 text-center">
+                <div className="font-mono text-text-primary font-medium tabular-nums">{stat.value}</div>
+                <div className="text-[11px] text-text-muted mt-0.5">{stat.sub}</div>
               </div>
             ))}
           </div>
 
           {/* Basic Info */}
           <div className="bg-card border border-border rounded-xl p-4 space-y-4">
-            <div className="text-sm font-bold text-text-primary mb-2">📌 Basic Information</div>
+            <div className="text-sm font-medium text-text-primary mb-2">Basic information</div>
             {[
               { label: 'Turf Name', key: 'name' as const, type: 'text', placeholder: 'e.g. Kickoff Arena' },
               { label: 'Tagline', key: 'tagline' as const, type: 'text', placeholder: 'e.g. Premium 5-a-side Football Turf' },

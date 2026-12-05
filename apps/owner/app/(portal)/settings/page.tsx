@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useOwnerAuth } from '@/lib/auth-context';
+import { AlertIcon, CheckIcon, EyeIcon, EyeOffIcon } from '@/components/Icons';
 
 function getPasswordStrength(pw: string): { score: number; label: string; color: string } {
   if (!pw) return { score: 0, label: '', color: '' };
@@ -20,7 +21,8 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
 export default function OwnerSettingsPage() {
   const { owner, refreshSession } = useOwnerAuth();
 
-  const [name, setName] = useState('');
+  const [nameOverride, setNameOverride] = useState<string | null>(null);
+  const name = nameOverride ?? owner?.name ?? '';
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [confirmPw, setConfirmPw] = useState('');
@@ -29,10 +31,6 @@ export default function OwnerSettingsPage() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
-
-  useEffect(() => {
-    if (owner?.name) setName(owner.name);
-  }, [owner]);
 
   const pwStrength = getPasswordStrength(newPw);
 
@@ -91,84 +89,95 @@ export default function OwnerSettingsPage() {
     .slice(0, 2) || 'OW';
 
   return (
-    <div className="p-4 md:p-6 max-w-2xl mx-auto space-y-6 animate-fade-in">
-      {/* Header */}
-      <div className="animate-fade-in-up">
-        <h1 className="font-display text-2xl md:text-3xl font-extrabold text-text-primary tracking-tight">
-          ⚙️ Settings
+    <div className="p-4 sm:p-6 lg:p-8 max-w-3xl mx-auto space-y-6">
+      <div className="pb-4 border-b border-border">
+        <h1 className="font-display text-2xl md:text-3xl font-medium text-text-primary">
+          Settings
         </h1>
-        <p className="text-sm text-text-secondary mt-1">
-          Manage your owner profile details, security, and account preferences.
+        <p className="text-xs text-text-secondary mt-1">
+          Manage your owner profile details and password.
         </p>
       </div>
 
       {/* Profile Card */}
-      <div className="bg-card border border-border rounded-2xl p-5 flex items-center gap-4 relative overflow-hidden shadow-lg animate-fade-in-up">
-        <div className="absolute -top-6 -right-6 w-24 h-24 bg-accent/10 rounded-full blur-xl pointer-events-none" />
-        <div className="w-14 h-14 rounded-2xl bg-accent/20 border-2 border-accent/40 text-accent font-display font-black text-xl flex items-center justify-center shrink-0 shadow-[0_0_16px_var(--color-accent-glow,rgba(255,90,95,0.2))]">
+      <div className="bg-card border border-border rounded-xl p-5 flex items-center gap-4">
+        <div className="w-12 h-12 rounded-xl bg-elevated border border-border text-text-primary font-display font-medium text-base flex items-center justify-center shrink-0">
           {initials}
         </div>
-        <div className="min-w-0">
-          <p className="font-display font-extrabold text-text-primary text-lg truncate leading-tight">
+        <div className="min-w-0 flex-1">
+          <p className="font-display font-medium text-text-primary text-base truncate leading-tight">
             {owner.name}
           </p>
-          <div className="flex flex-col gap-0.5 mt-1">
-            <span className="text-xs text-text-secondary truncate">✉️ {owner.email}</span>
-            <span className="text-xs text-text-secondary font-mono">📞 +91 {owner.phone}</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-text-secondary">
+            <span className="truncate">{owner.email}</span>
+            <span className="font-mono tabular-nums">+91 {owner.phone}</span>
           </div>
         </div>
         <span
-          className={`ml-auto text-xs font-bold px-2.5 py-1 rounded-full border shrink-0 ${owner.status === 'APPROVED'
-              ? 'bg-accent/10 text-accent border-accent/30'
+          className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md border shrink-0 ${
+            owner.status === 'APPROVED'
+              ? 'bg-purple-subtle text-purple border-purple/30'
               : owner.status === 'PENDING'
-                ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                : 'bg-red-500/10 text-red-400 border-red-500/30'
-            }`}
+              ? 'bg-elevated text-warning border-border'
+              : 'bg-danger-subtle text-danger border-danger/30'
+          }`}
         >
-          {owner.status === 'APPROVED' ? '✓ Verified' : owner.status}
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              owner.status === 'APPROVED'
+                ? 'bg-purple'
+                : owner.status === 'PENDING'
+                ? 'bg-warning'
+                : 'bg-danger'
+            }`}
+            aria-hidden="true"
+          />
+          {owner.status === 'APPROVED' ? 'Verified' : owner.status}
         </span>
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSave} className="bg-card border border-border rounded-2xl p-5 md:p-6 space-y-5 shadow-lg">
-        <h3 className="font-display font-bold text-text-primary text-base">Edit Profile</h3>
+      <form onSubmit={handleSave} className="bg-card border border-border rounded-xl p-5 space-y-4">
+        <h3 className="font-display font-medium text-text-primary text-base">Edit profile</h3>
 
         {msg && (
           <div
-            className={`p-3.5 rounded-xl text-xs sm:text-sm border flex items-center gap-2.5 ${msg.type === 'ok'
-                ? 'bg-accent/10 border-accent/30 text-accent'
-                : 'bg-red-500/10 border-red-500/30 text-red-400'
-              }`}
+            className={`p-3 rounded-lg text-xs border flex items-center gap-2 ${
+              msg.type === 'ok'
+                ? 'bg-purple-subtle border-purple/30 text-purple'
+                : 'bg-danger-subtle border-danger/30 text-danger'
+            }`}
           >
-            <span className="shrink-0">{msg.type === 'ok' ? '✓' : '⚠️'}</span>
+            {msg.type === 'ok' ? (
+              <CheckIcon className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertIcon className="w-4 h-4 shrink-0" />
+            )}
             <span>{msg.text}</span>
           </div>
         )}
 
-        {/* Name */}
         <div>
-          <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-            Full Name <span className="text-accent">*</span>
+          <label className="block text-xs font-medium text-text-secondary mb-1.5">
+            Full name
           </label>
           <input
             type="text"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => setNameOverride(e.target.value)}
             required
-            className="w-full bg-elevated border border-border rounded-xl px-4 py-3 text-sm text-text-primary outline-none focus:border-accent transition-colors placeholder:text-text-muted"
+            className="w-full h-11 bg-surface border border-border rounded-lg px-3.5 text-sm text-text-primary outline-none focus:border-accent/60 placeholder:text-text-muted"
           />
         </div>
 
-        {/* Password Section */}
-        <div className="border-t border-border/60 pt-5">
-          <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-4">
-            Change Password <span className="text-text-muted normal-case font-normal">(optional)</span>
+        <div className="border-t border-border pt-4 space-y-4">
+          <p className="text-xs font-medium text-text-secondary">
+            Change password <span className="text-text-muted font-normal">(optional)</span>
           </p>
 
-          {/* Current password */}
-          <div className="mb-4">
-            <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-              Current Password
+          <div>
+            <label className="block text-xs text-text-secondary mb-1.5">
+              Current password
             </label>
             <div className="relative">
               <input
@@ -176,63 +185,64 @@ export default function OwnerSettingsPage() {
                 value={currentPw}
                 onChange={(e) => setCurrentPw(e.target.value)}
                 placeholder="Required if updating password"
-                className="w-full bg-elevated border border-border rounded-xl px-4 py-3 pr-11 text-sm text-text-primary outline-none focus:border-accent transition-colors placeholder:text-text-muted"
+                className="w-full h-11 bg-surface border border-border rounded-lg px-3.5 pr-10 text-sm text-text-primary outline-none focus:border-accent/60 placeholder:text-text-muted"
               />
               <button
                 type="button"
                 onClick={() => setShowCurrent((p) => !p)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                aria-label={showCurrent ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary cursor-pointer bg-transparent border-none p-0"
               >
-                {showCurrent ? '🙈' : '👁️'}
+                {showCurrent ? <EyeOffIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
               </button>
             </div>
           </div>
 
-          {/* New password */}
-          <div className="mb-4">
-            <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-              New Password
+          <div>
+            <label className="block text-xs text-text-secondary mb-1.5">
+              New password
             </label>
             <div className="relative">
               <input
                 type={showNew ? 'text' : 'password'}
                 value={newPw}
                 onChange={(e) => setNewPw(e.target.value)}
-                placeholder="Min 8 characters"
-                className="w-full bg-elevated border border-border rounded-xl px-4 py-3 pr-11 text-sm text-text-primary outline-none focus:border-accent transition-colors placeholder:text-text-muted"
+                placeholder="Minimum 8 characters"
+                className="w-full h-11 bg-surface border border-border rounded-lg px-3.5 pr-10 text-sm text-text-primary outline-none focus:border-accent/60 placeholder:text-text-muted"
               />
               <button
                 type="button"
                 onClick={() => setShowNew((p) => !p)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                aria-label={showNew ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary cursor-pointer bg-transparent border-none p-0"
               >
-                {showNew ? '🙈' : '👁️'}
+                {showNew ? <EyeOffIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
               </button>
             </div>
             {newPw.length > 0 && (
-              <div className="mt-2">
-                <div className="flex gap-1 mb-1">
+              <div className="mt-2 space-y-1">
+                <div className="flex gap-1">
                   {[1, 2, 3, 4, 5].map((n) => (
                     <div
                       key={n}
-                      className="h-1 flex-1 rounded-full transition-all duration-300"
+                      className="h-1 flex-1 rounded-full transition-colors duration-150"
                       style={{
-                        backgroundColor: n <= pwStrength.score ? pwStrength.color : 'rgba(255,255,255,0.08)',
+                        backgroundColor:
+                          n <= pwStrength.score ? pwStrength.color : 'rgba(237,237,237,0.08)',
                       }}
                     />
                   ))}
                 </div>
-                <p className="text-[11px] font-semibold" style={{ color: pwStrength.color }}>
+                <p className="text-[11px] font-medium" style={{ color: pwStrength.color }}>
                   Strength: {pwStrength.label}
                 </p>
               </div>
             )}
           </div>
 
-          {/* Confirm password */}
           <div>
-            <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-              Confirm New Password
+            <label className="block text-xs text-text-secondary mb-1.5">
+              Confirm new password
             </label>
             <div className="relative">
               <input
@@ -240,19 +250,21 @@ export default function OwnerSettingsPage() {
                 value={confirmPw}
                 onChange={(e) => setConfirmPw(e.target.value)}
                 placeholder="Re-enter new password"
-                className={`w-full bg-elevated border rounded-xl px-4 py-3 pr-11 text-sm text-text-primary outline-none focus:border-accent transition-colors placeholder:text-text-muted ${confirmPw && confirmPw !== newPw ? 'border-red-500' : 'border-border'
-                  }`}
+                className={`w-full h-11 bg-surface border rounded-lg px-3.5 pr-10 text-sm text-text-primary outline-none focus:border-accent/60 placeholder:text-text-muted ${
+                  confirmPw && confirmPw !== newPw ? 'border-danger' : 'border-border'
+                }`}
               />
               <button
                 type="button"
                 onClick={() => setShowConfirm((p) => !p)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary cursor-pointer bg-transparent border-none p-0"
               >
-                {showConfirm ? '🙈' : '👁️'}
+                {showConfirm ? <EyeOffIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
               </button>
             </div>
             {confirmPw && confirmPw !== newPw && (
-              <p className="text-[11px] text-red-400 mt-1">Passwords do not match</p>
+              <p className="text-[11px] text-danger mt-1">Passwords do not match</p>
             )}
           </div>
         </div>
@@ -260,37 +272,31 @@ export default function OwnerSettingsPage() {
         <button
           type="submit"
           disabled={loading || !name.trim()}
-          className="w-full py-3 bg-accent hover:bg-[#FF7A7F] text-white font-display font-bold text-sm rounded-xl transition-all shadow-[0_4px_20px_rgba(255,90,95,0.25)] disabled:opacity-50 cursor-pointer"
+          className="w-full h-11 bg-accent hover:bg-[#FF6E73] text-[#111312] font-display font-semibold text-sm rounded-lg disabled:opacity-50 cursor-pointer"
         >
-          {loading ? 'Saving...' : 'Save Profile Changes'}
+          {loading ? 'Saving…' : 'Save changes'}
         </button>
       </form>
 
       {/* Read-only info */}
-      <div className="bg-card border border-border rounded-2xl p-5 shadow-md">
-        <h4 className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-3">
-          Account Info (Read-only)
+      <div className="bg-card border border-border rounded-xl p-5 space-y-3">
+        <h4 className="text-xs font-medium text-text-secondary">
+          Account information
         </h4>
-        <div className="space-y-2.5 text-sm">
+        <div className="divide-y divide-border text-xs">
           {[
-            { label: 'Email Address', value: owner.email, icon: '✉️' },
-            { label: 'Phone Number', value: `+91 ${owner.phone}`, icon: '📞' },
-            { label: 'Account Status', value: owner.status, icon: '🛡️' },
-          ].map(({ label, value, icon }) => (
-            <div
-              key={label}
-              className="flex items-center justify-between py-2 border-b border-border/40 last:border-0"
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-sm">{icon}</span>
-                <span className="text-text-muted text-xs">{label}</span>
-              </div>
-              <span className="text-text-primary font-medium text-xs sm:text-sm">{value}</span>
+            { label: 'Email address', value: owner.email },
+            { label: 'Phone number', value: `+91 ${owner.phone}` },
+            { label: 'Account status', value: owner.status },
+          ].map(({ label, value }) => (
+            <div key={label} className="flex items-center justify-between py-2.5 gap-4">
+              <span className="text-text-secondary">{label}</span>
+              <span className="text-text-primary font-medium font-mono">{value}</span>
             </div>
           ))}
         </div>
-        <p className="text-[11px] text-text-muted mt-3">
-          To update registered email or mobile number, please contact administrative support.
+        <p className="text-[11px] text-text-muted">
+          To update your registered email or mobile number, contact support.
         </p>
       </div>
     </div>
