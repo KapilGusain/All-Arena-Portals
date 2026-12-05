@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useOwnerAuth } from '@/lib/auth-context';
 import Link from 'next/link';
+import { useOwnerAuth } from '@/lib/auth-context';
 import { getSocket } from '@/lib/socket';
+import { ArrowRightIcon, LockIcon } from '@/components/Icons';
 
 function getNext14Days() {
   const days = [];
@@ -15,7 +16,7 @@ function getNext14Days() {
     days.push({
       dateStr,
       label: d.getDate().toString(),
-      dayLabel: d.toLocaleDateString('en-IN', { weekday: 'short' }).toUpperCase(),
+      dayLabel: d.toLocaleDateString('en-IN', { weekday: 'short' }),
       isToday: i === 0,
     });
   }
@@ -127,15 +128,17 @@ export default function SlotsPage() {
   // No turf state
   if (!turfLoading && !turfInfo) {
     return (
-      <div className="p-4 md:p-6 max-w-3xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center">
-        <div className="text-6xl mb-4">🗓️</div>
-        <h1 className="font-display text-2xl font-extrabold text-text-primary mb-2">No Turf Found</h1>
-        <p className="text-text-secondary text-sm mb-6">Set up your turf first to manage slots.</p>
+      <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center space-y-3">
+        <h1 className="font-display text-2xl font-medium text-text-primary">No turf found</h1>
+        <p className="text-text-secondary text-sm max-w-sm">
+          Set up your arena first to manage hourly slots.
+        </p>
         <Link
           href="/setup-turf"
-          className="px-6 py-3 bg-accent text-white font-bold rounded-xl hover:bg-[#FF7A7F] transition-colors no-underline"
+          className="inline-flex items-center gap-2 h-10 px-4 bg-accent text-[#111312] font-display font-semibold text-xs rounded-lg hover:bg-[#FF6E73] no-underline"
         >
-          Set Up My Turf →
+          <span>Set up turf</span>
+          <ArrowRightIcon className="w-3.5 h-3.5" />
         </Link>
       </div>
     );
@@ -201,82 +204,95 @@ export default function SlotsPage() {
   };
 
   return (
-    <div className="p-4 md:p-6 max-w-3xl mx-auto relative">
-      {/* Realtime Toast Banner */}
+    <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6 relative">
       {realtimeToast && (
-        <div className="fixed top-4 right-4 z-50 bg-accent text-white font-extrabold text-sm py-3 px-5 rounded-2xl shadow-[0_8px_30px_rgba(255,90,95,0.4)] border border-white/20 animate-bounce flex items-center gap-2">
-          <span>⚡</span>
+        <div className="fixed top-4 right-4 z-50 bg-elevated text-text-primary font-medium text-xs py-2.5 px-4 rounded-lg border border-border flex items-center gap-2">
+          <span className="w-1.5 h-1.5 rounded-full bg-purple" aria-hidden="true" />
           <span>{realtimeToast}</span>
         </div>
       )}
 
-      <div className="mb-6 animate-fade-in-up">
-        <h1 className="font-display text-2xl md:text-3xl font-extrabold text-text-primary">Slot Management</h1>
-        <div className="text-sm text-text-secondary mt-1">
-          {turfInfo!.name} · Block or unblock time slots
-        </div>
+      <div className="pb-4 border-b border-border">
+        <h1 className="font-display text-2xl md:text-3xl font-medium text-text-primary">
+          Slot management
+        </h1>
+        <p className="text-xs text-text-secondary mt-1">
+          {turfInfo!.name} · Block or unblock hourly slots
+        </p>
       </div>
 
       {/* Date Picker */}
-      <div className="mb-5 animate-fade-in-up delay-1">
-        <div className="text-xs font-bold text-text-muted uppercase tracking-wider mb-3">Select Date</div>
-        <div className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="space-y-3">
+        <div className="text-xs font-medium text-text-secondary">Select date</div>
+        <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {days.map((day) => {
             const isActive = selectedDate === day.dateStr;
             return (
               <button
                 key={day.dateStr}
+                type="button"
                 onClick={() => setSelectedDate(day.dateStr)}
-                className={`shrink-0 flex flex-col items-center justify-center w-13 h-17 rounded-xl border-2 transition-all duration-200 gap-0.5 px-3 py-2 ${
+                className={`shrink-0 flex flex-col items-center justify-center w-14 h-18 rounded-xl border transition-[color,background-color,border-color] duration-150 gap-1 px-2 cursor-pointer ${
                   isActive
-                    ? 'bg-accent border-accent text-white shadow-[0_4px_16px_rgba(255,90,95,0.3)]'
-                    : 'bg-elevated border-border text-text-primary hover:border-accent'
+                    ? 'bg-accent-subtle border-accent text-text-primary'
+                    : 'bg-surface border-border text-text-secondary hover:border-white/20 hover:text-text-primary'
                 }`}
               >
-                <span className={`text-[10px] font-bold tracking-wider ${isActive ? 'text-white/70' : 'text-text-muted'}`}>{day.dayLabel}</span>
-                <span className={`font-display text-[20px] font-extrabold leading-none ${isActive ? 'text-black' : 'text-text-primary'}`}>{day.label}</span>
-                {day.isToday && <span className={`text-[9px] font-bold ${isActive ? 'text-black/70' : 'text-accent'}`}>TODAY</span>}
+                <span className="text-[10px] font-medium text-text-muted">{day.dayLabel}</span>
+                <span className={`font-mono text-lg font-medium leading-none tabular-nums ${isActive ? 'text-accent' : 'text-text-primary'}`}>
+                  {day.label}
+                </span>
+                {day.isToday && (
+                  <span className="text-[9px] font-medium text-text-secondary">Today</span>
+                )}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Summary Chips */}
-      <div className="flex gap-2 mb-4 flex-wrap animate-fade-in-up delay-2">
-        <div className="flex items-center gap-1.5 bg-accent-subtle border border-border-accent text-accent px-3 py-1.5 rounded-full text-xs font-semibold">
-          <div className="w-2 h-2 rounded-sm bg-accent" /> {availableCount} Available
+      {/* Summary & Bulk Actions */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex gap-2 flex-wrap">
+          <div className="inline-flex items-center gap-1.5 bg-purple-subtle border border-purple/30 text-purple px-3 py-1.5 rounded-md text-xs font-medium tabular-nums">
+            <span className="w-1.5 h-1.5 rounded-full bg-purple" aria-hidden="true" />
+            {availableCount} available
+          </div>
+          <div className="inline-flex items-center gap-1.5 bg-danger-subtle border border-danger/30 text-danger px-3 py-1.5 rounded-md text-xs font-medium tabular-nums">
+            <span className="w-1.5 h-1.5 rounded-full bg-danger" aria-hidden="true" />
+            {bookedHours.length} booked
+          </div>
+          <div className="inline-flex items-center gap-1.5 bg-surface border border-border text-warning px-3 py-1.5 rounded-md text-xs font-medium tabular-nums">
+            <span className="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true" />
+            {blockedHours.length} blocked
+          </div>
         </div>
-        <div className="flex items-center gap-1.5 bg-danger-subtle border border-[rgba(255,82,82,0.2)] text-danger px-3 py-1.5 rounded-full text-xs font-semibold">
-          <div className="w-2 h-2 rounded-sm bg-danger" /> {bookedHours.length} Booked
-        </div>
-        <div className="flex items-center gap-1.5 bg-[rgba(255,215,64,0.08)] border border-[rgba(255,215,64,0.2)] text-warning px-3 py-1.5 rounded-full text-xs font-semibold">
-          <div className="w-2 h-2 rounded-sm bg-warning" /> {blockedHours.length} Blocked
-        </div>
-      </div>
 
-      {/* Bulk Actions */}
-      <div className="flex gap-2 mb-4 animate-fade-in-up delay-2">
-        <button
-          onClick={blockAll}
-          className="flex-1 py-2 px-3 rounded-lg bg-[rgba(255,215,64,0.08)] border border-[rgba(255,215,64,0.2)] text-warning text-xs font-bold hover:bg-[rgba(255,215,64,0.15)] transition-colors"
-        >
-          🔒 Block All Available
-        </button>
-        <button
-          onClick={unblockAll}
-          className="flex-1 py-2 px-3 rounded-lg bg-accent-subtle border border-border-accent text-accent text-xs font-bold hover:bg-[rgba(255,90,95,0.15)] transition-colors"
-        >
-          🔓 Unblock All
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={blockAll}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-surface border border-border text-text-secondary hover:text-text-primary hover:border-white/20 text-xs font-medium cursor-pointer"
+          >
+            <LockIcon className="w-3.5 h-3.5" />
+            <span>Block all available</span>
+          </button>
+          <button
+            type="button"
+            onClick={unblockAll}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-elevated border border-border text-text-primary hover:border-white/20 text-xs font-medium cursor-pointer"
+          >
+            Unblock all
+          </button>
+        </div>
       </div>
 
       {/* Slot Grid */}
-      <div className="animate-fade-in-up delay-3">
-        <div className="text-xs font-bold text-text-muted uppercase tracking-wider mb-3">
-          {formatDate(selectedDate)} · Tap to block/unblock
+      <div className="space-y-3">
+        <div className="text-xs font-medium text-text-secondary">
+          {formatDate(selectedDate)} · Click a slot to block or unblock
         </div>
-        <div className="grid grid-cols-3 md:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
           {hours.map((hour) => {
             const isBooked = bookedHours.includes(hour);
             const isBlocked = blockedHours.includes(hour);
@@ -285,28 +301,39 @@ export default function SlotsPage() {
             return (
               <button
                 key={hour}
+                type="button"
                 onClick={() => toggleBlock(hour)}
                 disabled={isBooked || loading || isBusy}
-                className={`relative flex flex-col items-center justify-center py-3 px-2 rounded-xl border-[1.5px] transition-all duration-200 min-h-[72px] gap-1 ${
+                className={`relative flex flex-col items-center justify-center py-3 px-2.5 rounded-xl border transition-[color,background-color,border-color] duration-150 min-h-20 gap-1 ${
                   isBooked
-                    ? 'bg-danger-subtle border-[rgba(255,82,82,0.3)] cursor-not-allowed opacity-70'
+                    ? 'bg-danger-subtle border-danger/30 cursor-not-allowed opacity-75'
                     : isBlocked
-                    ? 'bg-[rgba(255,215,64,0.06)] border-[rgba(255,215,64,0.3)] cursor-pointer hover:opacity-80'
-                    : 'bg-elevated border-border cursor-pointer hover:border-accent hover:bg-accent-subtle'
+                    ? 'bg-surface border-warning/40 cursor-pointer hover:border-warning'
+                    : 'bg-card border-border cursor-pointer hover:border-white/20 hover:bg-elevated/60'
                 }`}
               >
                 {isBusy ? (
-                  <span className="inline-block w-5 h-5 border-2 border-accent/30 border-t-accent rounded-full animate-[spin_0.7s_linear_infinite]" />
+                  <span className="inline-block w-4 h-4 border-2 border-accent/30 border-t-accent rounded-full animate-[spin_0.7s_linear_infinite]" />
                 ) : (
                   <>
-                    <span className={`font-display text-[13px] font-bold leading-tight ${isBooked ? 'text-danger' : isBlocked ? 'text-warning' : 'text-text-primary'}`}>
+                    <span
+                      className={`font-mono text-xs font-medium tabular-nums ${
+                        isBooked ? 'text-danger line-through' : isBlocked ? 'text-warning' : 'text-text-primary'
+                      }`}
+                    >
                       {formatHour(hour)}
                     </span>
-                    <span className={`text-[9px] font-semibold tracking-wide uppercase ${isBooked ? 'text-danger' : isBlocked ? 'text-warning' : 'text-text-muted'}`}>
-                      {isBooked ? '🔴 Booked' : isBlocked ? '🔒 Blocked' : '✅ Open'}
+                    <span
+                      className={`text-[11px] ${
+                        isBooked ? 'text-danger' : isBlocked ? 'text-warning' : 'text-purple'
+                      }`}
+                    >
+                      {isBooked ? 'Booked' : isBlocked ? 'Blocked' : 'Open'}
                     </span>
                     {!isBooked && !isBlocked && (
-                      <span className="text-[10px] text-accent-dim font-semibold">₹{PRICE_PER_HOUR.toLocaleString('en-IN')}</span>
+                      <span className="font-mono text-[11px] text-text-muted tabular-nums">
+                        ₹{PRICE_PER_HOUR.toLocaleString('en-IN')}
+                      </span>
                     )}
                   </>
                 )}

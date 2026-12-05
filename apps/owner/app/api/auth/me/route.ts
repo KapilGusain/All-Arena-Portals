@@ -3,13 +3,26 @@ import prisma from '@/lib/prisma';
 import { verifyOwnerToken } from '@/lib/jwt';
 import { CACHE_TTL, cacheGet, cacheKeys, cacheSet } from '@turf/cache';
 
+function unauthorizedResponse(clearCookie: boolean) {
+  const res = NextResponse.json({ owner: null });
+  if (clearCookie) {
+    res.cookies.set('owner_auth_token', '', {
+      httpOnly: true,
+      sameSite: 'lax',
+      maxAge: 0,
+      path: '/',
+    });
+  }
+  return res;
+}
+
 export async function GET(request: NextRequest) {
+  const token = request.cookies.get('owner_auth_token')?.value;
   try {
-    const token = request.cookies.get('owner_auth_token')?.value;
-    if (!token) return NextResponse.json({ owner: null });
+    if (!token) return unauthorizedResponse(false);
 
     const payload = verifyOwnerToken(token);
-    if (!payload?.ownerId) return NextResponse.json({ owner: null });
+    if (!payload?.ownerId) return unauthorizedResponse(true);
 
     const sessionKey = cacheKeys.ownerSession(payload.ownerId);
     let owner = await cacheGet<{
@@ -40,16 +53,17 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    if (!owner) return NextResponse.json({ owner: null });
+    if (!owner) return unauthorizedResponse(true);
 
     if (payload.tokenVersion !== undefined && owner.tokenVersion !== payload.tokenVersion) {
-      return NextResponse.json({ owner: null });
+      return unauthorizedResponse(true);
     }
 
     const { tokenVersion, ...safeOwner } = owner;
+    void tokenVersion;
     return NextResponse.json({ owner: safeOwner, token: token || null });
   } catch (err) {
     console.error('[GET /api/auth/me (owner)]', err);
-    return NextResponse.json({ owner: null });
+    return unauthorizedResponse(Boolean(token));
   }
 }

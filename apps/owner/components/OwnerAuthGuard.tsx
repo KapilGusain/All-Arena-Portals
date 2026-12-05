@@ -18,18 +18,15 @@ export default function OwnerAuthGuard({ children }: { children: React.ReactNode
     }
   }, [owner, loading, router]);
 
-  if (loading) {
+  if (loading || !owner) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-base text-text-secondary text-sm">
-        <div className="flex items-center gap-2">
-          <span className="animate-spin text-accent">⚽</span> Loading portal...
+        <div className="flex items-center gap-2.5">
+          <span className="w-4 h-4 rounded-full border-2 border-border border-t-accent animate-spin" aria-hidden="true" />
+          <span>{loading ? 'Loading portal…' : 'Redirecting to sign in…'}</span>
         </div>
       </div>
     );
-  }
-
-  if (!owner) {
-    return null;
   }
 
   // Check if the current page requires an approved turf or owner

@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-12-04T15:44:36.786Z",
+        "reason": "HTML email templates require email-safe system fonts like Arial for client compatibility"
+      }
+    ]
+  }
+}

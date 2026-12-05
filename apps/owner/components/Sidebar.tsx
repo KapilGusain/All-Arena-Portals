@@ -1,23 +1,42 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useState, type ComponentType, type SVGProps } from 'react';
 import { FaObjectGroup } from 'react-icons/fa';
 import { useOwnerAuth } from '@/lib/auth-context';
-import { useRouter } from 'next/navigation';
 import HelpSupportButton from './HelpSupportButton';
+import {
+  CalendarIcon,
+  CloseIcon,
+  DashboardIcon,
+  DollarIcon,
+  ListIcon,
+  LogOutIcon,
+  MenuIcon,
+  SettingsIcon,
+  TurfIcon,
+} from './Icons';
 
-const NAV_ITEMS_ALWAYS = [
-  { href: '/dashboard', icon: '📊', label: 'Dashboard' },
-  { href: '/settings', icon: '⚙️', label: 'Settings' },
+interface NavItem {
+  href: string;
+  icon: ComponentType<SVGProps<SVGSVGElement> & { size?: number }>;
+  label: string;
+  shortLabel: string;
+}
+
+const NAV_ITEMS_BASIC: NavItem[] = [
+  { href: '/dashboard', icon: DashboardIcon, label: 'Dashboard', shortLabel: 'Home' },
+  { href: '/settings', icon: SettingsIcon, label: 'Settings', shortLabel: 'Settings' },
 ];
 
-const NAV_ITEMS_TURF = [
-  { href: '/my-turf', icon: '🏟️', label: 'My Turf' },
-  { href: '/slots', icon: '🗓️', label: 'Slot Management' },
-  { href: '/bookings', icon: '📋', label: 'Bookings' },
-  { href: '/earnings', icon: '💰', label: 'Earnings' },
+const NAV_ITEMS_APPROVED: NavItem[] = [
+  { href: '/dashboard', icon: DashboardIcon, label: 'Dashboard', shortLabel: 'Home' },
+  { href: '/my-turf', icon: TurfIcon, label: 'My turf', shortLabel: 'Turf' },
+  { href: '/slots', icon: CalendarIcon, label: 'Slot management', shortLabel: 'Slots' },
+  { href: '/bookings', icon: ListIcon, label: 'Bookings', shortLabel: 'Bookings' },
+  { href: '/earnings', icon: DollarIcon, label: 'Earnings', shortLabel: 'Earnings' },
+  { href: '/settings', icon: SettingsIcon, label: 'Settings', shortLabel: 'Settings' },
 ];
 
 export default function Sidebar() {
@@ -27,104 +46,106 @@ export default function Sidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-  // Determine which nav items to show based on owner approval status or turf approval status
-  const turfApproved = owner?.turfs?.some((t) => t.approvalStatus === 'APPROVED') || owner?.turfs?.[0]?.approvalStatus === 'APPROVED';
+  const turfApproved =
+    owner?.turfs?.some((t) => t.approvalStatus === 'APPROVED') ||
+    owner?.turfs?.[0]?.approvalStatus === 'APPROVED';
   const isApproved = owner?.status === 'APPROVED' || turfApproved;
-  const NAV_ITEMS = isApproved
-    ? [
-        { href: '/dashboard', icon: '📊', label: 'Dashboard' },
-        { href: '/my-turf', icon: '🏟️', label: 'My Turf' },
-        { href: '/slots', icon: '🗓️', label: 'Slot Management' },
-        { href: '/bookings', icon: '📋', label: 'Bookings' },
-        { href: '/earnings', icon: '💰', label: 'Earnings' },
-        { href: '/settings', icon: '⚙️', label: 'Settings' },
-      ]
-    : [
-        { href: '/dashboard', icon: '📊', label: 'Dashboard' },
-        { href: '/settings', icon: '⚙️', label: 'Settings' },
-      ];
+  const navItems = isApproved ? NAV_ITEMS_APPROVED : NAV_ITEMS_BASIC;
 
   const handleLogout = async () => {
     await logout();
     router.push('/login');
   };
 
-  const NavLinks = () => (
+  const renderNavContent = () => (
     <>
       {/* Logo */}
-      <div className="flex items-center gap-3 px-5 py-5 border-b border-[rgba(255,255,255,0.06)]">
-        <div className="w-9 h-9 rounded-xl bg-accent flex items-center justify-center text-white font-display font-black text-[25px] shadow-[0_0_20px_rgba(255,90,95,0.3)]">
+      <div className="flex items-center gap-2.5 px-4 py-4 border-b border-border">
+        <div className="w-8 h-8 rounded-lg bg-elevated border border-border text-accent flex items-center justify-center text-base shrink-0">
           <FaObjectGroup />
         </div>
         <div>
-          <div className="font-display font-bold text-text-primary text-sm leading-none">AllArena</div>
-          <div className="text-[10px] text-text-secondary tracking-wider uppercase mt-0.5">Owner Portal</div>
+          <div className="font-display font-semibold text-text-primary text-sm leading-none">
+            AllArena
+          </div>
+          <div className="text-[11px] text-text-muted mt-1 leading-none">
+            Owner portal
+          </div>
         </div>
       </div>
 
       {/* Nav items */}
-      <nav className="flex-1 p-3 space-y-1">
-        {NAV_ITEMS.map((item) => {
-          const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+      <nav className="flex-1 p-3 space-y-1" aria-label="Owner navigation">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive =
+            pathname === item.href ||
+            (item.href !== '/dashboard' && pathname.startsWith(item.href));
           return (
             <Link
               key={item.href}
               href={item.href}
               onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 group no-underline ${isActive
-                ? 'bg-accent-subtle text-accent border border-border-accent shadow-[0_0_12px_rgba(255,90,95,0.1)]'
-                : 'text-text-secondary hover:bg-elevated hover:text-text-primary border border-transparent'
-                }`}
+              className={`flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13px] font-medium transition-[color,background-color,border-color] duration-150 no-underline ${
+                isActive
+                  ? 'bg-elevated text-text-primary border border-border'
+                  : 'text-text-secondary hover:bg-elevated/50 hover:text-text-primary border border-transparent'
+              }`}
+              aria-current={isActive ? 'page' : undefined}
             >
-              <span className={`text-lg transition-transform duration-200 ${isActive ? '' : 'group-hover:scale-110'}`}>
-                {item.icon}
-              </span>
-              <span>{item.label}</span>
-              {isActive && (
-                <div className="ml-auto w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_6px_rgba(255,90,95,0.8)]" />
-              )}
+              <Icon
+                className={`w-4 h-4 shrink-0 ${
+                  isActive ? 'text-accent' : 'text-text-muted'
+                }`}
+              />
+              <span className="truncate">{item.label}</span>
             </Link>
           );
         })}
       </nav>
 
-      {/* Bottom: Profile + Support + Logout */}
-      <div className="p-4 border-t border-[rgba(255,255,255,0.06)] space-y-2">
-        <HelpSupportButton className="w-full justify-center rounded-xl py-2" />
+      {/* Bottom: Support + Profile + Logout */}
+      <div className="p-3 border-t border-border space-y-2">
+        <HelpSupportButton className="w-full justify-center rounded-lg h-9" />
         {owner ? (
           <>
-            {/* Profile Card */}
-            <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-elevated border border-border">
-              <div className="w-8 h-8 rounded-full bg-accent/20 text-accent font-bold text-sm flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-card border border-border">
+              <div className="w-7 h-7 rounded-md bg-elevated border border-border text-text-primary font-medium text-xs flex items-center justify-center shrink-0">
                 {owner.name ? owner.name[0].toUpperCase() : 'O'}
               </div>
-              <div className="flex-1 overflow-hidden">
-                <div className="text-xs font-semibold text-text-primary truncate">{owner.name}</div>
-                <div className="text-[10px] text-text-secondary truncate">{owner.email || owner.phone}</div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs font-medium text-text-primary truncate">
+                  {owner.name}
+                </div>
+                <div className="text-[11px] text-text-muted truncate font-mono">
+                  {owner.email || owner.phone}
+                </div>
               </div>
             </div>
 
-            {/* Logout Button */}
             {!showLogoutConfirm ? (
               <button
                 id="btn-logout"
+                type="button"
                 onClick={() => setShowLogoutConfirm(true)}
-                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-text-secondary border border-border bg-elevated hover:border-red-500/40 hover:text-red-400 hover:bg-red-500/5 transition-all duration-200 cursor-pointer"
+                className="w-full h-9 flex items-center justify-center gap-2 px-3 rounded-lg text-xs font-medium text-text-secondary border border-border bg-transparent hover:text-text-primary hover:bg-elevated cursor-pointer"
               >
-                <span>🚪</span>
-                <span>Logout</span>
+                <LogOutIcon className="w-3.5 h-3.5" />
+                <span>Sign out</span>
               </button>
             ) : (
               <div className="flex gap-1.5">
                 <button
+                  type="button"
                   onClick={handleLogout}
-                  className="flex-1 py-2 rounded-xl text-xs font-bold bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 transition-all cursor-pointer"
+                  className="flex-1 h-9 rounded-lg text-xs font-medium bg-danger-subtle border border-danger/30 text-danger hover:bg-danger/20 cursor-pointer"
                 >
-                  Yes, Logout
+                  Confirm
                 </button>
                 <button
+                  type="button"
                   onClick={() => setShowLogoutConfirm(false)}
-                  className="flex-1 py-2 rounded-xl text-xs font-semibold bg-elevated border border-border text-text-secondary hover:text-text-primary transition-all cursor-pointer"
+                  className="flex-1 h-9 rounded-lg text-xs font-medium bg-elevated border border-border text-text-secondary hover:text-text-primary cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -134,9 +155,9 @@ export default function Sidebar() {
         ) : (
           <Link
             href="/login"
-            className="flex items-center justify-center w-full py-2 bg-accent/10 border border-accent/30 text-accent rounded-lg text-xs font-bold no-underline"
+            className="flex items-center justify-center w-full h-9 bg-elevated border border-border text-text-primary rounded-lg text-xs font-medium no-underline hover:border-white/20"
           >
-            Login as Owner
+            Sign in as owner
           </Link>
         )}
       </div>
@@ -146,38 +167,44 @@ export default function Sidebar() {
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-60 shrink-0 bg-surface border-r border-[rgba(255,255,255,0.06)] min-h-screen sticky top-0">
-        <NavLinks />
+      <aside className="hidden md:flex flex-col w-60 shrink-0 bg-surface border-r border-border min-h-screen sticky top-0">
+        {renderNavContent()}
       </aside>
 
       {/* Mobile Top Bar */}
-      <div className="md:hidden sticky top-0 z-50 flex items-center justify-between px-4 py-3 bg-[rgba(22,27,34,0.95)] backdrop-blur-md border-b border-[rgba(255,255,255,0.06)]">
+      <div className="md:hidden sticky top-0 z-50 h-14 flex items-center justify-between px-4 bg-base/95 backdrop-blur-md border-b border-border">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center text-white font-display font-black shadow-[0_0_16px_rgba(255,90,95,0.3)]">
-            <FaObjectGroup size={14} />
+          <div className="w-8 h-8 rounded-lg bg-elevated border border-border text-accent flex items-center justify-center text-base">
+            <FaObjectGroup />
           </div>
           <div>
-            <div className="font-display font-bold text-text-primary text-sm leading-none">AllArena</div>
-            <div className="text-[9px] text-text-secondary tracking-wider uppercase mt-0.5">Owner Portal</div>
+            <div className="font-display font-semibold text-text-primary text-sm leading-none">
+              AllArena
+            </div>
+            <div className="text-[10px] text-text-muted mt-0.5 leading-none">
+              Owner portal
+            </div>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <HelpSupportButton compact />
-          {/* Mobile Logout */}
           <button
             id="btn-logout-mobile"
+            type="button"
             onClick={handleLogout}
-            className="text-text-secondary hover:text-red-400 text-xs px-2 py-1.5 rounded-lg bg-elevated border border-border hover:border-red-500/40 transition-all font-semibold"
-            title="Logout"
+            className="inline-flex items-center gap-1.5 text-text-secondary hover:text-text-primary text-xs h-8 px-2.5 rounded-lg bg-elevated border border-border font-medium cursor-pointer"
+            title="Sign out"
           >
-            🚪 Logout
+            <LogOutIcon className="w-3.5 h-3.5" />
+            <span>Sign out</span>
           </button>
           <button
+            type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="w-9 h-9 flex items-center justify-center rounded-lg bg-elevated border border-border text-text-primary"
+            className="w-8 h-8 flex items-center justify-center rounded-lg bg-elevated border border-border text-text-primary cursor-pointer"
             aria-label="Toggle menu"
           >
-            {mobileOpen ? '✕' : '☰'}
+            {mobileOpen ? <CloseIcon className="w-4 h-4" /> : <MenuIcon className="w-4 h-4" />}
           </button>
         </div>
       </div>
@@ -186,31 +213,35 @@ export default function Sidebar() {
       {mobileOpen && (
         <>
           <div
-            className="md:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40 animate-fade-in"
+            className="md:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="md:hidden fixed top-0 left-0 h-full w-65 bg-surface border-r border-[rgba(255,255,255,0.06)] z-50 flex flex-col animate-slide-in-left">
-            <NavLinks />
+          <aside className="md:hidden fixed top-0 left-0 h-full w-64 bg-surface border-r border-border z-50 flex flex-col">
+            {renderNavContent()}
           </aside>
         </>
       )}
 
       {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[rgba(22,27,34,0.95)] backdrop-blur-md border-t border-[rgba(255,255,255,0.06)] flex items-center justify-around px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 z-40">
-        {NAV_ITEMS.map((item) => {
-          const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+      <nav
+        className="md:hidden fixed bottom-0 left-0 right-0 bg-surface/95 backdrop-blur-md border-t border-border flex items-center justify-around px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 z-40"
+        aria-label="Mobile navigation"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive =
+            pathname === item.href ||
+            (item.href !== '/dashboard' && pathname.startsWith(item.href));
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-0.5 p-2 rounded-lg transition-all duration-200 no-underline ${isActive ? 'text-accent' : 'text-text-secondary hover:text-text-secondary'}`}
+              className={`flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg transition-colors duration-150 no-underline ${
+                isActive ? 'text-text-primary' : 'text-text-muted hover:text-text-secondary'
+              }`}
             >
-              <span className={`text-xl transition-transform duration-200 ${isActive ? 'scale-110' : ''}`}>
-                {item.icon}
-              </span>
-              <span className={`text-[9px] font-semibold tracking-wide uppercase ${isActive ? 'text-accent' : 'text-text-secondary'}`}>
-                {item.label.split(' ')[0]}
-              </span>
+              <Icon className={`w-4 h-4 ${isActive ? 'text-accent' : ''}`} />
+              <span className="text-[11px] font-medium">{item.shortLabel}</span>
             </Link>
           );
         })}
