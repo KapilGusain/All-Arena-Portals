@@ -71,11 +71,11 @@ const statusConfig: Record<string, { dot: string; badge: string; label: string }
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { owner, refreshSession } = useOwnerAuth();
+  const { owner, activeTurfId, refreshSession } = useOwnerAuth();
   const ownerId = owner?.id;
   const [bookings, setBookings] = useState<BookingFromAPI[]>([]);
   const [loading, setLoading] = useState(true);
-  const [turf, setTurf] = useState<TurfData | null | undefined>(undefined);
+  const [allTurfs, setAllTurfs] = useState<TurfData[]>([]);
   const [realtimeToast, setRealtimeToast] = useState<string | null>(null);
 
   const refreshSessionRef = useRef(refreshSession);
@@ -83,13 +83,13 @@ export default function DashboardPage() {
     refreshSessionRef.current = refreshSession;
   }, [refreshSession]);
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (signal?: AbortSignal) => {
     if (!ownerId) return;
     setLoading(true);
     try {
       const [turfRes, meRes] = await Promise.all([
-        fetch(`/api/turf?ownerId=${ownerId}`),
-        fetch('/api/auth/me'),
+        fetch('/api/turf?all=true', { signal }),
+        fetch('/api/auth/me', { signal }),
       ]);
 
       let latestOwnerStatus: string | undefined;
@@ -102,51 +102,47 @@ export default function DashboardPage() {
       }
 
       const turfData = await turfRes.json();
-      const fetchedTurf: TurfData | null = turfData.turf
-        ? {
-            id: turfData.turf.id,
-            name: turfData.turf.name,
-            slug: turfData.turf.slug,
-            approvalStatus: turfData.turf.approvalStatus,
-            isActive: turfData.turf.isActive,
-          }
-        : null;
-      setTurf(fetchedTurf);
-
-      if (fetchedTurf) {
-        refreshSessionRef.current({
-          turfs: [
-            {
-              id: fetchedTurf.id,
-              name: fetchedTurf.name,
-              slug: fetchedTurf.slug,
-              approvalStatus: fetchedTurf.approvalStatus,
-              isActive: fetchedTurf.isActive,
-            },
-          ],
-        });
-      }
+      const fetchedTurfs: TurfData[] = Array.isArray(turfData.turfs)
+        ? turfData.turfs.map((t: TurfData) => ({
+            id: t.id,
+            name: t.name,
+            slug: t.slug,
+            approvalStatus: t.approvalStatus,
+            isActive: t.isActive,
+          }))
+        : [];
+      setAllTurfs(fetchedTurfs);
 
       const isApprovedStatus =
-        fetchedTurf?.approvalStatus === 'APPROVED' || latestOwnerStatus === 'APPROVED';
+        fetchedTurfs.some((t) => t.approvalStatus === 'APPROVED') ||
+        latestOwnerStatus === 'APPROVED';
 
       if (isApprovedStatus) {
-        const res = await fetch(`/api/bookings?ownerId=${ownerId}`);
+        const bookingsUrl = activeTurfId
+          ? `/api/bookings?turfId=${encodeURIComponent(activeTurfId)}`
+          : '/api/bookings';
+        const res = await fetch(bookingsUrl, { signal });
         const d = await res.json();
-        setBookings(d.bookings ?? []);
+        if (!signal?.aborted) {
+          setBookings(d.bookings ?? []);
+        }
+      } else {
+        setBookings([]);
       }
-    } catch (err) {
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') return;
       console.error(err);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
-  }, [ownerId]);
+  }, [ownerId, activeTurfId]);
 
   useEffect(() => {
-    const id = setTimeout(() => {
-      void fetchData();
-    }, 0);
-    return () => clearTimeout(id);
+    const controller = new AbortController();
+    void fetchData(controller.signal);
+    return () => controller.abort();
   }, [fetchData]);
 
   useEffect(() => {
@@ -155,15 +151,18 @@ export default function DashboardPage() {
     getSocketToken().then((token) => {
       socket.emit('join_owner_room', { ownerId, token: token || undefined });
     });
-    if (turf?.id) socket.emit('join_turf_room', turf.id);
+    const roomTurfIds = allTurfs.map((t) => t.id);
+    roomTurfIds.forEach((tid) => socket.emit('join_turf_room', tid));
 
     const handleNewBooking = (newBooking: BookingFromAPI) => {
-      setBookings((prev) => [
-        newBooking,
-        ...prev.filter((b) => b.id !== newBooking.id && b.bookingRef !== newBooking.bookingRef),
-      ]);
+      if (!activeTurfId || newBooking.turfId === activeTurfId) {
+        setBookings((prev) => [
+          newBooking,
+          ...prev.filter((b) => b.id !== newBooking.id && b.bookingRef !== newBooking.bookingRef),
+        ]);
+      }
       setRealtimeToast(
-        `New booking from ${newBooking.userName} (${newBooking.bookingRef}) · ${formatCurrency(
+        `New booking${newBooking.turf?.name ? ` at ${newBooking.turf.name}` : ''} from ${newBooking.userName} (${newBooking.bookingRef}) · ${formatCurrency(
           newBooking.totalAmount
         )}`
       );
@@ -175,18 +174,23 @@ export default function DashboardPage() {
     return () => {
       socket.off('booking_created', handleNewBooking);
       socket.emit('leave_owner_room', ownerId);
-      if (turf?.id) socket.emit('leave_turf_room', turf.id);
+      roomTurfIds.forEach((tid) => socket.emit('leave_turf_room', tid));
     };
-  }, [ownerId, turf?.id]);
+  }, [ownerId, activeTurfId, allTurfs]);
 
   if (!owner) return null;
 
-  const currentTurf = turf || owner?.turfs?.[0];
+  const turfsList = allTurfs.length > 0 ? allTurfs : owner?.turfs ?? [];
+  const currentTurf =
+    (activeTurfId ? turfsList.find((t) => t.id === activeTurfId) : undefined) ||
+    turfsList.find((t) => t.approvalStatus === 'APPROVED') ||
+    turfsList[0];
   const turfApprovalStatus = currentTurf?.approvalStatus;
-  const isApproved = turfApprovalStatus === 'APPROVED' || owner?.status === 'APPROVED';
+  const isApproved =
+    turfsList.some((t) => t.approvalStatus === 'APPROVED') || owner?.status === 'APPROVED';
   const isPending = turfApprovalStatus === 'PENDING_REVIEW' && !isApproved;
   const isRejected = turfApprovalStatus === 'REJECTED' && !isApproved;
-  const noTurf = turf === null && (!owner?.turfs || owner.turfs.length === 0);
+  const noTurf = !loading && turfsList.length === 0;
 
   const webBaseUrl =
     process.env.NEXT_PUBLIC_WEB_URL ||
@@ -252,7 +256,7 @@ export default function DashboardPage() {
                 )}
               </div>
               <div
-                className="font-display font-medium text-text-primary text-sm sm:text-base truncate max-w-56"
+                className="font-display font-medium text-text-primary text-sm truncate max-w-56"
                 title={currentTurf.name}
               >
                 {currentTurf.name}
@@ -319,7 +323,7 @@ export default function DashboardPage() {
               Arena registration under review
             </h2>
             <p className="text-sm text-text-secondary">
-              Your request to list <span className="font-medium text-text-primary">{turf?.name}</span> is pending verification. This usually takes 1–2 business days.
+              Your request to list <span className="font-medium text-text-primary">{currentTurf?.name}</span> is pending verification. This usually takes 1–2 business days.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-2">
               <span className="inline-flex items-center gap-1.5 h-9 px-3 bg-surface border border-border rounded-lg text-text-secondary text-xs font-medium">
@@ -328,7 +332,7 @@ export default function DashboardPage() {
               </span>
               <button
                 type="button"
-                onClick={() => router.push('/setup-turf')}
+                onClick={() => router.push(currentTurf?.id ? `/setup-turf?turfId=${currentTurf.id}` : '/setup-turf')}
                 className="inline-flex items-center gap-1.5 h-9 px-3 bg-elevated border border-border rounded-lg text-text-primary text-xs font-medium hover:border-white/20 cursor-pointer"
               >
                 Edit request
@@ -349,12 +353,12 @@ export default function DashboardPage() {
               Arena registration rejected
             </h2>
             <p className="text-sm text-text-secondary">
-              Your registration for <span className="font-medium text-text-primary">{turf?.name}</span> was not approved. Update your details and resubmit.
+              Your registration for <span className="font-medium text-text-primary">{currentTurf?.name}</span> was not approved. Update your details and resubmit.
             </p>
             <div className="pt-2">
               <button
                 type="button"
-                onClick={() => router.push('/setup-turf')}
+                onClick={() => router.push(currentTurf?.id ? `/setup-turf?turfId=${currentTurf.id}` : '/setup-turf')}
                 className="inline-flex items-center gap-2 h-10 px-4 bg-accent text-[#111312] font-display font-semibold text-xs rounded-lg hover:bg-[#FF6E73] cursor-pointer"
               >
                 Edit and resubmit

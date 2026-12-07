@@ -67,7 +67,7 @@ const INITIAL_FORM: TurfForm = {
 
 export default function SetupTurfPage() {
   const router = useRouter();
-  const { owner, loading: authLoading, refreshSession } = useOwnerAuth();
+  const { owner, loading: authLoading, refreshAuth } = useOwnerAuth();
   const [step, setStep] = useState<Step>(1);
   const [form, setForm] = useState<TurfForm>(INITIAL_FORM);
   const [imageUrl, setImageUrl] = useState('');
@@ -88,13 +88,25 @@ export default function SetupTurfPage() {
       return;
     }
 
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const isNewMode = params?.get('mode') === 'new';
+    const targetTurfId = params?.get('turfId');
+
+    if (isNewMode) {
+      setLoadingInitial(false);
+      return;
+    }
+
     async function loadExistingTurf() {
       try {
-        const res = await fetch(`/api/turf?ownerId=${owner?.id}`);
+        const url = targetTurfId
+          ? `/api/turf?turfId=${encodeURIComponent(targetTurfId)}`
+          : `/api/turf?ownerId=${owner?.id}`;
+        const res = await fetch(url);
         const data = await res.json();
         if (data.turf) {
-          // If already approved, redirect to dashboard
-          if (data.turf.approvalStatus === 'APPROVED') {
+          // If already approved and no specific turfId was requested, redirect to dashboard
+          if (data.turf.approvalStatus === 'APPROVED' && !targetTurfId) {
             router.replace('/dashboard');
             return;
           }
@@ -334,18 +346,8 @@ export default function SetupTurfPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to submit arena registration');
 
-      // Update session with turf
-      refreshSession({
-        turfs: [
-          {
-            id: data.turf.id,
-            name: data.turf.name,
-            slug: data.turf.slug,
-            approvalStatus: 'PENDING_REVIEW',
-            isActive: false,
-          },
-        ],
-      });
+      // Refresh full owner session so all turfs remain in sync
+      await refreshAuth();
 
       setSubmitted(true);
     } catch (err: unknown) {

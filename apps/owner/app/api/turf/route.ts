@@ -1,7 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { authenticateOwner } from '@/lib/auth-guard';
-import { cacheDel, cacheKeys, invalidateTurfCache } from '@turf/cache';
+import { cacheDel, cacheKeys, invalidateAdminStats, invalidateTurfCache } from '@turf/cache';
+
+function parseTurfRecord<T extends { images: string; amenities: string; sports: string }>(turf: T) {
+  return {
+    ...turf,
+    images: JSON.parse(turf.images),
+    amenities: JSON.parse(turf.amenities),
+    sports: JSON.parse(turf.sports),
+  };
+}
 
 function generateSlug(text: string): string {
   if (!text) return '';
@@ -16,30 +25,44 @@ function generateSlug(text: string): string {
     .replace(/-+$/, '');
 }
 
-// GET /api/turf — get the authenticated owner's turf details
+// GET /api/turf — get the authenticated owner's turf(s)
+// Supports ?turfId=<id> for a specific turf or ?all=true for all turfs
 export async function GET(request: NextRequest) {
   const auth = await authenticateOwner(request, { requireApproved: false });
   if (!auth.success) return auth.response;
 
   const ownerId = auth.owner.ownerId;
+  const { searchParams } = new URL(request.url);
+  const turfId = searchParams.get('turfId');
+  const all = searchParams.get('all') === 'true';
 
   try {
-    const turf = await prisma.turf.findFirst({
+    if (turfId) {
+      const turf = await prisma.turf.findFirst({
+        where: { id: turfId, ownerId },
+      });
+
+      if (!turf) {
+        return NextResponse.json({ error: 'Turf not found' }, { status: 404 });
+      }
+
+      return NextResponse.json({ turf: parseTurfRecord(turf) });
+    }
+
+    const turfs = await prisma.turf.findMany({
       where: { ownerId },
       orderBy: { createdAt: 'asc' },
     });
 
-    if (!turf) {
-      return NextResponse.json({ turf: null });
+    const parsedTurfs = turfs.map(parseTurfRecord);
+
+    if (all) {
+      return NextResponse.json({ turfs: parsedTurfs });
     }
 
     return NextResponse.json({
-      turf: {
-        ...turf,
-        images: JSON.parse(turf.images),
-        amenities: JSON.parse(turf.amenities),
-        sports: JSON.parse(turf.sports),
-      },
+      turf: parsedTurfs[0] ?? null,
+      turfs: parsedTurfs,
     });
   } catch (err) {
     console.error('[GET /api/turf]', err);
@@ -93,59 +116,71 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Maximum 8 images allowed per turf' }, { status: 400 });
     }
 
-    // Check owner doesn't already have an APPROVED turf (can still have a pending one)
-    const existing = await prisma.turf.findFirst({ where: { ownerId } });
-    if (existing && existing.approvalStatus === 'APPROVED') {
-      return NextResponse.json({ error: 'Your turf is already approved. Use PATCH to update.' }, { status: 409 });
-    }
-    if (existing && existing.approvalStatus === 'PENDING_REVIEW') {
-      return NextResponse.json({ error: 'A registration request is already pending review. Use PATCH to update.' }, { status: 409 });
-    }
-
-    let slug = generateSlug(name) || `turf-${Date.now().toString().slice(-6)}`;
+    const baseSlug = generateSlug(name) || `turf-${Date.now().toString().slice(-6)}`;
+    let slug = baseSlug;
     const slugCollision = await prisma.turf.findUnique({ where: { slug } });
     if (slugCollision) {
-      slug = `${slug}-${Date.now().toString().slice(-4)}`;
+      slug = `${baseSlug}-${Date.now().toString().slice(-4)}`;
     }
 
-    const turf = await prisma.turf.create({
-      data: {
-        name: name.trim(),
-        slug,
-        tagline: tagline?.trim() || null,
-        location: location.trim(),
-        city: city.trim(),
-        address: address?.trim() || null,
-        mapUrl: mapUrl?.trim() || null,
-        description: description?.trim() || null,
-        surface: surface.trim(),
-        size: size?.trim() || '5-a-side',
-        dimensions: dimensions?.trim() || null,
-        capacity: capacity?.trim() || null,
-        pricePerHour: Number(pricePerHour),
-        openHour: openH,
-        closeHour: closeH,
-        nightChargeNotice:
-          typeof nightChargeNotice === 'string' && nightChargeNotice.trim()
-            ? nightChargeNotice.trim().slice(0, 300)
-            : null,
-        sports: JSON.stringify(Array.isArray(sports) ? sports : []),
-        amenities: JSON.stringify(Array.isArray(amenities) ? amenities : []),
-        images: JSON.stringify(Array.isArray(images) ? images : []),
-        isActive: false,
-        approvalStatus: 'PENDING_REVIEW',
-        ownerId,
-      },
-    });
+    const createData = {
+      name: name.trim(),
+      tagline: tagline?.trim() || null,
+      location: location.trim(),
+      city: city.trim(),
+      address: address?.trim() || null,
+      mapUrl: mapUrl?.trim() || null,
+      description: description?.trim() || null,
+      surface: surface.trim(),
+      size: size?.trim() || '5-a-side',
+      dimensions: dimensions?.trim() || null,
+      capacity: capacity?.trim() || null,
+      pricePerHour: Number(pricePerHour),
+      openHour: openH,
+      closeHour: closeH,
+      nightChargeNotice:
+        typeof nightChargeNotice === 'string' && nightChargeNotice.trim()
+          ? nightChargeNotice.trim().slice(0, 300)
+          : null,
+      sports: JSON.stringify(Array.isArray(sports) ? sports : []),
+      amenities: JSON.stringify(Array.isArray(amenities) ? amenities : []),
+      images: JSON.stringify(Array.isArray(images) ? images : []),
+      isActive: false,
+      approvalStatus: 'PENDING_REVIEW' as const,
+      ownerId,
+    };
+
+    // Retry on concurrent slug collision (Prisma P2002)
+    let turf;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        turf = await prisma.turf.create({
+          data: { ...createData, slug },
+        });
+        break;
+      } catch (createErr: unknown) {
+        const isUniqueErr =
+          typeof createErr === 'object' &&
+          createErr !== null &&
+          'code' in createErr &&
+          (createErr as { code?: string }).code === 'P2002';
+        if (!isUniqueErr || attempt === 2) throw createErr;
+        slug = `${baseSlug}-${Date.now().toString().slice(-4)}-${Math.random().toString(36).slice(2, 5)}`;
+      }
+    }
+
+    if (!turf) {
+      return NextResponse.json({ error: 'Failed to create turf' }, { status: 500 });
+    }
+
+    await Promise.all([
+      cacheDel(cacheKeys.ownerSession(ownerId)),
+      invalidateAdminStats(),
+    ]);
 
     return NextResponse.json({
       success: true,
-      turf: {
-        ...turf,
-        images: JSON.parse(turf.images),
-        amenities: JSON.parse(turf.amenities),
-        sports: JSON.parse(turf.sports),
-      },
+      turf: parseTurfRecord(turf),
     });
   } catch (err) {
     console.error('[POST /api/turf]', err);
@@ -316,6 +351,11 @@ export async function PATCH(request: NextRequest) {
         return NextResponse.json({ error: 'Sports must be an array' }, { status: 400 });
       }
       updateData.sports = JSON.stringify(body.sports);
+    }
+
+    // Allow owner to toggle active status on an already-approved turf
+    if (typeof body.isActive === 'boolean' && existing.approvalStatus === 'APPROVED') {
+      updateData.isActive = body.isActive;
     }
 
     // Allow owner to re-submit a rejected turf for review

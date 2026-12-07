@@ -22,6 +22,11 @@ export interface SendOtpResponse {
 interface OwnerAuthContextType {
   owner: OwnerSession | null;
   loading: boolean;
+  /** Currently selected turf ID, or null for "All Arenas" */
+  activeTurfId: string | null;
+  setActiveTurfId: (id: string | null) => void;
+  /** Resolved single turf ID for single-turf pages (Slots, Edit Turf) */
+  resolvedTurfId: string | null;
 
   /** Step 1 of registration: create account + send OTP */
   register: (name: string, email: string, phone: string, password: string) => Promise<{ email: string }>;
@@ -45,10 +50,55 @@ interface OwnerAuthContextType {
 
 const OwnerAuthContext = createContext<OwnerAuthContextType | undefined>(undefined);
 const STORAGE_KEY = 'turf_owner_session';
+const ACTIVE_TURF_KEY_PREFIX = 'turf_owner_active_turf_';
 
 export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
   const [owner, setOwner] = useState<OwnerSession | null>(null);
   const [loading, setLoading] = useState(true);
+  const [activeTurfId, setActiveTurfIdState] = useState<string | null>(null);
+
+  // Sync activeTurfId from localStorage whenever owner changes
+  useEffect(() => {
+    if (!owner) {
+      setActiveTurfIdState(null);
+      return;
+    }
+    const turfs = owner.turfs ?? [];
+    if (turfs.length === 0) {
+      setActiveTurfIdState(null);
+      return;
+    }
+    const key = `${ACTIVE_TURF_KEY_PREFIX}${owner.id}`;
+    const stored = typeof window !== 'undefined' ? localStorage.getItem(key) : null;
+    if (stored === 'ALL' && turfs.length > 1) {
+      setActiveTurfIdState(null);
+      return;
+    }
+    if (stored && turfs.some((t) => t.id === stored)) {
+      setActiveTurfIdState(stored);
+      return;
+    }
+    // Default: if 1 turf, select it; if multiple, default to "All Arenas" (null)
+    setActiveTurfIdState(turfs.length === 1 ? turfs[0].id : null);
+  }, [owner]);
+
+  const setActiveTurfId = useCallback(
+    (id: string | null) => {
+      setActiveTurfIdState(id);
+      if (owner && typeof window !== 'undefined') {
+        const key = `${ACTIVE_TURF_KEY_PREFIX}${owner.id}`;
+        localStorage.setItem(key, id === null ? 'ALL' : id);
+      }
+    },
+    [owner]
+  );
+
+  const resolvedTurfId =
+    activeTurfId && owner?.turfs?.some((t) => t.id === activeTurfId)
+      ? activeTurfId
+      : owner?.turfs?.find((t) => t.approvalStatus === 'APPROVED')?.id ??
+        owner?.turfs?.[0]?.id ??
+        null;
 
   // ── Restore session ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -209,7 +259,21 @@ export function OwnerAuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <OwnerAuthContext.Provider
-      value={{ owner, loading, register, verifyRegistrationOtp, loginWithPassword, sendOtp, verifyOtp, logout, refreshSession, refreshAuth }}
+      value={{
+        owner,
+        loading,
+        activeTurfId,
+        setActiveTurfId,
+        resolvedTurfId,
+        register,
+        verifyRegistrationOtp,
+        loginWithPassword,
+        sendOtp,
+        verifyOtp,
+        logout,
+        refreshSession,
+        refreshAuth,
+      }}
     >
       {children}
     </OwnerAuthContext.Provider>

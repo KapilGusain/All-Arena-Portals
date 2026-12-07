@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useOwnerAuth } from '@/lib/auth-context';
 import { getSocket } from '@/lib/socket';
@@ -42,7 +42,7 @@ interface TurfInfo {
 }
 
 export default function SlotsPage() {
-  const { owner } = useOwnerAuth();
+  const { owner, resolvedTurfId } = useOwnerAuth();
   const ownerId = owner?.id;
   const [turfInfo, setTurfInfo] = useState<TurfInfo | null>(null);
   const [turfLoading, setTurfLoading] = useState(true);
@@ -51,18 +51,32 @@ export default function SlotsPage() {
   const [bookedHours, setBookedHours] = useState<number[]>([]);
   const [blockedHours, setBlockedHours] = useState<number[]>([]);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
+  const [bulkAction, setBulkAction] = useState<'blocking' | 'unblocking' | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const activeSelectionRef = useRef({ turfId: resolvedTurfId, date: selectedDate });
+  useEffect(() => {
+    activeSelectionRef.current = { turfId: resolvedTurfId, date: selectedDate };
+  }, [resolvedTurfId, selectedDate]);
 
   const days = getNext14Days();
 
-  // Load turf info from DB (to get openHour, closeHour, pricePerHour, id)
-  // Dep: ownerId (stable string) — NOT the full owner object
+  // Load selected turf info from DB (with AbortController to avoid stale updates on rapid switch)
   useEffect(() => {
-    if (!ownerId) return;
+    if (!ownerId || !resolvedTurfId) {
+      setTurfInfo(null);
+      setTurfLoading(false);
+      return;
+    }
+    const controller = new AbortController();
     setTurfLoading(true);
-    fetch(`/api/turf?ownerId=${ownerId}`)
+    setBookedHours([]);
+    setBlockedHours([]);
+    fetch(`/api/turf?turfId=${encodeURIComponent(resolvedTurfId)}`, { signal: controller.signal })
       .then((r) => r.json())
       .then((d) => {
+        if (controller.signal.aborted) return;
         if (d.turf) {
           setTurfInfo({
             id: d.turf.id,
@@ -71,30 +85,43 @@ export default function SlotsPage() {
             pricePerHour: d.turf.pricePerHour,
             name: d.turf.name,
           });
+        } else {
+          setTurfInfo(null);
         }
       })
-      .catch(console.error)
-      .finally(() => setTurfLoading(false));
-  }, [ownerId]);
+      .catch((err) => {
+        if (err?.name !== 'AbortError') console.error(err);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setTurfLoading(false);
+      });
+    return () => controller.abort();
+  }, [ownerId, resolvedTurfId]);
 
   const [realtimeToast, setRealtimeToast] = useState<string | null>(null);
 
-  const fetchSlots = useCallback(async () => {
+  const fetchSlots = useCallback(async (signal?: AbortSignal) => {
     if (!turfInfo) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/slots?turfId=${turfInfo.id}&date=${selectedDate}`);
+      const res = await fetch(`/api/slots?turfId=${turfInfo.id}&date=${selectedDate}`, { signal });
       const data = await res.json();
+      if (signal?.aborted) return;
       setBookedHours(data.bookedHours ?? []);
       setBlockedHours(data.blockedHours ?? []);
-    } catch (err) {
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') return;
       console.error(err);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [selectedDate, turfInfo]);
 
-  useEffect(() => { fetchSlots(); }, [fetchSlots]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchSlots(controller.signal);
+    return () => controller.abort();
+  }, [fetchSlots]);
 
   // Realtime Socket Listener for slot updates
   useEffect(() => {
@@ -163,44 +190,101 @@ export default function SlotsPage() {
   const availableCount = hours.filter((h) => !bookedHours.includes(h) && !blockedHours.includes(h)).length;
 
   const toggleBlock = async (hour: number) => {
-    if (bookedHours.includes(hour)) return;
+    if (bookedHours.includes(hour) || bulkAction !== null) return;
     const isBlocked = blockedHours.includes(hour);
+    const previousBlocked = blockedHours;
+    setActionError(null);
     setActionLoading(hour);
+    // Optimistic update
+    setBlockedHours((prev) =>
+      isBlocked ? prev.filter((h) => h !== hour) : [...new Set([...prev, hour])]
+    );
     try {
-      await fetch('/api/slots', {
+      const res = await fetch('/api/slots', {
         method: isBlocked ? 'DELETE' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ turfId: TURF_ID, date: selectedDate, hour, ownerId: owner.id }),
       });
-      setBlockedHours((prev) =>
-        isBlocked ? prev.filter((h) => h !== hour) : [...prev, hour]
-      );
-    } catch (err) {
-      console.error(err);
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Failed to update slot');
+      }
+    } catch (err: unknown) {
+      setBlockedHours(previousBlocked);
+      setActionError(err instanceof Error ? err.message : 'Failed to update slot');
     } finally {
       setActionLoading(null);
     }
   };
 
   const blockAll = async () => {
+    if (bulkAction !== null) return;
     const toBlock = hours.filter((h) => !bookedHours.includes(h) && !blockedHours.includes(h));
-    for (const hour of toBlock) {
-      await fetch('/api/slots', {
+    if (toBlock.length === 0) return;
+
+    const previousBlocked = blockedHours;
+    setActionError(null);
+    setBulkAction('blocking');
+    // Optimistic update
+    setBlockedHours((prev) => [...new Set([...prev, ...toBlock])]);
+
+    try {
+      const res = await fetch('/api/slots', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ turfId: TURF_ID, date: selectedDate, hour, ownerId: owner.id }),
+        body: JSON.stringify({
+          turfId: TURF_ID,
+          date: selectedDate,
+          hours: toBlock,
+          ownerId: owner.id,
+        }),
       });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Failed to block all slots');
+      }
+    } catch (err: unknown) {
+      if (
+        activeSelectionRef.current.turfId === TURF_ID &&
+        activeSelectionRef.current.date === selectedDate
+      ) {
+        setBlockedHours(previousBlocked);
+        setActionError(err instanceof Error ? err.message : 'Failed to block all slots');
+      }
+    } finally {
+      setBulkAction(null);
     }
-    setBlockedHours((prev) => [...new Set([...prev, ...toBlock])]);
   };
 
   const unblockAll = async () => {
-    await fetch('/api/slots', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ turfId: TURF_ID, date: selectedDate, hour: null, ownerId: owner.id }),
-    });
-    fetchSlots();
+    if (bulkAction !== null || blockedHours.length === 0) return;
+    const previousBlocked = blockedHours;
+    setActionError(null);
+    setBulkAction('unblocking');
+    // Optimistic update
+    setBlockedHours([]);
+
+    try {
+      const res = await fetch('/api/slots', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ turfId: TURF_ID, date: selectedDate, hour: null, ownerId: owner.id }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Failed to unblock all slots');
+      }
+    } catch (err: unknown) {
+      if (
+        activeSelectionRef.current.turfId === TURF_ID &&
+        activeSelectionRef.current.date === selectedDate
+      ) {
+        setBlockedHours(previousBlocked);
+        setActionError(err instanceof Error ? err.message : 'Failed to unblock all slots');
+      }
+    } finally {
+      setBulkAction(null);
+    }
   };
 
   return (
@@ -272,20 +356,39 @@ export default function SlotsPage() {
           <button
             type="button"
             onClick={blockAll}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-surface border border-border text-text-secondary hover:text-text-primary hover:border-white/20 text-xs font-medium cursor-pointer"
+            disabled={bulkAction !== null || loading || availableCount === 0}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-surface border border-border text-text-secondary hover:text-text-primary hover:border-white/20 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <LockIcon className="w-3.5 h-3.5" />
-            <span>Block all available</span>
+            <span>{bulkAction === 'blocking' ? 'Blocking all…' : 'Block all available'}</span>
           </button>
           <button
             type="button"
             onClick={unblockAll}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-elevated border border-border text-text-primary hover:border-white/20 text-xs font-medium cursor-pointer"
+            disabled={bulkAction !== null || loading || blockedHours.length === 0}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-elevated border border-border text-text-primary hover:border-white/20 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Unblock all
+            {bulkAction === 'unblocking' ? 'Unblocking all…' : 'Unblock all'}
           </button>
         </div>
       </div>
+
+      {/* Bulk Action Note / Error */}
+      {bulkAction && (
+        <div className="flex items-center gap-2.5 bg-surface border border-border rounded-xl px-4 py-2.5 text-xs text-text-secondary">
+          <span className="inline-block w-3.5 h-3.5 border-2 border-accent/30 border-t-accent rounded-full animate-[spin_0.7s_linear_infinite] shrink-0" />
+          <span>
+            {bulkAction === 'blocking'
+              ? 'Blocking all available slots… This may take a moment to sync with live availability.'
+              : 'Unblocking all slots… This may take a moment to sync with live availability.'}
+          </span>
+        </div>
+      )}
+      {actionError && (
+        <div className="bg-danger-subtle border border-danger/30 rounded-xl px-4 py-2.5 text-xs text-danger">
+          {actionError}
+        </div>
+      )}
 
       {/* Slot Grid */}
       <div className="space-y-3">
@@ -303,7 +406,7 @@ export default function SlotsPage() {
                 key={hour}
                 type="button"
                 onClick={() => toggleBlock(hour)}
-                disabled={isBooked || loading || isBusy}
+                disabled={isBooked || loading || isBusy || bulkAction !== null}
                 className={`relative flex flex-col items-center justify-center py-3 px-2.5 rounded-xl border transition-[color,background-color,border-color] duration-150 min-h-20 gap-1 ${
                   isBooked
                     ? 'bg-danger-subtle border-danger/30 cursor-not-allowed opacity-75'

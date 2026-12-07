@@ -85,13 +85,13 @@ async function broadcastUpdatedSlots(turfId: string, ownerId: string | undefined
   });
 }
 
-// POST /api/slots — block a slot (Owner only, strictly validated)
+// POST /api/slots — block a single slot or batch of slots (Owner only, strictly validated)
 export async function POST(request: NextRequest) {
   const auth = await authenticateOwner(request);
   if (!auth.success) return auth.response;
 
   try {
-    const { turfId, date, hour, reason } = await request.json();
+    const { turfId, date, hour, hours, reason } = await request.json();
 
     // Verify ownership using verified ownerId from JWT
     const turf = await prisma.turf.findFirst({
@@ -101,31 +101,51 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Access denied: Turf not found or not owned by you' }, { status: 403 });
     }
 
-    // Strict validation on date format, past-date, and hour within turf operating hours
-    const validation = validateSlotBlockInput({
-      turfId,
-      date,
-      hour,
-      openHour: turf.openHour,
-      closeHour: turf.closeHour,
-    });
-    if (!validation.valid) {
-      return NextResponse.json({ error: validation.error }, { status: 400 });
+    const rawHours: unknown[] = Array.isArray(hours) ? hours : [hour];
+    if (rawHours.length === 0) {
+      return NextResponse.json({ error: 'At least one hour is required' }, { status: 400 });
     }
 
-    const hourNum = Number(hour);
+    const validHours: number[] = [];
+    for (const h of rawHours) {
+      const validation = validateSlotBlockInput({
+        turfId,
+        date,
+        hour: h,
+        openHour: turf.openHour,
+        closeHour: turf.closeHour,
+      });
+      if (!validation.valid) {
+        return NextResponse.json({ error: validation.error }, { status: 400 });
+      }
+      validHours.push(Number(h));
+    }
+
+    const uniqueHours = [...new Set(validHours)];
     const cleanReason = typeof reason === 'string' ? reason.slice(0, 200).trim() : null;
 
-    await prisma.blockedSlot.upsert({
-      where: { turfId_date_hour: { turfId, date, hour: hourNum } },
-      create: { turfId, date, hour: hourNum, reason: cleanReason },
-      update: { reason: cleanReason },
-    });
+    if (uniqueHours.length === 1) {
+      await prisma.blockedSlot.upsert({
+        where: { turfId_date_hour: { turfId, date, hour: uniqueHours[0] } },
+        create: { turfId, date, hour: uniqueHours[0], reason: cleanReason },
+        update: { reason: cleanReason },
+      });
+    } else {
+      await prisma.blockedSlot.createMany({
+        data: uniqueHours.map((h) => ({
+          turfId,
+          date,
+          hour: h,
+          reason: cleanReason,
+        })),
+        skipDuplicates: true,
+      });
+    }
 
     await invalidateSlotCache(turfId, date);
     await broadcastUpdatedSlots(turfId, auth.owner.ownerId, date);
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, blockedCount: uniqueHours.length });
   } catch (err) {
     console.error('[POST /api/slots]', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

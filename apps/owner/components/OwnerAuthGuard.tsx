@@ -33,9 +33,11 @@ export default function OwnerAuthGuard({ children }: { children: React.ReactNode
   const requiresTurf = TURF_REQUIRED_PATHS.some((p) => pathname.startsWith(p));
 
   if (requiresTurf) {
-    const turf = owner.turfs?.[0];
+    const turfs = owner.turfs ?? [];
+    const hasApprovedTurf = turfs.some((t) => t.approvalStatus === 'APPROVED');
+    const turf = turfs[0];
     const turfApprovalStatus = turf?.approvalStatus;
-    const isApproved = owner.status === 'APPROVED' && turfApprovalStatus === 'APPROVED';
+    const isApproved = owner.status === 'APPROVED' && hasApprovedTurf;
 
     if (!isApproved) {
       return (

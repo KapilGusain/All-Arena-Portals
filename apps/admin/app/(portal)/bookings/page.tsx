@@ -151,7 +151,7 @@ export default function AdminBookingsPage() {
                     Mark Completed
                   </button>
                 )}
-                {b.status !== 'CANCELLED' && (
+                {b.status === 'CONFIRMED' && (
                   <button
                     onClick={() => updateStatus(b.id, 'CANCELLED')}
                     disabled={updatingId === b.id}
@@ -234,7 +234,7 @@ export default function AdminBookingsPage() {
                             Complete
                           </button>
                         )}
-                        {b.status !== 'CANCELLED' && (
+                        {b.status === 'CONFIRMED' && (
                           <button
                             onClick={() => updateStatus(b.id, 'CANCELLED')}
                             disabled={updatingId === b.id}

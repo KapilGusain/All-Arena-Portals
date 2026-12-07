@@ -42,14 +42,36 @@ export async function GET(request: NextRequest) {
           select: { name: true, location: true, pricePerHour: true },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
       take: 200,
     });
 
-    const parsed = bookings.map((b) => ({
-      ...b,
-      slots: JSON.parse(b.slots) as number[],
-    }));
+    const nowMs = Date.now();
+    const getTimes = (dateStr: string, slots: number[]) => {
+      const [year, month, day] = dateStr.split('-').map(Number);
+      const startHour = slots.length > 0 ? Math.min(...slots) : 0;
+      const endHour = slots.length > 0 ? Math.max(...slots) + 1 : 0;
+      const startMs = new Date(year, month - 1, day, startHour, 0, 0).getTime();
+      const endMs = new Date(year, month - 1, day, endHour, 0, 0).getTime();
+      return { startMs, endMs };
+    };
+
+    const parsed = bookings
+      .map((b) => ({
+        ...b,
+        slots: (JSON.parse(b.slots) as number[]).sort((a, c) => a - c),
+      }))
+      .sort((a, b) => {
+        const aTime = getTimes(a.date, a.slots);
+        const bTime = getTimes(b.date, b.slots);
+        const aUpcoming = aTime.endMs > nowMs && a.status !== 'CANCELLED';
+        const bUpcoming = bTime.endMs > nowMs && b.status !== 'CANCELLED';
+
+        if (aUpcoming && !bUpcoming) return -1;
+        if (!aUpcoming && bUpcoming) return 1;
+        if (aUpcoming && bUpcoming) return aTime.startMs - bTime.startMs;
+        return bTime.startMs - aTime.startMs;
+      });
 
     return NextResponse.json({ bookings: parsed });
   } catch (err) {

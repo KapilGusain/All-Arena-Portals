@@ -47,6 +47,36 @@ interface TurfFromDB {
   nightChargeNotice?: string | null;
 }
 
+interface SiblingTurf {
+  id: string;
+  slug?: string | null;
+  name: string;
+  location: string;
+  city: string;
+  pricePerHour: number;
+  surface: string;
+  size: string;
+  sports: string[];
+  images: string[];
+}
+
+function getFacilityEmoji(label: string, icon?: string): string {
+  if (icon && icon.trim().length > 0) return icon.trim();
+  const lower = label.toLowerCase();
+  if (lower.includes('light')) return '💡';
+  if (lower.includes('park')) return '🅿️';
+  if (lower.includes('chang') || lower.includes('shower') || lower.includes('locker')) return '🚿';
+  if (lower.includes('water') || lower.includes('refresh') || lower.includes('drink')) return '🥤';
+  if (lower.includes('cctv') || lower.includes('camera') || lower.includes('security')) return '📹';
+  if (lower.includes('washroom') || lower.includes('toilet') || lower.includes('restroom')) return '🚻';
+  if (lower.includes('wifi') || lower.includes('wi-fi')) return '📶';
+  if (lower.includes('first aid') || lower.includes('medical')) return '🩹';
+  if (lower.includes('seat') || lower.includes('lounge') || lower.includes('dugout')) return '🪑';
+  if (lower.includes('cafe') || lower.includes('café') || lower.includes('snack')) return '☕';
+  if (lower.includes('bib') || lower.includes('ball') || lower.includes('equip') || lower.includes('gear')) return '⚽';
+  return '✨';
+}
+
 function SkeletonDetail() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -63,6 +93,7 @@ function SkeletonDetail() {
 function TurfDetailContent({ id }: { id: string }) {
   const searchParams = useSearchParams();
   const [turf, setTurf] = useState<TurfFromDB | null>(null);
+  const [siblingTurfs, setSiblingTurfs] = useState<SiblingTurf[]>([]);
   const [loading, setLoading] = useState(true);
   const days = getNext14Days();
   const paramDate = searchParams.get('date');
@@ -116,13 +147,23 @@ function TurfDetailContent({ id }: { id: string }) {
     }
   };
 
-  // Fetch turf from DB
+  // Fetch turf from DB (reset state & abort stale requests when route id changes)
   useEffect(() => {
-    fetch(`/api/turfs/${encodeURIComponent(id)}`)
+    const controller = new AbortController();
+    setLoading(true);
+    setTurf(null);
+    setSiblingTurfs([]);
+    setBookedHoursByDate({});
+    setSelectedSlots([]);
+    setShowModal(false);
+
+    fetch(`/api/turfs/${encodeURIComponent(id)}`, { signal: controller.signal })
       .then((r) => r.json())
       .then((d) => {
+        if (controller.signal.aborted) return;
         if (d.turf) {
           setTurf(d.turf);
+          setSiblingTurfs(Array.isArray(d.siblingTurfs) ? d.siblingTurfs : []);
           // If URL was opened using CUID or non-canonical format, cleanly update address bar to slug
           const cleanSlug = d.turf.slug || slugify(d.turf.name);
           if (cleanSlug && typeof window !== 'undefined' && decodeURIComponent(id) !== cleanSlug) {
@@ -131,9 +172,13 @@ function TurfDetailContent({ id }: { id: string }) {
         }
         setLoading(false);
       })
-      .catch(() => {
-        setLoading(false);
+      .catch((err) => {
+        if (err?.name !== 'AbortError') {
+          setLoading(false);
+        }
       });
+
+    return () => controller.abort();
   }, [id]);
 
   const fetchBookedHours = useCallback(
@@ -155,17 +200,21 @@ function TurfDetailContent({ id }: { id: string }) {
   useEffect(() => {
     const targetId = turf?.id || id;
     if (!targetId) return;
+    const controller = new AbortController();
     const datesToFetch = getNext14Days()
       .slice(0, 7)
       .map((d) => d.dateStr);
-    fetch(`/api/bookings/availability?turfId=${encodeURIComponent(targetId)}&dates=${datesToFetch.join(',')}`)
+    fetch(`/api/bookings/availability?turfId=${encodeURIComponent(targetId)}&dates=${datesToFetch.join(',')}`, {
+      signal: controller.signal,
+    })
       .then((r) => r.json())
       .then((data) => {
-        if (data.availability) {
+        if (!controller.signal.aborted && data.availability) {
           setBookedHoursByDate((prev) => ({ ...prev, ...data.availability }));
         }
       })
       .catch(() => {});
+    return () => controller.abort();
   }, [turf?.id, id]);
 
   useEffect(() => {
@@ -429,6 +478,9 @@ function TurfDetailContent({ id }: { id: string }) {
                       className="flex items-center gap-2.5 bg-card border border-border rounded-xl py-3 px-3.5 text-xs text-text-secondary"
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-purple shrink-0" aria-hidden="true" />
+                      <span className="text-sm leading-none shrink-0" aria-hidden="true">
+                        {getFacilityEmoji(a.label, a.icon)}
+                      </span>
                       <span>{a.label}</span>
                     </div>
                   ))}
@@ -455,6 +507,65 @@ function TurfDetailContent({ id }: { id: string }) {
                   </div>
                   <ArrowRightIcon className="w-4 h-4 text-text-muted shrink-0" />
                 </a>
+              </div>
+            )}
+
+            {/* Other Pitches & Sports at This Venue */}
+            {siblingTurfs.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-medium text-text-primary font-display">
+                      Other pitches &amp; sports at this venue
+                    </h2>
+                    <p className="text-xs text-text-muted mt-0.5">
+                      Same location, separate pitch schedules and bookings
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-mono text-text-secondary bg-surface border border-border px-2 py-0.5 rounded-md shrink-0">
+                    +{siblingTurfs.length} more
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {siblingTurfs.map((pitch) => (
+                    <Link
+                      key={pitch.id}
+                      href={`/turfs/${encodeURIComponent(pitch.slug || pitch.id)}?tab=${tab}`}
+                      className="group flex items-center justify-between gap-3 bg-card border border-border rounded-xl p-3.5 no-underline transition-colors hover:border-accent/50"
+                    >
+                      <div className="min-w-0 space-y-1.5">
+                        <div className="font-display text-sm font-medium text-text-primary truncate group-hover:text-accent transition-colors">
+                          {pitch.name}
+                        </div>
+                        <div className="text-xs text-text-secondary truncate">
+                          {pitch.size} · {pitch.surface}
+                        </div>
+                        {pitch.sports.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {pitch.sports.slice(0, 4).map((sport) => (
+                              <span
+                                key={sport}
+                                className="inline-flex items-center bg-surface text-text-secondary border border-border rounded px-1.5 py-0.5 text-[11px]"
+                              >
+                                {sport}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <div className="text-right shrink-0 space-y-1">
+                        <div className="font-mono text-sm font-medium text-text-primary tabular-nums">
+                          {formatCurrency(pitch.pricePerHour)}
+                          <span className="text-[11px] text-text-muted font-sans">/hr</span>
+                        </div>
+                        <div className="inline-flex items-center gap-1 text-[11px] font-medium text-accent">
+                          <span>View</span>
+                          <ArrowRightIcon className="w-3 h-3" />
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -508,6 +619,30 @@ function TurfDetailContent({ id }: { id: string }) {
               initialDate={selectedDate}
               initialSlots={selectedSlots}
             />
+
+            {siblingTurfs.length > 0 && (
+              <div className="bg-card border border-border rounded-xl p-4 space-y-2.5">
+                <div className="text-xs font-medium text-text-primary">
+                  Looking for another pitch or sport at this address?
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {siblingTurfs.map((pitch) => (
+                    <Link
+                      key={pitch.id}
+                      href={`/turfs/${encodeURIComponent(pitch.slug || pitch.id)}?tab=book`}
+                      className="inline-flex items-center gap-2 bg-surface border border-border hover:border-accent/50 rounded-lg px-3 py-1.5 text-xs text-text-primary no-underline transition-colors"
+                    >
+                      <span className="font-medium">{pitch.name}</span>
+                      <span className="text-text-muted">·</span>
+                      <span className="text-text-secondary">
+                        {pitch.sports.slice(0, 2).join(', ') || pitch.size}
+                      </span>
+                      <span className="font-mono text-accent">{formatCurrency(pitch.pricePerHour)}/hr</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </main>

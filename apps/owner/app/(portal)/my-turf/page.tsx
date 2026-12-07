@@ -41,6 +41,7 @@ interface TurfData {
   amenities: { icon: string; label: string }[];
   images: string[];
   isActive: boolean;
+  approvalStatus?: string;
   rating: number;
   reviewCount: number;
   badge: string | null;
@@ -48,8 +49,9 @@ interface TurfData {
 }
 
 export default function MyTurfPage() {
-  const { owner, refreshSession } = useOwnerAuth();
+  const { owner, resolvedTurfId, setActiveTurfId, refreshAuth } = useOwnerAuth();
   const ownerId = owner?.id;
+  const [allTurfs, setAllTurfs] = useState<TurfData[]>([]);
   const [turf, setTurf] = useState<TurfData | null>(null);
   const [editTurf, setEditTurf] = useState<TurfData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -62,27 +64,36 @@ export default function MyTurfPage() {
   const [uploadingImages, setUploadingImages] = useState(false);
   const [uploadWarning, setUploadWarning] = useState('');
 
-  const fetchTurf = useCallback(async () => {
+  const fetchTurf = useCallback(async (signal?: AbortSignal) => {
     if (!ownerId) return;
     setLoading(true);
+    setEditMode(false);
+    setError('');
     try {
-      const res = await fetch(`/api/turf?ownerId=${ownerId}`);
+      const res = await fetch('/api/turf?all=true', { signal });
       const data = await res.json();
-      if (data.turf) {
-        setTurf(data.turf);
-        setEditTurf(data.turf);
-      } else {
-        setTurf(null);
-        setEditTurf(null);
-      }
-    } catch (err) {
+      if (signal?.aborted) return;
+      const list: TurfData[] = Array.isArray(data.turfs) ? data.turfs : [];
+      setAllTurfs(list);
+      const selected =
+        (resolvedTurfId ? list.find((t) => t.id === resolvedTurfId) : undefined) ??
+        list[0] ??
+        null;
+      setTurf(selected);
+      setEditTurf(selected);
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') return;
       console.error(err);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
-  }, [ownerId]);
+  }, [ownerId, resolvedTurfId]);
 
-  useEffect(() => { fetchTurf(); }, [fetchTurf]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchTurf(controller.signal);
+    return () => controller.abort();
+  }, [fetchTurf]);
 
   if (!owner) return null;
 
@@ -122,17 +133,8 @@ export default function MyTurfPage() {
       if (!res.ok) throw new Error(data.error || 'Save failed');
       setTurf(data.turf);
       setEditTurf(data.turf);
-      refreshSession({
-        turfs: [
-          {
-            id: data.turf.id,
-            name: data.turf.name,
-            slug: data.turf.slug,
-            approvalStatus: data.turf.approvalStatus,
-            isActive: data.turf.isActive,
-          },
-        ],
-      });
+      setAllTurfs((prev) => prev.map((t) => (t.id === data.turf.id ? data.turf : t)));
+      await refreshAuth();
       setEditMode(false);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
@@ -286,6 +288,50 @@ export default function MyTurfPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto space-y-6">
+      {/* ── Arena Selector Strip ── */}
+      {allTurfs.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {allTurfs.map((t) => {
+            const isSelected = t.id === turf.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setActiveTurfId(t.id);
+                  setTurf(t);
+                  setEditTurf(t);
+                  setEditMode(false);
+                }}
+                className={`inline-flex items-center gap-2 h-9 px-3.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-elevated text-text-primary border-accent/60'
+                    : 'bg-card text-text-secondary border-border hover:text-text-primary'
+                }`}
+              >
+                <span>{t.name}</span>
+                {t.approvalStatus === 'PENDING_REVIEW' && (
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400">
+                    Pending
+                  </span>
+                )}
+                {t.approvalStatus === 'REJECTED' && (
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-danger-subtle text-danger">
+                    Rejected
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          <Link
+            href="/setup-turf?mode=new"
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-medium border border-dashed border-border text-accent hover:border-accent/60 no-underline"
+          >
+            + Add arena
+          </Link>
+        </div>
+      )}
+
       {/* ── Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>

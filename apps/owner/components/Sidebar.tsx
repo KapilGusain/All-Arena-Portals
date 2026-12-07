@@ -32,7 +32,7 @@ const NAV_ITEMS_BASIC: NavItem[] = [
 
 const NAV_ITEMS_APPROVED: NavItem[] = [
   { href: '/dashboard', icon: DashboardIcon, label: 'Dashboard', shortLabel: 'Home' },
-  { href: '/my-turf', icon: TurfIcon, label: 'My turf', shortLabel: 'Turf' },
+  { href: '/my-turf', icon: TurfIcon, label: 'My Arena', shortLabel: 'Arenas' },
   { href: '/slots', icon: CalendarIcon, label: 'Slot management', shortLabel: 'Slots' },
   { href: '/bookings', icon: ListIcon, label: 'Bookings', shortLabel: 'Bookings' },
   { href: '/earnings', icon: DollarIcon, label: 'Earnings', shortLabel: 'Earnings' },
@@ -42,13 +42,12 @@ const NAV_ITEMS_APPROVED: NavItem[] = [
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { owner, logout } = useOwnerAuth();
+  const { owner, activeTurfId, setActiveTurfId, logout } = useOwnerAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-  const turfApproved =
-    owner?.turfs?.some((t) => t.approvalStatus === 'APPROVED') ||
-    owner?.turfs?.[0]?.approvalStatus === 'APPROVED';
+  const turfs = owner?.turfs ?? [];
+  const turfApproved = turfs.some((t) => t.approvalStatus === 'APPROVED');
   const isApproved = owner?.status === 'APPROVED' || turfApproved;
   const navItems = isApproved ? NAV_ITEMS_APPROVED : NAV_ITEMS_BASIC;
 
@@ -61,7 +60,7 @@ export default function Sidebar() {
     <>
       {/* Logo */}
       <div className="flex items-center gap-2.5 px-4 py-4 border-b border-border">
-        <div className="w-8 h-8 rounded-lg bg-elevated border border-border text-accent flex items-center justify-center text-base shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-elevated border border-border text-purple flex items-center justify-center shrink-0">
           <FaObjectGroup />
         </div>
         <div>
@@ -73,6 +72,52 @@ export default function Sidebar() {
           </div>
         </div>
       </div>
+
+      {/* Arena Switcher */}
+      {owner && isApproved && (
+        <div className="px-3 pt-3 pb-1 border-b border-border/60 space-y-2">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+              Active arena
+            </span>
+            <Link
+              href="/setup-turf?mode=new"
+              onClick={() => setMobileOpen(false)}
+              className="text-[11px] font-medium text-accent hover:underline no-underline"
+            >
+              + Add arena
+            </Link>
+          </div>
+          {turfs.length > 1 ? (
+            <select
+              aria-label="Select active arena"
+              value={activeTurfId ?? 'ALL'}
+              onChange={(e) => {
+                const val = e.target.value;
+                setActiveTurfId(val === 'ALL' ? null : val);
+                setMobileOpen(false);
+              }}
+              className="w-full h-9 px-2.5 rounded-lg bg-card border border-border text-xs font-medium text-text-primary focus:outline-none focus:border-accent cursor-pointer"
+            >
+              <option value="ALL">All arenas ({turfs.length})</option>
+              {turfs.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                  {t.approvalStatus === 'PENDING_REVIEW'
+                    ? ' (Pending)'
+                    : t.approvalStatus === 'REJECTED'
+                      ? ' (Rejected)'
+                      : ''}
+                </option>
+              ))}
+            </select>
+          ) : turfs.length === 1 ? (
+            <div className="px-2.5 py-2 rounded-lg bg-card border border-border text-xs font-medium text-text-primary truncate">
+              {turfs[0].name}
+            </div>
+          ) : null}
+        </div>
+      )}
 
       {/* Nav items */}
       <nav className="flex-1 p-3 space-y-1" aria-label="Owner navigation">
@@ -86,17 +131,15 @@ export default function Sidebar() {
               key={item.href}
               href={item.href}
               onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13px] font-medium transition-[color,background-color,border-color] duration-150 no-underline ${
-                isActive
+              className={`flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13px] font-medium transition-[color,background-color,border-color] duration-150 no-underline ${isActive
                   ? 'bg-elevated text-text-primary border border-border'
                   : 'text-text-secondary hover:bg-elevated/50 hover:text-text-primary border border-transparent'
-              }`}
+                }`}
               aria-current={isActive ? 'page' : undefined}
             >
               <Icon
-                className={`w-4 h-4 shrink-0 ${
-                  isActive ? 'text-accent' : 'text-text-muted'
-                }`}
+                className={`w-4 h-4 shrink-0 ${isActive ? 'text-accent' : 'text-text-muted'
+                  }`}
               />
               <span className="truncate">{item.label}</span>
             </Link>
@@ -236,9 +279,8 @@ export default function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg transition-colors duration-150 no-underline ${
-                isActive ? 'text-text-primary' : 'text-text-muted hover:text-text-secondary'
-              }`}
+              className={`flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg transition-colors duration-150 no-underline ${isActive ? 'text-text-primary' : 'text-text-muted hover:text-text-secondary'
+                }`}
             >
               <Icon className={`w-4 h-4 ${isActive ? 'text-accent' : ''}`} />
               <span className="text-[11px] font-medium">{item.shortLabel}</span>

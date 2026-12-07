@@ -68,7 +68,7 @@ function groupByMonth(bookings: Booking[]) {
 }
 
 export default function EarningsPage() {
-  const { owner } = useOwnerAuth();
+  const { owner, activeTurfId } = useOwnerAuth();
   const ownerId = owner?.id;
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,22 +76,25 @@ export default function EarningsPage() {
 
   useEffect(() => {
     if (!ownerId) return;
-    let cancelled = false;
-    fetch(`/api/bookings?ownerId=${ownerId}`)
+    const controller = new AbortController();
+    setLoading(true);
+    const params = new URLSearchParams({ ownerId });
+    if (activeTurfId) params.set('turfId', activeTurfId);
+    fetch(`/api/bookings?${params}`, { signal: controller.signal })
       .then((r) => r.json())
       .then((d) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setBookings(d.bookings ?? []);
         if (d.bookings === undefined && d.error) setHasTurf(false);
         setLoading(false);
       })
-      .catch(() => {
-        if (!cancelled) setLoading(false);
+      .catch((err) => {
+        if (err?.name !== 'AbortError') setLoading(false);
       });
     return () => {
-      cancelled = true;
+      controller.abort();
     };
-  }, [ownerId]);
+  }, [ownerId, activeTurfId]);
 
   if (!owner) return null;
 

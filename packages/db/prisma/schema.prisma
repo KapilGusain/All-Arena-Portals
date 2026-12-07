@@ -67,9 +67,9 @@ model Turf {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  @@index([ownerId])
+  @@index([ownerId, approvalStatus, isActive, createdAt])
   @@index([city])
-  @@index([name])
+  @@index([name, approvalStatus, isActive])
   @@index([approvalStatus, isActive, city, featured(sort: Desc), rating(sort: Desc)], name: "turf_city_listing_idx")
   @@index([approvalStatus, isActive, featured(sort: Desc), rating(sort: Desc)], name: "turf_global_listing_idx")
 }
@@ -111,8 +111,9 @@ model Booking {
   @@index([turfId, date])
   @@index([userId, date])
   @@index([userPhone, createdAt(sort: Desc)])
+  @@index([userName])
   @@index([status, createdAt(sort: Desc)])
-  @@index([createdAt])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
 }
 
 // ─── Booked Slot (Unique slot reservation constraint) ────────────────────────

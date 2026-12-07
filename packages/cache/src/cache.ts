@@ -1,4 +1,20 @@
-import { getValkeyClient } from './client';
+import { getValkeyClient, recordValkeyFailure, recordValkeySuccess } from './client';
+import type Redis from 'ioredis';
+
+function getReadyClient(): Redis | null {
+  const client = getValkeyClient();
+  if (!client) return null;
+  // Do not enqueue commands if the socket is mid-reconnect or closed; fail open in 0ms
+  if (
+    client.status === 'reconnecting' ||
+    client.status === 'connecting' ||
+    client.status === 'close' ||
+    client.status === 'end'
+  ) {
+    return null;
+  }
+  return client;
+}
 
 function logCache(event: 'HIT' | 'MISS' | 'SET' | 'DEL' | 'BUMP', detail: string): void {
   if (process.env.CACHE_DEBUG === 'true') {
@@ -10,11 +26,12 @@ function logCache(event: 'HIT' | 'MISS' | 'SET' | 'DEL' | 'BUMP', detail: string
  * Reads and JSON-parses a cached value. Returns null on miss or if Valkey is unavailable.
  */
 export async function cacheGet<T>(key: string): Promise<T | null> {
-  const client = getValkeyClient();
+  const client = getReadyClient();
   if (!client) return null;
 
   try {
     const raw = await client.get(key);
+    recordValkeySuccess();
     if (!raw) {
       logCache('MISS', key);
       return null;
@@ -22,7 +39,9 @@ export async function cacheGet<T>(key: string): Promise<T | null> {
     logCache('HIT', key);
     return JSON.parse(raw) as T;
   } catch (err) {
-    console.warn(`[VALKEY] cacheGet(${key}) failed:`, (err as Error).message);
+    const msg = (err as Error).message;
+    recordValkeyFailure(msg);
+    console.warn(`[VALKEY] cacheGet(${key}) failed:`, msg);
     return null;
   }
 }
@@ -31,14 +50,17 @@ export async function cacheGet<T>(key: string): Promise<T | null> {
  * JSON-serializes and stores a value with a TTL in seconds. Fails open on error.
  */
 export async function cacheSet(key: string, value: unknown, ttlSeconds: number): Promise<void> {
-  const client = getValkeyClient();
+  const client = getReadyClient();
   if (!client) return;
 
   try {
     await client.set(key, JSON.stringify(value), 'EX', ttlSeconds);
+    recordValkeySuccess();
     logCache('SET', `${key} (ttl=${ttlSeconds}s)`);
   } catch (err) {
-    console.warn(`[VALKEY] cacheSet(${key}) failed:`, (err as Error).message);
+    const msg = (err as Error).message;
+    recordValkeyFailure(msg);
+    console.warn(`[VALKEY] cacheSet(${key}) failed:`, msg);
   }
 }
 
@@ -47,11 +69,12 @@ export async function cacheSet(key: string, value: unknown, ttlSeconds: number):
  */
 export async function cacheMGet<T>(keys: string[]): Promise<(T | null)[]> {
   if (keys.length === 0) return [];
-  const client = getValkeyClient();
+  const client = getReadyClient();
   if (!client) return keys.map(() => null);
 
   try {
     const values = await client.mget(...keys);
+    recordValkeySuccess();
     return values.map((raw) => {
       if (!raw) return null;
       try {
@@ -61,7 +84,9 @@ export async function cacheMGet<T>(keys: string[]): Promise<(T | null)[]> {
       }
     });
   } catch (err) {
-    console.warn('[VALKEY] cacheMGet failed:', (err as Error).message);
+    const msg = (err as Error).message;
+    recordValkeyFailure(msg);
+    console.warn('[VALKEY] cacheMGet failed:', msg);
     return keys.map(() => null);
   }
 }
@@ -73,7 +98,7 @@ export async function cacheMSet(
   entries: Array<{ key: string; value: unknown; ttlSeconds: number }>
 ): Promise<void> {
   if (entries.length === 0) return;
-  const client = getValkeyClient();
+  const client = getReadyClient();
   if (!client) return;
 
   try {
@@ -82,8 +107,11 @@ export async function cacheMSet(
       pipeline.set(entry.key, JSON.stringify(entry.value), 'EX', entry.ttlSeconds);
     }
     await pipeline.exec();
+    recordValkeySuccess();
   } catch (err) {
-    console.warn('[VALKEY] cacheMSet failed:', (err as Error).message);
+    const msg = (err as Error).message;
+    recordValkeyFailure(msg);
+    console.warn('[VALKEY] cacheMSet failed:', msg);
   }
 }
 
@@ -93,13 +121,16 @@ export async function cacheMSet(
 export async function cacheDel(...keys: string[]): Promise<void> {
   const validKeys = keys.filter(Boolean);
   if (validKeys.length === 0) return;
-  const client = getValkeyClient();
+  const client = getReadyClient();
   if (!client) return;
 
   try {
     await client.del(...validKeys);
+    recordValkeySuccess();
   } catch (err) {
-    console.warn('[VALKEY] cacheDel failed:', (err as Error).message);
+    const msg = (err as Error).message;
+    recordValkeyFailure(msg);
+    console.warn('[VALKEY] cacheDel failed:', msg);
   }
 }
 
@@ -107,14 +138,17 @@ export async function cacheDel(...keys: string[]): Promise<void> {
  * Returns the current version token for a list namespace (defaults to "1").
  */
 export async function getCacheVersion(namespace: string): Promise<string> {
-  const client = getValkeyClient();
+  const client = getReadyClient();
   if (!client) return '1';
 
   try {
     const ver = await client.get(`ver:${namespace}`);
+    recordValkeySuccess();
     return ver || '1';
   } catch (err) {
-    console.warn(`[VALKEY] getCacheVersion(${namespace}) failed:`, (err as Error).message);
+    const msg = (err as Error).message;
+    recordValkeyFailure(msg);
+    console.warn(`[VALKEY] getCacheVersion(${namespace}) failed:`, msg);
     return '1';
   }
 }
@@ -123,14 +157,17 @@ export async function getCacheVersion(namespace: string): Promise<string> {
  * Increments the version token for a list namespace so stale list entries are bypassed.
  */
 export async function bumpCacheVersion(namespace: string): Promise<void> {
-  const client = getValkeyClient();
+  const client = getReadyClient();
   if (!client) return;
 
   try {
     await client.incr(`ver:${namespace}`);
+    recordValkeySuccess();
     logCache('BUMP', namespace);
   } catch (err) {
-    console.warn(`[VALKEY] bumpCacheVersion(${namespace}) failed:`, (err as Error).message);
+    const msg = (err as Error).message;
+    recordValkeyFailure(msg);
+    console.warn(`[VALKEY] bumpCacheVersion(${namespace}) failed:`, msg);
   }
 }
 
@@ -138,14 +175,17 @@ export async function bumpCacheVersion(namespace: string): Promise<void> {
  * Checks remaining TTL in seconds for a key. Returns null if Valkey is unavailable or key missing.
  */
 export async function cacheTtl(key: string): Promise<number | null> {
-  const client = getValkeyClient();
+  const client = getReadyClient();
   if (!client) return null;
 
   try {
     const ttl = await client.ttl(key);
+    recordValkeySuccess();
     return ttl > 0 ? ttl : null;
   } catch (err) {
-    console.warn(`[VALKEY] cacheTtl(${key}) failed:`, (err as Error).message);
+    const msg = (err as Error).message;
+    recordValkeyFailure(msg);
+    console.warn(`[VALKEY] cacheTtl(${key}) failed:`, msg);
     return null;
   }
 }
@@ -155,7 +195,7 @@ export async function cacheTtl(key: string): Promise<number | null> {
  * Returns the new count, or null if Valkey is unavailable (so callers can fall back to DB).
  */
 export async function cacheIncrWithTtl(key: string, ttlSeconds: number): Promise<number | null> {
-  const client = getValkeyClient();
+  const client = getReadyClient();
   if (!client) return null;
 
   try {
@@ -163,9 +203,12 @@ export async function cacheIncrWithTtl(key: string, ttlSeconds: number): Promise
     if (count === 1) {
       await client.expire(key, ttlSeconds);
     }
+    recordValkeySuccess();
     return count;
   } catch (err) {
-    console.warn(`[VALKEY] cacheIncrWithTtl(${key}) failed:`, (err as Error).message);
+    const msg = (err as Error).message;
+    recordValkeyFailure(msg);
+    console.warn(`[VALKEY] cacheIncrWithTtl(${key}) failed:`, msg);
     return null;
   }
 }
@@ -174,14 +217,17 @@ export async function cacheIncrWithTtl(key: string, ttlSeconds: number): Promise
  * Reads an integer counter from Valkey. Returns null if Valkey is unavailable.
  */
 export async function cacheGetInt(key: string): Promise<number | null> {
-  const client = getValkeyClient();
+  const client = getReadyClient();
   if (!client) return null;
 
   try {
     const raw = await client.get(key);
+    recordValkeySuccess();
     return raw ? parseInt(raw, 10) || 0 : 0;
   } catch (err) {
-    console.warn(`[VALKEY] cacheGetInt(${key}) failed:`, (err as Error).message);
+    const msg = (err as Error).message;
+    recordValkeyFailure(msg);
+    console.warn(`[VALKEY] cacheGetInt(${key}) failed:`, msg);
     return null;
   }
 }

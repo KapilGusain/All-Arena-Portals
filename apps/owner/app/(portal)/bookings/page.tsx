@@ -31,6 +31,31 @@ function formatCurrency(n: number) { return `₹${n.toLocaleString('en-IN')}`; }
 function formatDate(s: string) { return new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); }
 function formatHour(h: number) { const p = h < 12 ? 'AM' : 'PM'; const hr = h % 12 === 0 ? 12 : h % 12; return `${hr}:00 ${p}`; }
 
+function getBookingTimes(b: BookingFromAPI) {
+  const [year, month, day] = b.date.split('-').map(Number);
+  const startHour = b.slots.length > 0 ? Math.min(...b.slots) : 0;
+  const endHour = b.slots.length > 0 ? Math.max(...b.slots) + 1 : 0;
+  return {
+    startMs: new Date(year, month - 1, day, startHour, 0, 0).getTime(),
+    endMs: new Date(year, month - 1, day, endHour, 0, 0).getTime(),
+  };
+}
+
+function sortBookingsByClosestTime(list: BookingFromAPI[]): BookingFromAPI[] {
+  const nowMs = Date.now();
+  return [...list].sort((a, b) => {
+    const aTime = getBookingTimes(a);
+    const bTime = getBookingTimes(b);
+    const aUpcoming = aTime.endMs > nowMs && a.status !== 'CANCELLED';
+    const bUpcoming = bTime.endMs > nowMs && b.status !== 'CANCELLED';
+
+    if (aUpcoming && !bUpcoming) return -1;
+    if (!aUpcoming && bUpcoming) return 1;
+    if (aUpcoming && bUpcoming) return aTime.startMs - bTime.startMs;
+    return bTime.startMs - aTime.startMs;
+  });
+}
+
 const statusConfig: Record<string, { dot: string; badge: string; label: string }> = {
   CONFIRMED: {
     dot: 'bg-purple',
@@ -51,7 +76,7 @@ const statusConfig: Record<string, { dot: string; badge: string; label: string }
 
 
 export default function BookingsPage() {
-  const { owner } = useOwnerAuth();
+  const { owner, activeTurfId } = useOwnerAuth();
   const ownerId = owner?.id;
   const [bookings, setBookings] = useState<BookingFromAPI[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,22 +86,30 @@ export default function BookingsPage() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [realtimeToast, setRealtimeToast] = useState<string | null>(null);
 
-  const fetchBookings = useCallback(() => {
+  const fetchBookings = useCallback((signal?: AbortSignal) => {
     if (!ownerId) return;
     setLoading(true);
     const params = new URLSearchParams({ ownerId });
+    if (activeTurfId) params.set('turfId', activeTurfId);
     if (filter !== 'all') params.set('status', filter);
-    fetch(`/api/bookings?${params}`)
+    fetch(`/api/bookings?${params}`, { signal })
       .then((r) => r.json())
       .then((d) => {
+        if (signal?.aborted) return;
         if (d.error === 'No turf found') { setHasTurf(false); setLoading(false); return; }
         setBookings(d.bookings ?? []);
         setLoading(false);
       })
-      .catch(() => setLoading(false));
-  }, [filter, ownerId]); // ownerId is stable string
+      .catch((err) => {
+        if (err?.name !== 'AbortError') setLoading(false);
+      });
+  }, [filter, ownerId, activeTurfId]);
 
-  useEffect(() => { fetchBookings(); }, [fetchBookings]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchBookings(controller.signal);
+    return () => controller.abort();
+  }, [fetchBookings]);
 
   // Socket listener for live incoming bookings
   useEffect(() => {
@@ -86,13 +119,19 @@ export default function BookingsPage() {
       socket.emit('join_owner_room', { ownerId, token: token || undefined });
     });
 
-    const handleNewBooking = (newBooking: any) => {
+    const handleNewBooking = (newBooking: BookingFromAPI) => {
       console.log('⚡ [Owner Bookings Socket] New booking:', newBooking);
-      setBookings((prev) => [
-        newBooking,
-        ...prev.filter((b) => b.id !== newBooking.id && b.bookingRef !== newBooking.bookingRef),
-      ]);
-      setRealtimeToast(`⚡ New Realtime Booking! ${newBooking.userName} (${newBooking.bookingRef})`);
+      if (!activeTurfId || newBooking.turfId === activeTurfId) {
+        setBookings((prev) =>
+          sortBookingsByClosestTime([
+            newBooking,
+            ...prev.filter((b) => b.id !== newBooking.id && b.bookingRef !== newBooking.bookingRef),
+          ])
+        );
+      }
+      setRealtimeToast(
+        `⚡ New Realtime Booking${newBooking.turf?.name ? ` (${newBooking.turf.name})` : ''}! ${newBooking.userName} (${newBooking.bookingRef})`
+      );
       setTimeout(() => setRealtimeToast(null), 5000);
     };
 
@@ -102,7 +141,7 @@ export default function BookingsPage() {
       socket.off('booking_created', handleNewBooking);
       socket.emit('leave_owner_room', ownerId);
     };
-  }, [ownerId]);
+  }, [ownerId, activeTurfId]);
 
   if (!owner) return null;
 
@@ -115,7 +154,9 @@ export default function BookingsPage() {
         body: JSON.stringify({ status: newStatus }),
       });
       setBookings((prev) =>
-        prev.map((b) => b.id === id ? { ...b, status: newStatus as BookingFromAPI['status'] } : b)
+        sortBookingsByClosestTime(
+          prev.map((b) => b.id === id ? { ...b, status: newStatus as BookingFromAPI['status'] } : b)
+        )
       );
     } catch (err) {
       console.error(err);

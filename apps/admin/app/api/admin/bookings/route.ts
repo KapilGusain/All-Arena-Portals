@@ -20,11 +20,21 @@ export async function GET(request: NextRequest) {
       where.status = status;
     }
     if (search) {
+      // Pre-resolve matching turfIds to avoid expensive cross-table relational OR subqueries in findMany + count
+      const matchingTurfs = await prisma.turf.findMany({
+        where: { name: { contains: search } },
+        select: { id: true },
+        take: 50,
+      });
+      const matchingTurfIds = matchingTurfs.map((t) => t.id);
+
       where.OR = [
-        { bookingRef: { contains: search } },
+        /^TRF-/i.test(search)
+          ? { bookingRef: { startsWith: search.toUpperCase() } }
+          : { bookingRef: { contains: search } },
         { userName: { contains: search } },
         { userPhone: { contains: search } },
-        { turf: { name: { contains: search } } },
+        ...(matchingTurfIds.length > 0 ? [{ turfId: { in: matchingTurfIds } }] : []),
       ];
     }
 
@@ -35,7 +45,7 @@ export async function GET(request: NextRequest) {
           turf: { select: { id: true, name: true, location: true, city: true, ownerId: true, owner: { select: { name: true, email: true } } } },
           user: { select: { id: true, name: true, email: true, phone: true } },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
@@ -64,6 +74,20 @@ export async function PATCH(request: NextRequest) {
     if (!bookingId || !['CONFIRMED', 'COMPLETED', 'CANCELLED'].includes(status)) {
       return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
     }
+
+    const existing = await prisma.booking.findUnique({ where: { id: bookingId } });
+    if (!existing) {
+      return NextResponse.json({ error: 'Booking not found' }, { status: 404 });
+    }
+
+    if (existing.status === 'COMPLETED' && status === 'CANCELLED') {
+      return NextResponse.json({ error: 'Completed bookings cannot be cancelled' }, { status: 400 });
+    }
+
+    if (existing.status === 'CANCELLED') {
+      return NextResponse.json({ error: 'Cancelled bookings cannot be modified' }, { status: 400 });
+    }
+
     const booking = await prisma.booking.update({
       where: { id: bookingId },
       data: { status },

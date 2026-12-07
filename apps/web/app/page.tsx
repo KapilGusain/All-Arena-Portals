@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { FaObjectGroup } from 'react-icons/fa';
 import {
@@ -110,6 +110,17 @@ export default function HomePage() {
   }, [turfs, query, cityFilter, surfaceFilter, sizeFilter, sortBy]);
 
   const featuredTurfs = useMemo(() => turfs.filter((t) => t.featured), [turfs]);
+  const featuredScrollRef = useRef<HTMLDivElement>(null);
+
+  const scrollFeatured = (direction: 'left' | 'right') => {
+    const el = featuredScrollRef.current;
+    if (!el) return;
+    const step = Math.max(280, Math.round(el.clientWidth * 0.85));
+    el.scrollBy({
+      left: direction === 'left' ? -step : step,
+      behavior: 'smooth',
+    });
+  };
 
   return (
     <>
@@ -185,17 +196,42 @@ export default function HomePage() {
         {!loading && !query && cityFilter === ALL && featuredTurfs.length > 0 && (
           <section className="border-b border-border">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-              <div className="flex items-baseline justify-between mb-5">
+              <div className="flex items-center justify-between gap-4 mb-5">
                 <h2 className="font-display text-xl font-medium text-text-primary">
-                  Featured Arena's
+                  Featured Arena&apos;s
                 </h2>
-                {/* <span className="text-xs font-mono text-text-muted tabular-nums">
-                  {featuredTurfs.length} selected
-                </span> */}
+                {featuredTurfs.length > 1 && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => scrollFeatured('left')}
+                      aria-label="Scroll featured arenas left"
+                      className="w-8 h-8 rounded-lg bg-elevated border border-border text-text-secondary hover:text-text-primary hover:border-white/20 flex items-center justify-center cursor-pointer transition-colors"
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollFeatured('right')}
+                      aria-label="Scroll featured arenas right"
+                      className="w-8 h-8 rounded-lg bg-elevated border border-border text-text-secondary hover:text-text-primary hover:border-white/20 flex items-center justify-center cursor-pointer transition-colors"
+                    >
+                      ›
+                    </button>
+                  </div>
+                )}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {featuredTurfs.slice(0, 3).map((turf, i) => (
-                  <TurfCard key={turf.id} turf={turf} delay={i} />
+              <div
+                ref={featuredScrollRef}
+                className="flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {featuredTurfs.map((turf, i) => (
+                  <div
+                    key={turf.id}
+                    className="shrink-0 snap-start w-[85%] sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)]"
+                  >
+                    <TurfCard turf={turf} delay={i} />
+                  </div>
                 ))}
               </div>
             </div>
