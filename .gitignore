@@ -16,7 +16,7 @@
 /.next/
 /out/
 
-# ai and agents
+# aiagents
 .agent
 .agents
 .impeccable
