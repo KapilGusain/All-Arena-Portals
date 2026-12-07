@@ -265,7 +265,7 @@ export default function DashboardPage() {
               rel="noopener noreferrer"
               id="btn-visit-turf-booking"
               className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg bg-accent text-[#111312] font-display font-semibold text-xs hover:bg-[#FF6E73] no-underline cursor-pointer shrink-0"
-              title="Open your turf booking page in a new tab"
+              title="Open your arena booking page in a new tab"
             >
               <span>Visit booking page</span>
               <ArrowUpRightIcon className="w-3.5 h-3.5" />
@@ -280,7 +280,7 @@ export default function DashboardPage() {
         <div className="bg-card border border-border rounded-xl p-5 animate-pulse h-20" />
       )}
 
-      {/* STATE: No Turf — Setup CTA */}
+      {/* No Turf Setup CTA */}
       {!loading && noTurf && (
         <div className="bg-card border border-border rounded-xl p-6 flex flex-col md:flex-row items-start md:items-center gap-5">
           <div className="w-11 h-11 rounded-xl bg-elevated border border-border flex items-center justify-center text-text-secondary shrink-0">
@@ -300,7 +300,7 @@ export default function DashboardPage() {
                 id="btn-setup-turf"
                 className="inline-flex items-center gap-2 h-10 px-4 bg-accent text-[#111312] font-display font-semibold text-xs rounded-lg hover:bg-[#FF6E73] cursor-pointer"
               >
-                <span>Set up turf</span>
+                <span>Set up arena</span>
                 <ArrowRightIcon className="w-3.5 h-3.5" />
               </button>
             </div>

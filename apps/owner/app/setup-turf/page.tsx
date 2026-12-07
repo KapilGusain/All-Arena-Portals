@@ -248,7 +248,7 @@ export default function SetupTurfPage() {
   };
 
   const validateStep1 = () => {
-    if (!form.name.trim()) return 'Turf name is required';
+    if (!form.name.trim()) return 'Arena name is required';
     if (!form.location.trim()) return 'Location is required';
     if (!form.city.trim()) return 'City is required';
     return '';

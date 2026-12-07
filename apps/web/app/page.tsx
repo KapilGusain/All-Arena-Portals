@@ -187,7 +187,7 @@ export default function HomePage() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
               <div className="flex items-baseline justify-between mb-5">
                 <h2 className="font-display text-xl font-medium text-text-primary">
-                  Featured Arenas
+                  Featured Arena's
                 </h2>
                 {/* <span className="text-xs font-mono text-text-muted tabular-nums">
                   {featuredTurfs.length} selected
@@ -207,7 +207,7 @@ export default function HomePage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
             <div className="flex items-baseline gap-3">
               <h2 className="font-display text-xl font-medium text-text-primary">
-                {query || cityFilter !== ALL ? 'Matching Arenas' : 'All Arenas'}
+                {query || cityFilter !== ALL ? 'Matching Arenas' : 'All Arena\'s'}
               </h2>
               {/* <span className="text-xs font-mono text-text-muted tabular-nums">
                 {loading ? '…' : `${filtered.length} grounds`}

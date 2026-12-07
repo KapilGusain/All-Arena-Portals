@@ -163,7 +163,7 @@ function RegisterForm() {
           </h1>
           <p className="text-xs text-text-secondary mt-1 leading-relaxed">
             {step === 1
-              ? 'Join AllArena — book premium sports grounds in seconds'
+              ? 'Join AllArena — book premium sports arenas in seconds'
               : `Enter the 6-digit code sent to ${email}`}
           </p>
         </div>

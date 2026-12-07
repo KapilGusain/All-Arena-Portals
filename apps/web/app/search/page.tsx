@@ -72,7 +72,7 @@ export default function SearchPage() {
               </Link>
               <span className="text-text-muted text-xs">/</span>
               <h1 className="font-display text-base font-medium text-text-primary">
-                Search grounds
+                Search Arena's
               </h1>
             </div>
             <span className="text-xs font-mono text-text-muted tabular-nums">
@@ -196,7 +196,7 @@ export default function SearchPage() {
                 Search results
               </h2>
               <span className="text-xs font-mono text-text-muted tabular-nums">
-                {results.length} {results.length === 1 ? 'ground' : 'grounds'}
+                {results.length} {results.length === 1 ? 'arena' : 'arenas'}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">

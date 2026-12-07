@@ -175,7 +175,7 @@ export default function OwnerRegisterPage() {
             </h1>
             <p className="text-xs text-text-muted mt-1">
               {step === 1
-                ? 'Create your Owner Portal account to manage turfs & bookings'
+                ? 'Create your Owner Portal account to manage arenas & bookings'
                 : `Enter the 6-digit code sent to ${email}`}
             </p>
           </div>
@@ -297,7 +297,7 @@ export default function OwnerRegisterPage() {
 
               <div className="bg-elevated/60 border border-border/60 rounded-xl p-3 text-[11px] text-text-secondary flex items-start gap-2">
                 <span className="text-accent shrink-0">💡</span>
-                <span>After registering, you&apos;ll verify your email then set up your turf details.</span>
+                <span>After registering, you&apos;ll verify your email then set up your arena details.</span>
               </div>
 
               <button type="submit" disabled={loading}

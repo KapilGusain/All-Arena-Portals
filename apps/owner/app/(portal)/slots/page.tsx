@@ -129,7 +129,7 @@ export default function SlotsPage() {
   if (!turfLoading && !turfInfo) {
     return (
       <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center space-y-3">
-        <h1 className="font-display text-2xl font-medium text-text-primary">No turf found</h1>
+        <h1 className="font-display text-2xl font-medium text-text-primary">No arena found</h1>
         <p className="text-text-secondary text-sm max-w-sm">
           Set up your arena first to manage hourly slots.
         </p>
@@ -137,7 +137,7 @@ export default function SlotsPage() {
           href="/setup-turf"
           className="inline-flex items-center gap-2 h-10 px-4 bg-accent text-[#111312] font-display font-semibold text-xs rounded-lg hover:bg-[#FF6E73] no-underline"
         >
-          <span>Set up turf</span>
+          <span>Set up arena</span>
           <ArrowRightIcon className="w-3.5 h-3.5" />
         </Link>
       </div>
@@ -224,7 +224,7 @@ export default function SlotsPage() {
       {/* Date Picker */}
       <div className="space-y-3">
         <div className="text-xs font-medium text-text-secondary">Select date</div>
-        <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden">
           {days.map((day) => {
             const isActive = selectedDate === day.dateStr;
             return (

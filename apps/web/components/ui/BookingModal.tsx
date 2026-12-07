@@ -238,7 +238,7 @@ export default function BookingModal({
           <div className="bg-card border border-border rounded-xl px-4 py-3 mb-5 flex items-center justify-between text-xs">
             <div>
               <div className="text-sm font-semibold text-text-primary">Pay at Venue 🏟️</div>
-              <div className="text-[11px] text-text-secondary">Pay total amount directly to turf owner on arrival</div>
+              <div className="text-[11px] text-text-secondary">Pay total amount directly to arena owner on arrival</div>
             </div>
             <span className="text-accent font-display font-black">{formatCurrency(totalAmount)}</span>
           </div>
@@ -284,7 +284,7 @@ export default function BookingModal({
           </button>
 
           <p className="text-[11px] text-text-secondary text-center mt-2.5">
-            Instant booking confirmation · Pay directly to turf owner at the venue
+            Instant booking confirmation · Pay directly to arena owner at the venue
           </p>
         </div>
       </div>

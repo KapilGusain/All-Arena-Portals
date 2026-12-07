@@ -373,7 +373,7 @@ function BookingRatingSection({
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             maxLength={500}
-            placeholder="Add a quick note about the turf (optional)"
+            placeholder="Add a quick note about the arena (optional)"
             className="w-full h-9 bg-elevated border border-border rounded-md px-2.5 text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/60"
           />
           {submitError && (
@@ -463,12 +463,12 @@ function BookingCard({
       <Link
         href={turfUrl}
         className="block relative h-36 overflow-hidden bg-elevated group no-underline"
-        title="Open turf details"
+        title="Open details"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={imgSrc}
-          alt={b.turf?.name ?? 'Turf'}
+          alt={b.turf?.name ?? 'Arena'}
           onError={() => setImgSrc(DEFAULT_TURF_IMAGE)}
           className="w-full h-full object-cover transition-opacity duration-150 group-hover:opacity-90"
         />
@@ -476,7 +476,7 @@ function BookingCard({
         <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="font-display font-medium text-text-primary text-base leading-tight truncate">
-              {b.turf?.name ?? 'Sports Turf'}
+              {b.turf?.name ?? 'Sports Arena'}
             </p>
             <p className="text-xs text-text-secondary mt-1 flex items-center gap-1 truncate">
               <MapPinIcon className="w-3.5 h-3.5 text-text-muted shrink-0" />
@@ -540,7 +540,7 @@ function BookingCard({
             href={turfUrl}
             className="flex-1 min-w-28 h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-lg bg-elevated border border-border text-text-primary font-medium text-xs hover:border-white/20 no-underline"
           >
-            Open ground
+            Open arena page
             <ArrowRightIcon className="w-3.5 h-3.5" />
           </Link>
 
@@ -608,7 +608,7 @@ function UnauthenticatedView() {
 
   const handleShareLookup = async () => {
     if (!lookupResult) return;
-    const turfName = lookupResult.turf?.name ?? 'Sports Turf';
+    const turfName = lookupResult.turf?.name ?? 'Sports Arena';
     const shareText = buildShareMessage(lookupResult, lookupResult.status);
 
     if (typeof navigator !== 'undefined' && navigator.share) {
@@ -735,7 +735,7 @@ function UnauthenticatedView() {
               </div>
               <div className="space-y-1.5 text-xs text-text-secondary">
                 <p className="text-text-primary font-medium text-sm">
-                  {lookupResult.turf?.name ?? 'Sports Turf'}
+                  {lookupResult.turf?.name ?? 'Sports Arena'}
                 </p>
                 <p className="flex items-center gap-1.5">
                   <MapPinIcon className="w-3.5 h-3.5 text-text-muted" />
@@ -798,7 +798,7 @@ function UnauthenticatedView() {
                   }`}
                   className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-lg bg-elevated border border-border text-text-primary font-medium text-xs hover:border-white/20 no-underline"
                 >
-                  Open ground
+                  Open arena page
                   <ArrowRightIcon className="w-3.5 h-3.5" />
                 </Link>
                 <button
@@ -1072,7 +1072,7 @@ export default function DashboardPage() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <StatCard label="Total bookings" value={bookings.length} />
               <StatCard label="Confirmed" value={confirmed} sub="upcoming slots" />
-              <StatCard label="Hours played" value={`${totalHours}h`} sub="booked on turf" />
+              <StatCard label="Hours played" value={`${totalHours}h`} sub="booked on arena" />
               <StatCard label="Total spent" value={formatCurrency(totalSpent)} />
             </div>
 
@@ -1121,13 +1121,13 @@ export default function DashboardPage() {
                     No bookings yet
                   </p>
                   <p className="text-xs text-text-secondary">
-                    Browse available turfs and reserve your first slot.
+                    Browse available Arenas and reserve your first slot.
                   </p>
                   <Link
                     href="/"
                     className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-accent hover:bg-[#FF6E73] text-[#111312] font-display font-semibold text-xs no-underline"
                   >
-                    Explore turfs
+                    Explore
                     <ArrowRightIcon className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -1157,13 +1157,13 @@ export default function DashboardPage() {
                   No bookings yet
                 </div>
                 <p className="text-xs text-text-secondary max-w-xs">
-                  You have not booked any sports grounds yet. Explore turfs to reserve a slot.
+                  You have not booked any sports grounds yet. Explore arenas to reserve a slot.
                 </p>
                 <Link
                   href="/"
                   className="no-underline inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-accent hover:bg-[#FF6E73] text-[#111312] font-display font-semibold text-xs mt-1"
                 >
-                  Explore turfs
+                  Explore
                   <ArrowRightIcon className="w-3.5 h-3.5" />
                 </Link>
               </div>

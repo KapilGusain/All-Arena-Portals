@@ -135,7 +135,7 @@ export default function BookingsPage() {
           href="/setup-turf"
           className="inline-flex items-center gap-2 h-10 px-4 bg-accent text-[#111312] font-display font-semibold text-xs rounded-lg hover:bg-[#FF6E73] no-underline"
         >
-          <span>Set up turf</span>
+          <span>Set up arena</span>
           <ArrowRightIcon className="w-3.5 h-3.5" />
         </Link>
       </div>

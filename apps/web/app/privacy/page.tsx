@@ -44,7 +44,7 @@ export default function PrivacyPage() {
                 and mobile number used for registration, OTP verification, and booking confirmations.
               </li>
               <li>
-                <strong className="text-text-primary">Booking Details:</strong> Selected turf, date, time slots,
+                <strong className="text-text-primary">Booking Details:</strong> Selected arena, date, time slots,
                 and booking status.
               </li>
               <li>
@@ -58,7 +58,7 @@ export default function PrivacyPage() {
             <h3 className="font-display font-bold text-base text-text-primary">2. How We Use Your Information</h3>
             <ul className="list-disc pl-5 space-y-1.5">
               <li>To create and manage your {SITE_CONTACT.brandName} account and verify logins via OTP.</li>
-              <li>To process turf bookings, send booking confirmations, and coordinate with venue owners.</li>
+              <li>To process arena bookings, send booking confirmations, and coordinate with venue owners.</li>
               <li>To process refunds and respond to customer support queries.</li>
             </ul>
           </section>
@@ -67,7 +67,7 @@ export default function PrivacyPage() {
             <h3 className="font-display font-bold text-base text-text-primary">3. Data Sharing &amp; Security</h3>
             <p>
               We only share necessary booking details (such as your name, phone number, and booked slot) with the
-              respective turf owner to facilitate your reservation, and with Razorpay to process payments securely.
+              respective arena owner to facilitate your reservation, and with Razorpay to process payments securely.
               We do not sell your personal information to third parties.
             </p>
           </section>

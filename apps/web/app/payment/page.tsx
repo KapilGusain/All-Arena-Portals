@@ -333,7 +333,7 @@ function PaymentContent() {
             <div className="flex justify-between items-center">
               <div>
                 <div className="text-sm font-semibold text-text-primary">Due at Venue</div>
-                <div className="text-xs text-text-secondary">Pay directly to turf owner on arrival</div>
+                <div className="text-xs text-text-secondary">Pay directly to arena owner on arrival</div>
               </div>
               <div className="text-right">
                 <div className="font-display font-bold text-lg text-text-primary">{formatCurrency(dueAtVenue)}</div>
@@ -358,7 +358,7 @@ function PaymentContent() {
         <p className="text-xs text-text-secondary leading-relaxed">
           <strong className="text-text-primary">How it works:</strong> Pay ₹100 now to instantly lock your slot.
           The remaining <strong className="text-text-primary">{formatCurrency(dueAtVenue)}</strong> is paid directly to the
-          turf owner when you arrive at the venue.
+          arena owner when you arrive at the venue.
         </p>
       </div>
 

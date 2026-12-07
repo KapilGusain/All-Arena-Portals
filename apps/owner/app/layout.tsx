@@ -3,7 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'AllArena Owner Portal',
-  description: 'Manage your turf, bookings, and earnings — all in one place on AllArena.',
+  description: 'Manage your arena, bookings, and earnings — all in one place on AllArena.',
 };
 
 import { OwnerAuthProvider } from '@/lib/auth-context';

@@ -276,7 +276,7 @@ export default function MyTurfPage() {
           href="/setup-turf"
           className="inline-flex items-center gap-2 h-10 px-4 bg-accent text-[#111312] font-display font-semibold text-xs rounded-lg hover:bg-[#FF6E73] no-underline"
         >
-          Set up turf
+          Set up arena
         </Link>
       </div>
     );
@@ -290,7 +290,7 @@ export default function MyTurfPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
           <h1 className="font-display text-2xl md:text-3xl font-medium text-text-primary">
-            My turf
+            My Arena
           </h1>
           <div className="text-xs text-text-secondary mt-1">
             {turf.city} · {turf.location}
@@ -331,7 +331,7 @@ export default function MyTurfPage() {
               onClick={() => setEditMode(true)}
               className="h-9 px-4 rounded-lg text-xs font-medium bg-elevated border border-border text-text-primary hover:border-white/20 cursor-pointer"
             >
-              Edit turf
+              Edit Arena
             </button>
           )}
         </div>
@@ -395,7 +395,7 @@ export default function MyTurfPage() {
           <div className="bg-card border border-border rounded-xl p-4 space-y-4">
             <div className="text-sm font-medium text-text-primary mb-2">Basic information</div>
             {[
-              { label: 'Turf Name', key: 'name' as const, type: 'text', placeholder: 'e.g. Kickoff Arena' },
+              { label: 'Arena Name', key: 'name' as const, type: 'text', placeholder: 'e.g. Kickoff Arena' },
               { label: 'Tagline', key: 'tagline' as const, type: 'text', placeholder: 'e.g. Premium 5-a-side Football Turf' },
               { label: 'City', key: 'city' as const, type: 'text', placeholder: 'e.g. Dehradun' },
               { label: 'Location / Area', key: 'location' as const, type: 'text', placeholder: 'e.g. Balawala' },
@@ -608,7 +608,7 @@ export default function MyTurfPage() {
                         </div>
                       ) : (
                         /* eslint-disable-next-line @next/next/no-img-element */
-                        <img src={img} alt={`Turf media ${i + 1}`} className="w-full h-full object-contain" />
+                        <img src={img} alt={`Arena media ${i + 1}`} className="w-full h-full object-contain" />
                       )}
                       {editMode && (
                         <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
