@@ -25,10 +25,7 @@ export async function GET(request: NextRequest) {
         prisma.owner.count(),
         prisma.owner.count({
           where: {
-            OR: [
-              { status: 'PENDING' },
-              { turfs: { some: { approvalStatus: 'PENDING_REVIEW' } } },
-            ],
+            turfs: { some: { approvalStatus: 'PENDING_REVIEW' } },
           },
         }),
         prisma.user.count(),

@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import crypto from 'crypto';
 import { sendOtpEmail } from '@/lib/email';
 import { checkOtpRateLimit, recordOtpRateLimit } from '@turf/cache';
+import { verifyPendingOwnerRegToken } from '@/lib/jwt';
 
 const COOLDOWN_SECONDS = 60;
 const MAX_ATTEMPTS_PER_DAY = 5;
@@ -25,13 +26,17 @@ export async function POST(request: NextRequest) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail))
       return NextResponse.json({ error: 'Please enter a valid email address' }, { status: 400 });
 
-    // Verify owner exists (OTP login is only for existing owners)
+    // Verify owner exists OR has an active pending registration for this email
     const owner = await prisma.owner.findUnique({ where: { email: trimmedEmail } });
     if (!owner) {
-      return NextResponse.json(
-        { error: 'No account found with this email. Please register first.', notFound: true },
-        { status: 404 }
-      );
+      const pendingCookie = request.cookies.get('pending_owner_reg')?.value;
+      const pending = pendingCookie ? verifyPendingOwnerRegToken(pendingCookie) : null;
+      if (!pending || pending.email !== trimmedEmail) {
+        return NextResponse.json(
+          { error: 'No account found with this email. Please register first.', notFound: true },
+          { status: 404 }
+        );
+      }
     }
 
     const clientIp = getClientIp(request);

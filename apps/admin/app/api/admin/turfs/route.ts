@@ -78,16 +78,12 @@ export async function PATCH(request: NextRequest) {
 
     const turf = await prisma.turf.update({ where: { id: turfId }, data });
 
-    // Sync owner status when turf approval status changes
+    // Ensure owner account is active when an arena is approved;
+    // do not reject the owner account if a single arena submission is rejected.
     if (approvalStatus === 'APPROVED' && turf.ownerId) {
       await prisma.owner.update({
         where: { id: turf.ownerId },
         data: { status: 'APPROVED' },
-      });
-    } else if (approvalStatus === 'REJECTED' && turf.ownerId) {
-      await prisma.owner.update({
-        where: { id: turf.ownerId },
-        data: { status: 'REJECTED' },
       });
     }
 

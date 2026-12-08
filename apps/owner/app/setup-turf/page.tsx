@@ -71,6 +71,7 @@ export default function SetupTurfPage() {
   const [step, setStep] = useState<Step>(1);
   const [form, setForm] = useState<TurfForm>(INITIAL_FORM);
   const [imageUrl, setImageUrl] = useState('');
+  const [customSport, setCustomSport] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [error, setError] = useState('');
@@ -728,12 +729,12 @@ export default function SetupTurfPage() {
             </div>
 
             {/* Sports */}
-            <div className="bg-card border border-border rounded-xl p-5">
-              <div className="text-sm font-bold text-text-primary mb-3">
+            <div className="bg-card border border-border rounded-xl p-5 space-y-3">
+              <div className="text-sm font-bold text-text-primary">
                 ⚽ Supported Sports <span className="text-danger text-xs font-normal">*</span>
               </div>
               <div className="flex flex-wrap gap-2">
-                {SPORT_OPTIONS.map((sport) => {
+                {Array.from(new Set([...SPORT_OPTIONS, ...form.sports])).map((sport) => {
                   const isSelected = form.sports.includes(sport);
                   return (
                     <button
@@ -750,6 +751,50 @@ export default function SetupTurfPage() {
                     </button>
                   );
                 })}
+              </div>
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={customSport}
+                  onChange={(e) => setCustomSport(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const trimmed = customSport.trim().slice(0, 40);
+                      if (!trimmed) return;
+                      const canonical =
+                        SPORT_OPTIONS.find((s) => s.toLowerCase() === trimmed.toLowerCase()) ||
+                        form.sports.find((s) => s.toLowerCase() === trimmed.toLowerCase()) ||
+                        trimmed;
+                      if (!form.sports.includes(canonical)) {
+                        set('sports', [...form.sports, canonical]);
+                      }
+                      setCustomSport('');
+                    }
+                  }}
+                  placeholder="Other sport (e.g. Pickleball, Tennis)"
+                  maxLength={40}
+                  className="flex-1 bg-elevated border border-border rounded-lg px-3 py-2 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const trimmed = customSport.trim().slice(0, 40);
+                    if (!trimmed) return;
+                    const canonical =
+                      SPORT_OPTIONS.find((s) => s.toLowerCase() === trimmed.toLowerCase()) ||
+                      form.sports.find((s) => s.toLowerCase() === trimmed.toLowerCase()) ||
+                      trimmed;
+                    if (!form.sports.includes(canonical)) {
+                      set('sports', [...form.sports, canonical]);
+                    }
+                    setCustomSport('');
+                  }}
+                  disabled={!customSport.trim()}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-elevated border border-border text-text-primary hover:border-accent disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                >
+                  + Add
+                </button>
               </div>
             </div>
           </div>

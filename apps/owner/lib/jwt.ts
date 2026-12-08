@@ -70,3 +70,36 @@ export function verifyOwnerToken(token: string): OwnerTokenPayload | null {
     }
   }
 }
+
+export interface PendingOwnerRegPayload {
+  purpose: 'pending_owner_register';
+  name: string;
+  email: string;
+  phone: string;
+  passwordHash: string;
+}
+
+export function signPendingOwnerRegToken(
+  payload: Omit<PendingOwnerRegPayload, 'purpose'>
+): string {
+  return jwt.sign(
+    { ...payload, purpose: 'pending_owner_register' },
+    getOwnerJwtSecret(),
+    { expiresIn: '15m', issuer: 'turf-owner', audience: 'turf-owner-register' } as jwt.SignOptions
+  );
+}
+
+export function verifyPendingOwnerRegToken(token: string): PendingOwnerRegPayload | null {
+  try {
+    const decoded = jwt.verify(token, getOwnerJwtSecret(), {
+      issuer: 'turf-owner',
+      audience: 'turf-owner-register',
+    }) as PendingOwnerRegPayload;
+    if (decoded && decoded.purpose === 'pending_owner_register' && decoded.email && decoded.passwordHash) {
+      return decoded;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import crypto from 'crypto';
 import { sendOtpEmail } from '@/lib/email';
 import { checkOtpRateLimit, recordOtpRateLimit } from '@turf/cache';
+import { verifyPendingUserRegToken } from '@/lib/jwt';
 
 const COOLDOWN_SECONDS = 60;
 const MAX_ATTEMPTS_PER_DAY = 5;
@@ -41,31 +42,36 @@ export async function POST(request: NextRequest) {
     });
 
     if (!user) {
-      // Check if this email belongs to an owner — give a helpful redirect message
-      const owner = await prisma.owner.findUnique({
-        where: { email: trimmedEmail },
-        select: { id: true },
-      });
-      if (owner) {
+      // Allow resending OTP if user has an active pending registration cookie for this email
+      const pendingCookie = request.cookies.get('pending_user_reg')?.value;
+      const pending = pendingCookie ? verifyPendingUserRegToken(pendingCookie) : null;
+      if (!pending || pending.email !== trimmedEmail) {
+        // Check if this email belongs to an owner — give a helpful redirect message
+        const owner = await prisma.owner.findUnique({
+          where: { email: trimmedEmail },
+          select: { id: true },
+        });
+        if (owner) {
+          return NextResponse.json(
+            {
+              error: 'This email is registered as a Turf Owner. Please sign in at the Owner Portal instead.',
+              isOwner: true,
+            },
+            { status: 403 }
+          );
+        }
         return NextResponse.json(
           {
-            error: 'This email is registered as a Turf Owner. Please sign in at the Owner Portal instead.',
-            isOwner: true,
+            error: 'No account found with this email. Please register first.',
+            notFound: true,
           },
-          { status: 403 }
+          { status: 404 }
         );
       }
-      return NextResponse.json(
-        {
-          error: 'No account found with this email. Please register first.',
-          notFound: true,
-        },
-        { status: 404 }
-      );
     }
 
     // Block admin accounts — they must use the admin portal
-    if (user.role === 'ADMIN') {
+    if (user?.role === 'ADMIN') {
       return NextResponse.json(
         {
           error: 'Administrator accounts must sign in via the Admin Portal.',

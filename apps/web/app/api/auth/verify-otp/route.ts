@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import prisma from '@/lib/prisma';
-import { signToken } from '@/lib/jwt';
+import { signToken, verifyPendingUserRegToken } from '@/lib/jwt';
+import { invalidateAdminStats } from '@turf/cache';
 
 const MAX_VERIFY_ATTEMPTS = 5;
+
+function safeOtpEqual(expected: string, actual: string): boolean {
+  const a = Buffer.from(expected, 'utf8');
+  const b = Buffer.from(actual, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -49,8 +58,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    //  Match code 
-    if (otpRecord.otp !== cleanOtp) {
+    //  Match code (timing-safe)
+    if (!safeOtpEqual(otpRecord.otp, cleanOtp)) {
       const updatedAttempts = otpRecord.attempts + 1;
       await prisma.emailOtp.update({ where: { id: otpRecord.id }, data: { attempts: updatedAttempts } });
       const remaining = Math.max(0, MAX_VERIFY_ATTEMPTS - updatedAttempts);
@@ -72,17 +81,57 @@ export async function POST(request: NextRequest) {
     let user = await prisma.user.findUnique({ where: { email: trimmedEmail } });
 
     if (purpose === 'register') {
-      // Registration flow: user already created, just mark email as verified
-      if (!user) {
+      if (user) {
         return NextResponse.json(
-          { error: 'Account not found. Please register again.' },
-          { status: 404 }
+          { error: 'An account with this email already exists. Please login instead.' },
+          { status: 409 }
         );
       }
-      user = await prisma.user.update({
-        where: { id: user.id },
-        data: { emailVerified: true },
-      });
+
+      const pendingCookie = request.cookies.get('pending_user_reg')?.value;
+      const pending = pendingCookie ? verifyPendingUserRegToken(pendingCookie) : null;
+      if (!pending || pending.email !== trimmedEmail) {
+        return NextResponse.json(
+          { error: 'Registration session expired. Please register again.' },
+          { status: 400 }
+        );
+      }
+
+      const existingPhone = await prisma.user.findUnique({ where: { phone: pending.phone } });
+      if (existingPhone) {
+        return NextResponse.json(
+          { error: 'An account with this phone number already exists. Please login instead.' },
+          { status: 409 }
+        );
+      }
+
+      try {
+        user = await prisma.user.create({
+          data: {
+            name: pending.name,
+            email: pending.email,
+            phone: pending.phone,
+            passwordHash: pending.passwordHash,
+            emailVerified: true,
+            role: 'USER',
+          },
+        });
+      } catch (createErr: unknown) {
+        const isUnique =
+          typeof createErr === 'object' &&
+          createErr !== null &&
+          'code' in createErr &&
+          (createErr as { code?: string }).code === 'P2002';
+        if (isUnique) {
+          return NextResponse.json(
+            { error: 'An account with this email or phone already exists. Please login instead.' },
+            { status: 409 }
+          );
+        }
+        throw createErr;
+      }
+
+      await invalidateAdminStats();
     } else {
       // ── OTP login flow: account must already exist ──────────────────────────
       if (!user) {
@@ -140,9 +189,19 @@ export async function POST(request: NextRequest) {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 30 * 24 * 60 * 60,
+      maxAge: 10 * 24 * 60 * 60,
       path: '/',
     });
+
+    if (purpose === 'register') {
+      response.cookies.set('pending_user_reg', '', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 0,
+        path: '/',
+      });
+    }
 
     return response;
   } catch (err) {

@@ -61,6 +61,7 @@ export default function MyTurfPage() {
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<'details' | 'photos' | 'amenities'>('details');
   const [imageUrlInput, setImageUrlInput] = useState('');
+  const [customSportInput, setCustomSportInput] = useState('');
   const [uploadingImages, setUploadingImages] = useState(false);
   const [uploadWarning, setUploadWarning] = useState('');
 
@@ -595,14 +596,15 @@ export default function MyTurfPage() {
           </div>
 
           {/* Sports */}
-          <div className="bg-card border border-border rounded-xl p-4">
-            <div className="text-sm font-bold text-text-primary mb-3">⚽ Supported Sports</div>
+          <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+            <div className="text-sm font-bold text-text-primary">⚽ Supported Sports</div>
             <div className="flex flex-wrap gap-2">
-              {SPORT_OPTIONS.map((sport) => {
+              {Array.from(new Set([...SPORT_OPTIONS, ...display.sports])).map((sport) => {
                 const isSelected = display.sports.includes(sport);
                 return (
                   <button
                     key={sport}
+                    type="button"
                     onClick={() => editMode && toggleSport(sport)}
                     disabled={!editMode}
                     className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-all duration-200 ${isSelected
@@ -615,6 +617,52 @@ export default function MyTurfPage() {
                 );
               })}
             </div>
+            {editMode && editTurf && (
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={customSportInput}
+                  onChange={(e) => setCustomSportInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const trimmed = customSportInput.trim().slice(0, 40);
+                      if (!trimmed) return;
+                      const canonical =
+                        SPORT_OPTIONS.find((s) => s.toLowerCase() === trimmed.toLowerCase()) ||
+                        editTurf.sports.find((s) => s.toLowerCase() === trimmed.toLowerCase()) ||
+                        trimmed;
+                      if (!editTurf.sports.includes(canonical)) {
+                        set('sports', [...editTurf.sports, canonical]);
+                      }
+                      setCustomSportInput('');
+                    }
+                  }}
+                  placeholder="Other sport (e.g. Pickleball, Tennis)"
+                  maxLength={40}
+                  className="flex-1 bg-elevated border border-border rounded-lg px-3 py-2 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const trimmed = customSportInput.trim().slice(0, 40);
+                    if (!trimmed) return;
+                    const canonical =
+                      SPORT_OPTIONS.find((s) => s.toLowerCase() === trimmed.toLowerCase()) ||
+                      editTurf.sports.find((s) => s.toLowerCase() === trimmed.toLowerCase()) ||
+                      trimmed;
+                    if (!editTurf.sports.includes(canonical)) {
+                      set('sports', [...editTurf.sports, canonical]);
+                    }
+                    setCustomSportInput('');
+                  }}
+                  disabled={!customSportInput.trim()}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-elevated border border-border text-text-primary hover:border-accent disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                >
+                  + Add
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

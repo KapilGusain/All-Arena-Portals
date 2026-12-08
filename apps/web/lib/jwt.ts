@@ -68,3 +68,36 @@ export function verifyToken(token: string): TokenPayload | null {
     }
   }
 }
+
+export interface PendingUserRegPayload {
+  purpose: 'pending_user_register';
+  name: string;
+  email: string;
+  phone: string;
+  passwordHash: string;
+}
+
+export function signPendingUserRegToken(
+  payload: Omit<PendingUserRegPayload, 'purpose'>
+): string {
+  return jwt.sign(
+    { ...payload, purpose: 'pending_user_register' },
+    getWebJwtSecret(),
+    { expiresIn: '15m', issuer: 'turf-web', audience: 'turf-web-register' } as jwt.SignOptions
+  );
+}
+
+export function verifyPendingUserRegToken(token: string): PendingUserRegPayload | null {
+  try {
+    const decoded = jwt.verify(token, getWebJwtSecret(), {
+      issuer: 'turf-web',
+      audience: 'turf-web-register',
+    }) as PendingUserRegPayload;
+    if (decoded && decoded.purpose === 'pending_user_register' && decoded.email && decoded.passwordHash) {
+      return decoded;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

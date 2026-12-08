@@ -22,10 +22,8 @@ export async function GET(request: NextRequest) {
     const where: any = {};
     if (status && ['PENDING', 'APPROVED', 'REJECTED'].includes(status)) {
       if (status === 'PENDING') {
-        where.OR = [
-          { status: 'PENDING' },
-          { turfs: { some: { approvalStatus: 'PENDING_REVIEW' } } },
-        ];
+        // Pending queue is strictly for owners who have an arena awaiting review
+        where.turfs = { some: { approvalStatus: 'PENDING_REVIEW' } };
       } else {
         where.status = status;
       }

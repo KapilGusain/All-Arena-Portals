@@ -3,6 +3,12 @@ import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { signToken } from '@/lib/jwt';
 
+function getClientIp(req: NextRequest): string {
+  const forwarded = req.headers.get('x-forwarded-for');
+  if (forwarded) return forwarded.split(',')[0].trim();
+  return req.headers.get('x-real-ip') || '127.0.0.1';
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -88,7 +94,7 @@ export async function POST(request: NextRequest) {
     if (!isValid) {
       // Log failed attempt
       await prisma.otpRateLimit.create({
-        data: { email: `login:${trimmedEmail}`, ip: null },
+        data: { email: `login:${trimmedEmail}`, ip: getClientIp(request) },
       });
       return NextResponse.json(
         { error: 'Incorrect password. Please try again or use OTP login.' },
@@ -100,6 +106,13 @@ export async function POST(request: NextRequest) {
     await prisma.otpRateLimit.deleteMany({
       where: { email: `login:${trimmedEmail}` },
     });
+
+    if (!user.emailVerified) {
+      return NextResponse.json(
+        { error: 'Please verify your email address before logging in.', unverified: true, email: user.email },
+        { status: 403 }
+      );
+    }
 
     // ── Issue JWT ─────────────────────────────────────────────────────────────
     const token = signToken({
@@ -128,7 +141,7 @@ export async function POST(request: NextRequest) {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 30 * 24 * 60 * 60, // 30 days
+      maxAge: 10 * 24 * 60 * 60, // 10 days (matches JWT expiry)
       path: '/',
     });
 
