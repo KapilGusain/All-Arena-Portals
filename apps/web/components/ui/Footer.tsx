@@ -18,7 +18,7 @@ export default function Footer() {
                 <div className="font-display font-semibold text-text-primary leading-none">
                   {SITE_CONTACT.brandName}
                 </div>
-                <div className="text-xs text-text-muted mt-1">Book sports grounds</div>
+                <div className="text-xs text-text-muted mt-1">Book sports venue</div>
               </div>
             </div>
             <p className="text-xs text-text-muted leading-relaxed max-w-xs">

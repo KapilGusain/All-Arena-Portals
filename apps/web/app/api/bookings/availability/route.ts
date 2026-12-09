@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { CACHE_TTL, cacheKeys, cacheMGet, cacheMSet } from '@turf/cache';
+import { CACHE_TTL, cacheGet, cacheKeys, cacheMGet, cacheMSet, cacheSet } from '@turf/cache';
 
 type CachedDateSlots = {
   bookedHours: number[];
@@ -23,17 +23,24 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'No valid dates provided' }, { status: 400 });
   }
 
-  // Resolve turfId — accept both CUID and slug
-  const turf = await prisma.turf.findFirst({
-    where: { OR: [{ id: turfId }, { slug: turfId }], isActive: true, approvalStatus: 'APPROVED' },
-    select: { id: true },
-  });
+  // Resolve turfId (accepts CUID or slug) via Valkey first to avoid DB hit on cached availability requests
+  const slugCacheKey = `turf:resolve:${turfId}`;
+  let resolvedTurfId = await cacheGet<string>(slugCacheKey);
 
-  if (!turf) {
-    return NextResponse.json({ error: 'Turf not found' }, { status: 404 });
+  if (!resolvedTurfId) {
+    const turf = await prisma.turf.findFirst({
+      where: { OR: [{ id: turfId }, { slug: turfId }], isActive: true, approvalStatus: 'APPROVED' },
+      select: { id: true },
+    });
+
+    if (!turf) {
+      return NextResponse.json({ error: 'Turf not found' }, { status: 404 });
+    }
+    resolvedTurfId = turf.id;
+    await cacheSet(slugCacheKey, resolvedTurfId, CACHE_TTL.TURF_DETAIL);
   }
 
-  const keys = dates.map((d) => cacheKeys.slots(turf.id, d));
+  const keys = dates.map((d) => cacheKeys.slots(resolvedTurfId, d));
   const cachedEntries = await cacheMGet<CachedDateSlots>(keys);
 
   const availability: Record<string, number[]> = {};
@@ -52,11 +59,11 @@ export async function GET(request: NextRequest) {
   if (missedDates.length > 0) {
     const [booked, blocked] = await Promise.all([
       prisma.bookedSlot.findMany({
-        where: { turfId: turf.id, date: { in: missedDates } },
+        where: { turfId: resolvedTurfId, date: { in: missedDates } },
         select: { date: true, hour: true },
       }),
       prisma.blockedSlot.findMany({
-        where: { turfId: turf.id, date: { in: missedDates } },
+        where: { turfId: resolvedTurfId, date: { in: missedDates } },
         select: { date: true, hour: true },
       }),
     ]);
@@ -76,7 +83,7 @@ export async function GET(request: NextRequest) {
       };
       availability[d] = [...new Set([...entry.bookedHours, ...entry.blockedHours])];
       toCache.push({
-        key: cacheKeys.slots(turf.id, d),
+        key: cacheKeys.slots(resolvedTurfId, d),
         value: entry,
         ttlSeconds: CACHE_TTL.SLOTS,
       });
@@ -85,5 +92,5 @@ export async function GET(request: NextRequest) {
     await cacheMSet(toCache);
   }
 
-  return NextResponse.json({ availability, turfId: turf.id });
+  return NextResponse.json({ availability, turfId: resolvedTurfId });
 }

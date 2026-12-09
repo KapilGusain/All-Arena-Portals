@@ -62,6 +62,7 @@ export default function MyTurfPage() {
   const [activeTab, setActiveTab] = useState<'details' | 'photos' | 'amenities'>('details');
   const [imageUrlInput, setImageUrlInput] = useState('');
   const [customSportInput, setCustomSportInput] = useState('');
+  const [customFacilityInput, setCustomFacilityInput] = useState('');
   const [uploadingImages, setUploadingImages] = useState(false);
   const [uploadWarning, setUploadWarning] = useState('');
 
@@ -397,7 +398,7 @@ export default function MyTurfPage() {
                 : 'bg-transparent text-text-secondary hover:text-text-primary border border-transparent'
             }`}
           >
-            {tab}
+            {tab === 'amenities' ? 'facilities' : tab}
           </button>
         ))}
       </div>
@@ -788,17 +789,23 @@ export default function MyTurfPage() {
         </div>
       )}
 
-      {/* ── Amenities Tab ── */}
+      {/* ── Facilities Tab ── */}
       {activeTab === 'amenities' && (
         <div className="animate-fade-in">
-          <div className="bg-card border border-border rounded-xl p-4">
-            <div className="text-sm font-bold text-text-primary mb-3">✨ Amenities</div>
+          <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+            <div className="text-sm font-bold text-text-primary">✨ Facilities</div>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-              {AMENITY_OPTIONS.map(({ icon, label }) => {
+              {[
+                ...AMENITY_OPTIONS,
+                ...display.amenities.filter(
+                  (a) => !AMENITY_OPTIONS.some((opt) => opt.label.toLowerCase() === a.label.toLowerCase())
+                ),
+              ].map(({ icon, label }) => {
                 const isSelected = display.amenities.some((a) => a.label === label);
                 return (
                   <button
                     key={label}
+                    type="button"
                     onClick={() => editMode && toggleAmenity(label, icon)}
                     disabled={!editMode}
                     className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all duration-200 ${isSelected
@@ -813,9 +820,64 @@ export default function MyTurfPage() {
                 );
               })}
             </div>
-            {!editMode && (
+            {editMode && editTurf ? (
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={customFacilityInput}
+                  onChange={(e) => setCustomFacilityInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const trimmed = customFacilityInput.trim().slice(0, 40);
+                      if (!trimmed) return;
+                      const preset = AMENITY_OPTIONS.find(
+                        (opt) => opt.label.toLowerCase() === trimmed.toLowerCase()
+                      );
+                      const existing = editTurf.amenities.find(
+                        (a) => a.label.toLowerCase() === trimmed.toLowerCase()
+                      );
+                      if (!existing) {
+                        set('amenities', [
+                          ...editTurf.amenities,
+                          preset ?? { icon: '✨', label: trimmed },
+                        ]);
+                      }
+                      setCustomFacilityInput('');
+                    }
+                  }}
+                  placeholder="Other facility (e.g. Scoreboard, Locker Room)"
+                  maxLength={40}
+                  className="flex-1 bg-elevated border border-border rounded-lg px-3 py-2 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const trimmed = customFacilityInput.trim().slice(0, 40);
+                    if (!trimmed) return;
+                    const preset = AMENITY_OPTIONS.find(
+                      (opt) => opt.label.toLowerCase() === trimmed.toLowerCase()
+                    );
+                    const existing = editTurf.amenities.find(
+                      (a) => a.label.toLowerCase() === trimmed.toLowerCase()
+                    );
+                    if (!existing) {
+                      set('amenities', [
+                        ...editTurf.amenities,
+                        preset ?? { icon: '✨', label: trimmed },
+                      ]);
+                    }
+                    setCustomFacilityInput('');
+                  }}
+                  disabled={!customFacilityInput.trim()}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-elevated border border-border text-text-primary hover:border-accent disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                >
+                  + Add
+                </button>
+              </div>
+            ) : (
               <div className="mt-3 text-xs text-text-secondary">
-                Click &quot;Edit Turf&quot; to modify amenities.
+                Click &quot;Edit&quot; to modify facilities.
               </div>
             )}
           </div>

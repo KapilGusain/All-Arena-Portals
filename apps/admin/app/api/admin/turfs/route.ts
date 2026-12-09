@@ -14,6 +14,8 @@ export async function GET(request: NextRequest) {
     const city = searchParams.get('city')?.trim() || '';
     const featured = searchParams.get('featured');
     const approvalStatus = searchParams.get('approvalStatus');
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '100', 10) || 100));
 
     const where: any = {};
     if (search) {
@@ -27,14 +29,19 @@ export async function GET(request: NextRequest) {
     if (featured === 'true') where.featured = true;
     if (approvalStatus) where.approvalStatus = approvalStatus;
 
-    const turfs = await prisma.turf.findMany({
-      where,
-      include: {
-        owner: { select: { id: true, name: true, email: true, phone: true } },
-        _count: { select: { bookings: true } },
-      },
-      orderBy: [{ featured: 'desc' }, { createdAt: 'desc' }],
-    });
+    const [turfs, total] = await Promise.all([
+      prisma.turf.findMany({
+        where,
+        include: {
+          owner: { select: { id: true, name: true, email: true, phone: true } },
+          _count: { select: { bookings: true } },
+        },
+        orderBy: [{ featured: 'desc' }, { createdAt: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.turf.count({ where }),
+    ]);
 
     return NextResponse.json({
       turfs: turfs.map((t) => ({
@@ -43,6 +50,10 @@ export async function GET(request: NextRequest) {
         sports: (() => { try { return JSON.parse(t.sports); } catch { return []; } })(),
         amenities: (() => { try { return JSON.parse(t.amenities); } catch { return []; } })(),
       })),
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit),
     });
   } catch (err) {
     console.error('[GET /api/admin/turfs]', err);

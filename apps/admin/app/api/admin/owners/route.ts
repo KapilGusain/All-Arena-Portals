@@ -18,6 +18,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status') || '';
     const search = searchParams.get('search')?.trim() || '';
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '100', 10) || 100));
 
     const where: any = {};
     if (status && ['PENDING', 'APPROVED', 'REJECTED'].includes(status)) {
@@ -42,27 +44,38 @@ export async function GET(request: NextRequest) {
       delete where.OR;
     }
 
-    const owners = await prisma.owner.findMany({
-      where,
-      include: {
-        turfs: {
-          select: {
-            id: true,
-            name: true,
-            city: true,
-            location: true,
-            pricePerHour: true,
-            approvalStatus: true,
-            isActive: true,
-            featured: true,
-            _count: { select: { bookings: true } },
+    const [owners, total] = await Promise.all([
+      prisma.owner.findMany({
+        where,
+        include: {
+          turfs: {
+            select: {
+              id: true,
+              name: true,
+              city: true,
+              location: true,
+              pricePerHour: true,
+              approvalStatus: true,
+              isActive: true,
+              featured: true,
+              _count: { select: { bookings: true } },
+            },
           },
         },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.owner.count({ where }),
+    ]);
 
-    return NextResponse.json({ owners });
+    return NextResponse.json({
+      owners,
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit),
+    });
   } catch (err) {
     console.error('[GET /api/admin/owners]', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

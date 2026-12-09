@@ -41,9 +41,10 @@ function resolveFreshDatabaseUrl(): string {
   return '';
 }
 
-// Helper to ensure critical TiDB Cloud parameters (connect_timeout, pool_timeout, sslaccept) are present
+// Helper to ensure critical TiDB Cloud parameters (connect_timeout, pool_timeout, sslaccept, connection_limit) are present
 function normalizeDatabaseUrl(url: string): string {
   if (!url) return url;
+  const connLimit = process.env.DB_CONNECTION_LIMIT || '5';
   try {
     const parsed = new URL(url);
     if (!parsed.searchParams.has('connect_timeout')) {
@@ -54,6 +55,9 @@ function normalizeDatabaseUrl(url: string): string {
     }
     if (!parsed.searchParams.has('sslaccept')) {
       parsed.searchParams.set('sslaccept', 'strict');
+    }
+    if (!parsed.searchParams.has('connection_limit')) {
+      parsed.searchParams.set('connection_limit', connLimit);
     }
     return parsed.toString();
   } catch {
@@ -66,6 +70,9 @@ function normalizeDatabaseUrl(url: string): string {
     }
     if (!mod.includes('sslaccept=')) {
       mod += (mod.includes('?') ? '&' : '?') + 'sslaccept=strict';
+    }
+    if (!mod.includes('connection_limit=')) {
+      mod += (mod.includes('?') ? '&' : '?') + `connection_limit=${connLimit}`;
     }
     return mod;
   }

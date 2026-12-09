@@ -99,36 +99,28 @@ bookingRouter.post('/', async (req: Request, res: Response, next: NextFunction) 
     // CRITICAL: totalAmount is strictly calculated server-side
     const calculatedTotalAmount = turf.pricePerHour * sortedSlots.length;
 
-    // Atomic transaction backed by BookedSlot unique constraint
+    // Atomic transaction backed by BookedSlot @@unique([turfId, date, hour]) constraint
     const newBooking = await prisma.$transaction(async (tx) => {
-      // 1. Check existing booked slot constraints
-      const existingBooked = await tx.bookedSlot.findMany({
-        where: { turfId, date, hour: { in: sortedSlots } },
-      });
-      if (existingBooked.length > 0) {
-        const err = new Error('SLOT_ALREADY_BOOKED');
-        (err as any).statusCode = 409;
-        throw err;
-      }
+      // 1. Check blocked slots and upsert user in parallel
+      const [blocked, user] = await Promise.all([
+        tx.blockedSlot.findMany({
+          where: { turfId, date, hour: { in: sortedSlots } },
+          select: { hour: true },
+        }),
+        tx.user.upsert({
+          where: { phone: userPhone.trim() },
+          update: { name: userName.trim() },
+          create: { phone: userPhone.trim(), name: userName.trim() },
+        }),
+      ]);
 
-      // 2. Check blocked slots by owner
-      const blocked = await tx.blockedSlot.findMany({
-        where: { turfId, date, hour: { in: sortedSlots } },
-      });
       if (blocked.length > 0) {
         const err = new Error('SLOT_BLOCKED_BY_OWNER');
         (err as any).statusCode = 409;
         throw err;
       }
 
-      // 3. Upsert user
-      const user = await tx.user.upsert({
-        where: { phone: userPhone.trim() },
-        update: { name: userName.trim() },
-        create: { phone: userPhone.trim(), name: userName.trim() },
-      });
-
-      // 4. Create booking
+      // 2. Create booking
       const created = await tx.booking.create({
         data: {
           bookingRef: generateRef(),
@@ -143,7 +135,7 @@ bookingRouter.post('/', async (req: Request, res: Response, next: NextFunction) 
         },
       });
 
-      // 5. Create unique slot reservation entries
+      // 3. Create unique slot reservation entries (atomically rejects concurrent races via P2002)
       await tx.bookedSlot.createMany({
         data: sortedSlots.map((h) => ({
           bookingId: created.id,
@@ -153,7 +145,7 @@ bookingRouter.post('/', async (req: Request, res: Response, next: NextFunction) 
         })),
       });
 
-      // 6. Link payment record if provided
+      // 4. Link payment record if provided
       if (paymentRecordId) {
         await tx.payment.update({
           where: { id: paymentRecordId },

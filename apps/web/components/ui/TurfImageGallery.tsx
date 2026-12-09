@@ -132,7 +132,7 @@ export default function TurfImageGallery({ images, turfName, badge }: TurfImageG
                     alt={`${turfName} photo ${i + 1}`}
                     draggable={false}
                     onError={() => setFailedImages((prevState) => ({ ...prevState, [i]: true }))}
-                    className="relative z-1 object-cover w-full h-full select-none pointer-events-none"
+                    className="relative z-1 object-contain w-full h-full max-h-full select-none pointer-events-none"
                   />
                 )}
                 <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-base/80 to-transparent pointer-events-none z-2" />

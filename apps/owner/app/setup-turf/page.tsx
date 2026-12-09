@@ -72,6 +72,7 @@ export default function SetupTurfPage() {
   const [form, setForm] = useState<TurfForm>(INITIAL_FORM);
   const [imageUrl, setImageUrl] = useState('');
   const [customSport, setCustomSport] = useState('');
+  const [customFacility, setCustomFacility] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [error, setError] = useState('');
@@ -415,7 +416,7 @@ export default function SetupTurfPage() {
   const STEPS = [
     { num: 1, label: 'Basic Info' },
     { num: 2, label: 'Specs & Pricing' },
-    { num: 3, label: 'Photos & Amenities' },
+    { num: 3, label: 'Photos & Facilities' },
     { num: 4, label: 'Review & Confirm' },
   ];
 
@@ -908,11 +909,16 @@ export default function SetupTurfPage() {
               </div>
             </div>
 
-            {/* Amenities */}
-            <div className="bg-card border border-border rounded-xl p-5">
-              <div className="text-sm font-bold text-text-primary mb-3">✨ Amenities</div>
+            {/* Facilities */}
+            <div className="bg-card border border-border rounded-xl p-5 space-y-3">
+              <div className="text-sm font-bold text-text-primary">✨ Facilities</div>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                {AMENITY_OPTIONS.map(({ icon, label }) => {
+                {[
+                  ...AMENITY_OPTIONS,
+                  ...form.amenities.filter(
+                    (a) => !AMENITY_OPTIONS.some((opt) => opt.label.toLowerCase() === a.label.toLowerCase())
+                  ),
+                ].map(({ icon, label }) => {
                   const isSelected = form.amenities.some((a) => a.label === label);
                   return (
                     <button
@@ -931,6 +937,60 @@ export default function SetupTurfPage() {
                     </button>
                   );
                 })}
+              </div>
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={customFacility}
+                  onChange={(e) => setCustomFacility(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const trimmed = customFacility.trim().slice(0, 40);
+                      if (!trimmed) return;
+                      const preset = AMENITY_OPTIONS.find(
+                        (opt) => opt.label.toLowerCase() === trimmed.toLowerCase()
+                      );
+                      const existing = form.amenities.find(
+                        (a) => a.label.toLowerCase() === trimmed.toLowerCase()
+                      );
+                      if (!existing) {
+                        set('amenities', [
+                          ...form.amenities,
+                          preset ?? { icon: '✨', label: trimmed },
+                        ]);
+                      }
+                      setCustomFacility('');
+                    }
+                  }}
+                  placeholder="Other facility (e.g. Scoreboard, Locker Room)"
+                  maxLength={40}
+                  className="flex-1 bg-elevated border border-border rounded-lg px-3 py-2 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const trimmed = customFacility.trim().slice(0, 40);
+                    if (!trimmed) return;
+                    const preset = AMENITY_OPTIONS.find(
+                      (opt) => opt.label.toLowerCase() === trimmed.toLowerCase()
+                    );
+                    const existing = form.amenities.find(
+                      (a) => a.label.toLowerCase() === trimmed.toLowerCase()
+                    );
+                    if (!existing) {
+                      set('amenities', [
+                        ...form.amenities,
+                        preset ?? { icon: '✨', label: trimmed },
+                      ]);
+                    }
+                    setCustomFacility('');
+                  }}
+                  disabled={!customFacility.trim()}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-elevated border border-border text-text-primary hover:border-accent disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                >
+                  + Add
+                </button>
               </div>
             </div>
           </div>
@@ -1023,10 +1083,10 @@ export default function SetupTurfPage() {
                   </div>
                 </div>
 
-                {/* Amenities */}
+                {/* Facilities */}
                 <div className="bg-elevated border border-border rounded-xl p-3.5 space-y-2">
                   <div className="font-bold text-text-primary text-sm flex items-center gap-2">
-                    <span>✨</span> Amenities ({form.amenities.length})
+                    <span>✨</span> Facilities ({form.amenities.length})
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {form.amenities.length > 0 ? (

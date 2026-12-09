@@ -98,9 +98,33 @@ export async function POST(request: NextRequest) {
     }
     */
 
-    const turf = await prisma.turf.findUnique({ where: { id: turfId } });
+    const [turf, user] = await Promise.all([
+      prisma.turf.findUnique({
+        where: { id: turfId },
+        select: {
+          id: true,
+          name: true,
+          location: true,
+          city: true,
+          pricePerHour: true,
+          openHour: true,
+          closeHour: true,
+          isActive: true,
+          ownerId: true,
+          owner: { select: { name: true, email: true } },
+        },
+      }),
+      prisma.user.findUnique({
+        where: { id: authPayload.userId },
+        select: { id: true, email: true },
+      }),
+    ]);
+
     if (!turf || !turf.isActive) {
       return NextResponse.json({ error: 'Turf not found or inactive' }, { status: 404 });
+    }
+    if (!user) {
+      return NextResponse.json({ error: 'User account not found. Please log in again.' }, { status: 404 });
     }
 
     // Comprehensive validation including dates, past date check, and operating hours
@@ -125,41 +149,28 @@ export async function POST(request: NextRequest) {
 
     // Atomic transaction backed by BookedSlot @@unique([turfId, date, hour]) constraint
     const bookingResult = await prisma.$transaction(async (tx) => {
-      // 1. Check existing booked slot constraints
-      const existingBooked = await tx.bookedSlot.findMany({
-        where: { turfId, date, hour: { in: sortedSlots } },
-      });
-      if (existingBooked.length > 0) {
-        throw new Error('SLOT_ALREADY_BOOKED');
+      // 1. Check blocked slots and legacy unmigrated booking rows in parallel
+      const [blocked, legacyBookings] = await Promise.all([
+        tx.blockedSlot.findMany({
+          where: { turfId, date, hour: { in: sortedSlots } },
+          select: { hour: true },
+        }),
+        tx.booking.findMany({
+          where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
+          select: { slots: true },
+        }),
+      ]);
+
+      if (blocked.length > 0) {
+        throw new Error('SLOT_BLOCKED_BY_OWNER');
       }
 
-      // 2. Also check any legacy unmigrated booking rows
-      const legacyBookings = await tx.booking.findMany({
-        where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
-        select: { slots: true },
-      });
       const legacyHours = legacyBookings.flatMap((b) => JSON.parse(b.slots) as number[]);
       if (sortedSlots.some((h) => legacyHours.includes(h))) {
         throw new Error('SLOT_ALREADY_BOOKED');
       }
 
-      // 3. Check blocked slots by owner
-      const blocked = await tx.blockedSlot.findMany({
-        where: { turfId, date, hour: { in: sortedSlots } },
-      });
-      if (blocked.length > 0) {
-        throw new Error('SLOT_BLOCKED_BY_OWNER');
-      }
-
-      // 4. Resolve authenticated user (accounts cannot be created by phone number)
-      const user = await tx.user.findUnique({
-        where: { id: authPayload.userId },
-      });
-      if (!user) {
-        throw new Error('USER_NOT_FOUND');
-      }
-
-      // 5. Create booking record with verified amount
+      // 2. Create booking record with verified amount
       const newBooking = await tx.booking.create({
         data: {
           bookingRef: generateRef(),
@@ -172,15 +183,10 @@ export async function POST(request: NextRequest) {
           totalAmount: calculatedTotalAmount,
           status: 'CONFIRMED',
         },
-        include: {
-          turf: {
-            select: { name: true, location: true, pricePerHour: true },
-          },
-        },
       });
 
-      // 6. Insert into normalized unique slot reservation table.
-      // Database engine will reject any concurrent race with unique constraint violation.
+      // 3. Insert into normalized unique slot reservation table.
+      // Database engine atomically rejects any concurrent race with P2002 unique constraint violation.
       await tx.bookedSlot.createMany({
         data: sortedSlots.map((h) => ({
           bookingId: newBooking.id,
@@ -190,7 +196,7 @@ export async function POST(request: NextRequest) {
         })),
       });
 
-      // 7. Link payment record if provided
+      // 4. Link payment record if provided
       if (paymentRecordId) {
         await tx.payment.update({
           where: { id: paymentRecordId },
@@ -198,7 +204,14 @@ export async function POST(request: NextRequest) {
         });
       }
 
-      return newBooking;
+      return {
+        ...newBooking,
+        turf: {
+          name: turf.name,
+          location: turf.location,
+          pricePerHour: turf.pricePerHour,
+        },
+      };
     }, {
       maxWait: 10000, // 10s wait for connection from pool
       timeout: 25000, // 25s timeout for interactive transaction
@@ -238,41 +251,23 @@ export async function POST(request: NextRequest) {
       emitRealtimeEvent('booking_created', undefined, turf.ownerId, date, parsedBooking),
     ]);
 
-    // Send booking confirmation emails asynchronously (non-blocking)
-    (async () => {
-      try {
-        const turfFull = await prisma.turf.findUnique({
-          where: { id: turfId },
-          select: {
-            name: true, location: true, city: true,
-            owner: { select: { name: true, email: true } },
-          },
-        });
-        if (!turfFull) return;
-
-        const userRecord = await prisma.user.findUnique({
-          where: { phone: parsedBooking.userPhone },
-          select: { email: true },
-        });
-
-        await sendBookingConfirmationEmail({
-          bookingRef: parsedBooking.bookingRef,
-          turfName: turfFull.name,
-          turfLocation: turfFull.location,
-          turfCity: turfFull.city,
-          date: parsedBooking.date,
-          slots: parsedBooking.slots,
-          totalAmount: parsedBooking.totalAmount,
-          userName: parsedBooking.userName,
-          userPhone: parsedBooking.userPhone,
-          userEmail: userRecord?.email ?? null,
-          ownerName: turfFull.owner?.name ?? 'Turf Owner',
-          ownerEmail: turfFull.owner?.email ?? null,
-        });
-      } catch (e) {
-        console.warn('[BookingEmail]', e);
-      }
-    })();
+    // Send booking confirmation emails asynchronously using already-loaded turf & user (0 extra DB queries)
+    sendBookingConfirmationEmail({
+      bookingRef: parsedBooking.bookingRef,
+      turfName: turf.name,
+      turfLocation: turf.location,
+      turfCity: turf.city,
+      date: parsedBooking.date,
+      slots: parsedBooking.slots,
+      totalAmount: parsedBooking.totalAmount,
+      userName: parsedBooking.userName,
+      userPhone: parsedBooking.userPhone,
+      userEmail: user.email ?? null,
+      ownerName: turf.owner?.name ?? 'Turf Owner',
+      ownerEmail: turf.owner?.email ?? null,
+    }).catch((e) => {
+      console.warn('[BookingEmail]', e);
+    });
 
     return NextResponse.json({
       success: true,

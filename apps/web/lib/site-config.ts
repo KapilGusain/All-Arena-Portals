@@ -6,5 +6,5 @@ export const SITE_CONTACT = {
   instagramUrl: process.env.NEXT_PUBLIC_INSTAGRAM_URL || 'https://instagram.com/allarena.in',
   operatingAddress:
     process.env.NEXT_PUBLIC_OPERATING_ADDRESS ||
-    'AllArena Sports, Dehradun, Uttarakhand, India',
+    'AllArena, Dehradun, Uttarakhand, 248001',
 };
