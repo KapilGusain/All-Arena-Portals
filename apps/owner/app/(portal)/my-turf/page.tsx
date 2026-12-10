@@ -539,9 +539,16 @@ export default function MyTurfPage() {
                   />
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* Number of courts */}
+          <div className="bg-card border border-border rounded-xl p-4 space-y-4">
+            <div className="text-sm font-bold text-text-primary mb-2">🎛️ Number of Courts/Grounds</div>
+            <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
                 <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                  Number of Courts
+                  Number of Courts/Grounds
                 </label>
                 <div className="flex items-center justify-between gap-3 bg-elevated border border-border rounded-lg px-3 py-2">
                   <span className="text-xs text-text-secondary">

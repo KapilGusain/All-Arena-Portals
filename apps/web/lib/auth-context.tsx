@@ -48,12 +48,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserSession | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // ── Restore session ────────────────────────────────────────────────────────
+  // ── Restore session & clear stale data if expired/revoked ──────────────────
   useEffect(() => {
     async function initSession() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) setUser(JSON.parse(saved));
+        if (saved) {
+          try {
+            setUser(JSON.parse(saved));
+          } catch {
+            localStorage.removeItem(STORAGE_KEY);
+          }
+        }
 
         const res = await fetch('/api/auth/me');
         if (res.ok) {
@@ -61,10 +67,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (data.user) {
             setUser(data.user);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data.user));
-          } else if (!saved) {
+          } else {
+            // Session/cookie/token expired or revoked — always clear stale user data
             setUser(null);
             localStorage.removeItem(STORAGE_KEY);
           }
+        } else {
+          setUser(null);
+          localStorage.removeItem(STORAGE_KEY);
         }
       } catch (e) {
         console.error('Failed to restore session', e);
@@ -73,6 +83,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
     initSession();
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY) {
+        if (!e.newValue) {
+          setUser(null);
+        } else {
+          try {
+            setUser(JSON.parse(e.newValue));
+          } catch {
+            setUser(null);
+          }
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
   // ── Register (step 1): create account + send OTP ──────────────────────────

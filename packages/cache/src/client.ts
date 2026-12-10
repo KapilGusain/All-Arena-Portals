@@ -40,8 +40,8 @@ function buildRedisOptions(url: string): RedisOptions {
 
   return {
     lazyConnect: true,
-    connectTimeout: 1500,
-    commandTimeout: 350,
+    connectTimeout: 3000,
+    commandTimeout: 1500,
     maxRetriesPerRequest: 0,
     enableReadyCheck: true,
     keepAlive: 10000,

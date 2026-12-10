@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth-context';
 import { FaObjectGroup } from 'react-icons/fa';
 import AuthModal from './AuthModal';
 import HelpSupportButton from './HelpSupportButton';
+import SignOutButton from './SignOutButton';
 
 export default function Header() {
   const { user, logout } = useAuth();
@@ -34,13 +35,7 @@ export default function Header() {
                   {user.name}
                 </span>
               </div>
-              <button
-                onClick={logout}
-                className="text-xs text-text-muted hover:text-danger font-medium transition-colors"
-                title="Logout"
-              >
-                Logout
-              </button>
+              <SignOutButton onConfirm={logout} label="Logout" />
             </div>
           ) : (
             <button

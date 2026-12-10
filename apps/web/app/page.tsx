@@ -14,6 +14,7 @@ import AnimatedArenaHero from '@/components/ui/AnimatedArenaHero';
 import { useAuth } from '@/lib/auth-context';
 import AuthModal from '@/components/ui/AuthModal';
 import HelpSupportButton from '@/components/ui/HelpSupportButton';
+import SignOutButton from '@/components/ui/SignOutButton';
 import Footer from '@/components/ui/Footer';
 
 const ALL = 'All';
@@ -148,14 +149,7 @@ export default function HomePage() {
                     {user.name.split(' ')[0]}
                   </span>
                 </div>
-                <button
-                  onClick={logout}
-                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium border border-border bg-transparent text-text-secondary hover:text-text-primary hover:bg-elevated cursor-pointer"
-                  title="Sign out"
-                >
-                  <LogOutIcon className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Sign out</span>
-                </button>
+                <SignOutButton onConfirm={logout} compact />
               </div>
             ) : (
               <div className="flex items-center gap-3">

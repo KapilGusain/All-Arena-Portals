@@ -411,7 +411,7 @@ export default function SlotsPage() {
             type="button"
             onClick={blockAll}
             disabled={bulkAction !== null || loading || availableCount === 0}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-surface border border-border text-text-secondary hover:text-text-primary hover:border-white/20 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-surface border border-border text-text-primary hover:text-text-primary hover:border-white/30 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <LockIcon className="w-3.5 h-3.5" />
             <span>{bulkAction === 'blocking' ? 'Blocking all…' : 'Block all available'}</span>
@@ -449,7 +449,7 @@ export default function SlotsPage() {
         <div className="text-xs font-medium text-text-secondary">
           {formatDate(selectedDate)} · Click a slot to block or unblock
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
           {hours.map((hour) => {
             const isBooked = bookedHours.includes(hour);
             const isBlocked = blockedHours.includes(hour);
@@ -470,7 +470,7 @@ export default function SlotsPage() {
                 }`}
               >
                 {isBusy ? (
-                  <span className="inline-block w-4 h-4 border-2 border-accent/30 border-t-accent rounded-full animate-[spin_0.7s_linear_infinite]" />
+                  <span className="inline-block w-4 h-4 border-2 border-accent/40 border-t-accent rounded-full animate-[spin_0.7s_linear_infinite]" />
                 ) : (
                   <>
                     <span
@@ -478,7 +478,7 @@ export default function SlotsPage() {
                         isBooked ? 'text-danger line-through' : isBlocked ? 'text-warning' : 'text-text-primary'
                       }`}
                     >
-                      {formatHour(hour)}
+                      {formatHour(hour)} – {formatHour(hour + 1)}
                     </span>
                     <span
                       className={`text-[11px] ${
@@ -488,7 +488,7 @@ export default function SlotsPage() {
                       {isBooked ? 'Booked' : isBlocked ? 'Blocked' : 'Open'}
                     </span>
                     {!isBooked && !isBlocked && (
-                      <span className="font-mono text-[11px] text-text-muted tabular-nums">
+                      <span className="font-mono text-[11px] text-text-secondary tabular-nums">
                         ₹{PRICE_PER_HOUR.toLocaleString('en-IN')}
                       </span>
                     )}

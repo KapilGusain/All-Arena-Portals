@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/ui/Navbar';
+import SignOutButton from '@/components/ui/SignOutButton';
 import {
   AlertIcon,
   ArrowRightIcon,
@@ -582,17 +583,23 @@ function StatCard({
   label,
   value,
   sub,
+  loading = false,
 }: {
   label: string;
   value: string | number;
   sub?: string;
+  loading?: boolean;
 }) {
   return (
     <div className="bg-card border border-border rounded-xl p-4">
       <p className="text-xs text-text-secondary">{label}</p>
-      <p className="font-display font-medium text-text-primary text-2xl leading-tight mt-1 tabular-nums">
-        {value}
-      </p>
+      {loading ? (
+        <div className="h-7 w-16 rounded-md skeleton mt-1.5" aria-label="Loading" />
+      ) : (
+        <p className="font-display font-medium text-text-primary text-2xl leading-tight mt-1 tabular-nums">
+          {value}
+        </p>
+      )}
       {sub && <p className="text-xs text-text-muted mt-1">{sub}</p>}
     </div>
   );
@@ -861,9 +868,9 @@ function UnauthenticatedView() {
 }
 
 export default function DashboardPage() {
-  const { user, logout } = useAuth();
+  const { user, loading: authLoading, logout } = useAuth();
   const [bookings, setBookings] = useState<BookingFromDB[]>([]);
-  const [loadingBookings, setLoadingBookings] = useState(false);
+  const [loadingBookings, setLoadingBookings] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<'overview' | 'bookings' | 'profile'>('overview');
   const [cancelTarget, setCancelTarget] = useState<BookingFromDB | null>(null);
@@ -894,16 +901,26 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (!user?.phone) return;
+    if (!user?.phone) {
+      setLoadingBookings(false);
+      return;
+    }
     let cancelled = false;
+    setLoadingBookings(true);
     fetch(`/api/bookings?phone=${user.phone}`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (res.status === 401) {
+          void logout();
+          return null;
+        }
+        return res.json();
+      })
       .then((data) => {
-        if (!cancelled) {
+        if (!cancelled && data) {
           setBookings(data.bookings ?? []);
           setError('');
-          setLoadingBookings(false);
         }
+        if (!cancelled) setLoadingBookings(false);
       })
       .catch(() => {
         if (!cancelled) {
@@ -914,7 +931,21 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [user?.phone]);
+  }, [user?.phone, logout]);
+
+  if (authLoading) {
+    return (
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div className="h-20 rounded-2xl skeleton" />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-24 rounded-xl skeleton" />
+          ))}
+        </div>
+        <Navbar />
+      </div>
+    );
+  }
 
   if (!user) return <UnauthenticatedView />;
 
@@ -1007,14 +1038,7 @@ export default function DashboardPage() {
             </h1>
           </div>
 
-          <button
-            type="button"
-            onClick={logout}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium border border-border bg-transparent text-text-secondary hover:text-text-primary hover:bg-elevated cursor-pointer"
-          >
-            <LogOutIcon className="w-3.5 h-3.5" />
-            <span>Sign out</span>
-          </button>
+          <SignOutButton onConfirm={logout} />
         </div>
       </header>
 
@@ -1070,10 +1094,10 @@ export default function DashboardPage() {
         {activeTab === 'overview' && (
           <div className="space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <StatCard label="Total bookings" value={bookings.length} />
-              <StatCard label="Confirmed" value={confirmed} sub="upcoming slots" />
-              <StatCard label="Hours played" value={`${totalHours}h`} sub="booked on arena" />
-              <StatCard label="Total spent" value={formatCurrency(totalSpent)} />
+              <StatCard label="Total bookings" value={bookings.length} loading={loadingBookings} />
+              <StatCard label="Confirmed" value={confirmed} sub="upcoming slots" loading={loadingBookings} />
+              <StatCard label="Hours played" value={`${totalHours}h`} sub="booked on arena" loading={loadingBookings} />
+              <StatCard label="Total spent" value={formatCurrency(totalSpent)} loading={loadingBookings} />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
@@ -1096,7 +1120,12 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {bookings.length > 0 ? (
+              {loadingBookings && bookings.length === 0 ? (
+                <div className="bg-card border border-border rounded-2xl p-5 space-y-3">
+                  <div className="h-4 w-32 rounded skeleton" />
+                  <div className="h-24 rounded-xl skeleton" />
+                </div>
+              ) : bookings.length > 0 ? (
                 <div className="space-y-3">
                   <div className="flex items-baseline justify-between">
                     <h3 className="font-display font-medium text-sm text-text-primary">
