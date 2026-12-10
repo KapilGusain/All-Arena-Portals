@@ -41,12 +41,22 @@ export function validateSlotBlockInput(input: {
   turfId?: string;
   date?: string;
   hour?: unknown;
+  courtNumber?: unknown;
+  courtCount?: number;
   openHour?: number;
   closeHour?: number;
 }): { valid: boolean; error?: string } {
   if (!input.turfId?.trim()) return { valid: false, error: 'Turf ID is required' };
   if (!input.date || !isValidDateStr(input.date)) return { valid: false, error: 'Valid date format (YYYY-MM-DD) is required' };
   if (isPastDateStr(input.date)) return { valid: false, error: 'Cannot block slots for a date in the past' };
+
+  if (input.courtNumber !== undefined && input.courtNumber !== null) {
+    const cn = Number(input.courtNumber);
+    const maxCourts = input.courtCount ?? 20;
+    if (!Number.isInteger(cn) || cn < 1 || cn > maxCourts) {
+      return { valid: false, error: `Valid court number (1-${maxCourts}) is required` };
+    }
+  }
 
   const h = Number(input.hour);
   if (input.hour === undefined || input.hour === null || !Number.isInteger(h) || h < 0 || h > 23) {
@@ -87,6 +97,8 @@ export function validateBookingInput(input: {
   turfId?: string;
   date?: string;
   slots?: number[];
+  courtNumber?: unknown;
+  courtCount?: number;
   userName?: string;
   userPhone?: string;
   openHour?: number;
@@ -96,6 +108,14 @@ export function validateBookingInput(input: {
 
   if (!input.turfId?.trim()) {
     errors.push('Turf ID is required');
+  }
+
+  if (input.courtNumber !== undefined && input.courtNumber !== null) {
+    const cn = Number(input.courtNumber);
+    const maxCourts = input.courtCount ?? 20;
+    if (!Number.isInteger(cn) || cn < 1 || cn > maxCourts) {
+      errors.push(`Valid court number (1-${maxCourts}) is required`);
+    }
   }
 
   if (!input.date || !isValidDateStr(input.date)) {

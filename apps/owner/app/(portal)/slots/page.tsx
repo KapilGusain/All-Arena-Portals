@@ -38,6 +38,7 @@ interface TurfInfo {
   openHour: number;
   closeHour: number;
   pricePerHour: number;
+  courtCount: number;
   name: string;
 }
 
@@ -48,6 +49,7 @@ export default function SlotsPage() {
   const [turfLoading, setTurfLoading] = useState(true);
 
   const [selectedDate, setSelectedDate] = useState(getNext14Days()[0].dateStr);
+  const [selectedCourt, setSelectedCourt] = useState(1);
   const [bookedHours, setBookedHours] = useState<number[]>([]);
   const [blockedHours, setBlockedHours] = useState<number[]>([]);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
@@ -55,10 +57,10 @@ export default function SlotsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const activeSelectionRef = useRef({ turfId: resolvedTurfId, date: selectedDate });
+  const activeSelectionRef = useRef({ turfId: resolvedTurfId, date: selectedDate, court: selectedCourt });
   useEffect(() => {
-    activeSelectionRef.current = { turfId: resolvedTurfId, date: selectedDate };
-  }, [resolvedTurfId, selectedDate]);
+    activeSelectionRef.current = { turfId: resolvedTurfId, date: selectedDate, court: selectedCourt };
+  }, [resolvedTurfId, selectedDate, selectedCourt]);
 
   const days = getNext14Days();
 
@@ -71,6 +73,7 @@ export default function SlotsPage() {
     }
     const controller = new AbortController();
     setTurfLoading(true);
+    setSelectedCourt(1);
     setBookedHours([]);
     setBlockedHours([]);
     fetch(`/api/turf?turfId=${encodeURIComponent(resolvedTurfId)}`, { signal: controller.signal })
@@ -83,6 +86,7 @@ export default function SlotsPage() {
             openHour: d.turf.openHour,
             closeHour: d.turf.closeHour,
             pricePerHour: d.turf.pricePerHour,
+            courtCount: d.turf.courtCount ?? 1,
             name: d.turf.name,
           });
         } else {
@@ -104,7 +108,10 @@ export default function SlotsPage() {
     if (!turfInfo) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/slots?turfId=${turfInfo.id}&date=${selectedDate}`, { signal });
+      const res = await fetch(
+        `/api/slots?turfId=${turfInfo.id}&date=${selectedDate}&courtNumber=${selectedCourt}`,
+        { signal }
+      );
       const data = await res.json();
       if (signal?.aborted) return;
       setBookedHours(data.bookedHours ?? []);
@@ -115,7 +122,7 @@ export default function SlotsPage() {
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, [selectedDate, turfInfo]);
+  }, [selectedDate, selectedCourt, turfInfo]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -131,7 +138,8 @@ export default function SlotsPage() {
 
     const handleSlotUpdated = (data: any) => {
       console.log('⚡ [Owner Slots Socket] Slot update received:', data);
-      if (data.turfId === turfInfo.id && data.date === selectedDate) {
+      const eventCourt = data.payload?.courtNumber ?? data.courtNumber ?? 1;
+      if (data.turfId === turfInfo.id && data.date === selectedDate && eventCourt === selectedCourt) {
         if (Array.isArray(data.payload?.bookedHours)) {
           setBookedHours(data.payload.bookedHours);
         } else {
@@ -148,7 +156,7 @@ export default function SlotsPage() {
       socket.off('slot_updated', handleSlotUpdated);
       socket.emit('leave_turf_room', turfInfo.id);
     };
-  }, [turfInfo?.id, selectedDate, fetchSlots]);
+  }, [turfInfo?.id, selectedDate, selectedCourt, fetchSlots]);
 
   if (!owner) return null;
 
@@ -203,7 +211,13 @@ export default function SlotsPage() {
       const res = await fetch('/api/slots', {
         method: isBlocked ? 'DELETE' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ turfId: TURF_ID, date: selectedDate, hour, ownerId: owner.id }),
+        body: JSON.stringify({
+          turfId: TURF_ID,
+          date: selectedDate,
+          courtNumber: selectedCourt,
+          hour,
+          ownerId: owner.id,
+        }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -235,6 +249,7 @@ export default function SlotsPage() {
         body: JSON.stringify({
           turfId: TURF_ID,
           date: selectedDate,
+          courtNumber: selectedCourt,
           hours: toBlock,
           ownerId: owner.id,
         }),
@@ -246,7 +261,8 @@ export default function SlotsPage() {
     } catch (err: unknown) {
       if (
         activeSelectionRef.current.turfId === TURF_ID &&
-        activeSelectionRef.current.date === selectedDate
+        activeSelectionRef.current.date === selectedDate &&
+        activeSelectionRef.current.court === selectedCourt
       ) {
         setBlockedHours(previousBlocked);
         setActionError(err instanceof Error ? err.message : 'Failed to block all slots');
@@ -268,7 +284,13 @@ export default function SlotsPage() {
       const res = await fetch('/api/slots', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ turfId: TURF_ID, date: selectedDate, hour: null, ownerId: owner.id }),
+        body: JSON.stringify({
+          turfId: TURF_ID,
+          date: selectedDate,
+          courtNumber: selectedCourt,
+          hour: null,
+          ownerId: owner.id,
+        }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -277,7 +299,8 @@ export default function SlotsPage() {
     } catch (err: unknown) {
       if (
         activeSelectionRef.current.turfId === TURF_ID &&
-        activeSelectionRef.current.date === selectedDate
+        activeSelectionRef.current.date === selectedDate &&
+        activeSelectionRef.current.court === selectedCourt
       ) {
         setBlockedHours(previousBlocked);
         setActionError(err instanceof Error ? err.message : 'Failed to unblock all slots');
@@ -334,6 +357,37 @@ export default function SlotsPage() {
           })}
         </div>
       </div>
+
+      {/* Court Picker (when arena has multiple courts) */}
+      {(turfInfo?.courtCount ?? 1) > 1 && (
+        <div className="space-y-2.5">
+          <div className="text-xs font-medium text-text-secondary">Select court</div>
+          <div className="flex flex-wrap gap-2">
+            {Array.from({ length: turfInfo!.courtCount }, (_, idx) => idx + 1).map((courtNum) => {
+              const isSelected = selectedCourt === courtNum;
+              return (
+                <button
+                  key={courtNum}
+                  type="button"
+                  disabled={bulkAction !== null}
+                  onClick={() => {
+                    setSelectedCourt(courtNum);
+                    setBookedHours([]);
+                    setBlockedHours([]);
+                  }}
+                  className={`h-9 px-3.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer disabled:opacity-50 ${
+                    isSelected
+                      ? 'bg-accent-subtle border-accent text-text-primary'
+                      : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:border-white/20'
+                  }`}
+                >
+                  Court {String(courtNum).padStart(2, '0')}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Summary & Bulk Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

@@ -29,6 +29,8 @@ model Turf {
 
   pricePerHour Int
 
+  courtCount   Int      @default(1)
+
   openHour     Int      @default(6)
   closeHour    Int      @default(23)
   nightChargeNotice String? @db.VarChar(300)
@@ -96,6 +98,7 @@ model Booking {
 
   date         String        @db.VarChar(10)
 
+  courtNumber  Int           @default(1)
   slots        String        @db.Text
   totalAmount  Int
 
@@ -109,6 +112,7 @@ model Booking {
 
   @@index([date])
   @@index([turfId, date])
+  @@index([turfId, courtNumber, date])
   @@index([userId, date])
   @@index([userPhone, createdAt(sort: Desc)])
   @@index([userName])
@@ -127,32 +131,34 @@ model BookedSlot {
   turfId    String
   turf      Turf     @relation(fields: [turfId], references: [id], onDelete: Cascade)
 
-  date      String   @db.VarChar(10)
+  date        String   @db.VarChar(10)
 
-  hour      Int
+  courtNumber Int      @default(1)
+  hour        Int
 
-  createdAt DateTime @default(now())
+  createdAt   DateTime @default(now())
 
-  @@unique([turfId, date, hour])
+  @@unique([turfId, courtNumber, date, hour])
   @@index([bookingId])
 }
 
 // ─── Blocked Slot ────────────────────────────────────────────────────────────
 
 model BlockedSlot {
-  id        String   @id @default(cuid())
+  id          String   @id @default(cuid())
 
-  turfId    String
-  turf      Turf     @relation(fields: [turfId], references: [id])
+  turfId      String
+  turf        Turf     @relation(fields: [turfId], references: [id])
 
-  date      String   @db.VarChar(10)
+  date        String   @db.VarChar(10)
 
-  hour      Int
+  courtNumber Int      @default(1)
+  hour        Int
 
-  reason    String?  @db.VarChar(200)
+  reason      String?  @db.VarChar(200)
 
-  createdAt DateTime @default(now())
-  @@unique([turfId, date, hour])
+  createdAt   DateTime @default(now())
+  @@unique([turfId, courtNumber, date, hour])
 }
 
 // ─── User ────────────────────────────────────────────────────────────────────
@@ -285,6 +291,7 @@ model Payment {
   turfId           String        @db.VarChar(36)
   turfName         String        @db.VarChar(120)
   date             String        @db.VarChar(10)
+  courtNumber      Int           @default(1)
   slots            String        @db.Text         // JSON array of slot hours
   userName         String        @db.VarChar(120)
   userPhone        String        @db.VarChar(20)

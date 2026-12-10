@@ -92,6 +92,7 @@ export async function POST(request: NextRequest) {
       dimensions,
       capacity,
       pricePerHour,
+      courtCount,
       openHour,
       closeHour,
       nightChargeNotice,
@@ -105,6 +106,11 @@ export async function POST(request: NextRequest) {
     if (!city?.trim()) return NextResponse.json({ error: 'City is required' }, { status: 400 });
     if (!surface?.trim()) return NextResponse.json({ error: 'Surface type is required' }, { status: 400 });
     if (!pricePerHour || isNaN(Number(pricePerHour))) return NextResponse.json({ error: 'Valid price per hour is required' }, { status: 400 });
+
+    const parsedCourtCount = courtCount !== undefined ? Number(courtCount) : 1;
+    if (!Number.isInteger(parsedCourtCount) || parsedCourtCount < 1 || parsedCourtCount > 20) {
+      return NextResponse.json({ error: 'Number of courts must be between 1 and 20' }, { status: 400 });
+    }
 
     const openH = Number(openHour) || 6;
     const closeH = Number(closeHour) || 23;
@@ -136,6 +142,7 @@ export async function POST(request: NextRequest) {
       dimensions: dimensions?.trim() || null,
       capacity: capacity?.trim() || null,
       pricePerHour: Number(pricePerHour),
+      courtCount: parsedCourtCount,
       openHour: openH,
       closeHour: closeH,
       nightChargeNotice:
@@ -287,6 +294,14 @@ export async function PATCH(request: NextRequest) {
         return NextResponse.json({ error: 'Price per hour must be a positive number' }, { status: 400 });
       }
       updateData.pricePerHour = price;
+    }
+
+    if (body.courtCount !== undefined) {
+      const cc = Number(body.courtCount);
+      if (!Number.isInteger(cc) || cc < 1 || cc > 20) {
+        return NextResponse.json({ error: 'Number of courts must be between 1 and 20' }, { status: 400 });
+      }
+      updateData.courtCount = cc;
     }
 
     let openHour = existing.openHour;

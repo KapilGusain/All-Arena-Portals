@@ -18,6 +18,8 @@ interface BookingModalProps {
   turf: BookingTurfData;
   selectedDate: string;
   selectedSlots: number[];
+  courtNumber?: number;
+  courtCount?: number;
   onClose: () => void;
 }
 
@@ -28,6 +30,8 @@ export default function BookingModal({
   turf,
   selectedDate,
   selectedSlots,
+  courtNumber = 1,
+  courtCount = 1,
   onClose,
 }: BookingModalProps) {
   const router = useRouter();
@@ -49,6 +53,7 @@ export default function BookingModal({
     tab: 'book',
     date: selectedDate,
     slots: sortedSlots.join(','),
+    court: String(courtNumber),
     book: '1',
   });
   const returnUrl = `/turfs/${turfSlug}?${returnParams.toString()}`;
@@ -91,6 +96,7 @@ export default function BookingModal({
         body: JSON.stringify({
           turfId: turf.id,
           date: selectedDate,
+          courtNumber,
           slots: sortedSlots,
           userName: user.name,
           userPhone: user.phone,
@@ -107,6 +113,7 @@ export default function BookingModal({
         turf: turf.name,
         slug: turfSlug,
         date: selectedDate,
+        court: String(courtNumber),
         slots: sortedSlots.join(','),
         amount: String(totalAmount),
         name: user.name,
@@ -147,7 +154,10 @@ export default function BookingModal({
           <div className="flex items-center justify-between mb-5">
             <div>
               <h2 className="font-display text-[20px] font-extrabold mb-0.5">Booking Summary</h2>
-              <div className="text-[13px] text-text-secondary">{turf.name}</div>
+              <div className="text-[13px] text-text-secondary">
+                {turf.name}
+                {courtCount > 1 ? ` · Court ${String(courtNumber).padStart(2, '0')}` : ''}
+              </div>
             </div>
             <button
               onClick={onClose}

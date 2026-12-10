@@ -58,7 +58,8 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { turfId, date, slots, userName, userPhone, paymentRecordId } = body;
+    const { turfId, date, slots, courtNumber: rawCourt, userName, userPhone, paymentRecordId } = body;
+    const courtNumber = rawCourt !== undefined && rawCourt !== null ? Number(rawCourt) : 1;
 
     // ── Require a paid Payment record ─────────────────────────────────────────
     // TEMPORARILY DISABLED: Allows bookings to be confirmed directly without Razorpay credentials.
@@ -107,6 +108,7 @@ export async function POST(request: NextRequest) {
           location: true,
           city: true,
           pricePerHour: true,
+          courtCount: true,
           openHour: true,
           closeHour: true,
           isActive: true,
@@ -127,11 +129,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'User account not found. Please log in again.' }, { status: 404 });
     }
 
-    // Comprehensive validation including dates, past date check, and operating hours
+    // Comprehensive validation including dates, past date check, courtNumber, and operating hours
     const validation = validateBookingInput({
       turfId,
       date,
       slots,
+      courtNumber,
+      courtCount: turf.courtCount ?? 1,
       userName,
       userPhone,
       openHour: turf.openHour,
@@ -147,16 +151,16 @@ export async function POST(request: NextRequest) {
     // CRITICAL: totalAmount is strictly calculated server-side based on turf pricing
     const calculatedTotalAmount = turf.pricePerHour * sortedSlots.length;
 
-    // Atomic transaction backed by BookedSlot @@unique([turfId, date, hour]) constraint
+    // Atomic transaction backed by BookedSlot @@unique([turfId, courtNumber, date, hour]) constraint
     const bookingResult = await prisma.$transaction(async (tx) => {
       // 1. Check blocked slots and legacy unmigrated booking rows in parallel
       const [blocked, legacyBookings] = await Promise.all([
         tx.blockedSlot.findMany({
-          where: { turfId, date, hour: { in: sortedSlots } },
+          where: { turfId, courtNumber, date, hour: { in: sortedSlots } },
           select: { hour: true },
         }),
         tx.booking.findMany({
-          where: { turfId, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
+          where: { turfId, courtNumber, date, status: { in: ['CONFIRMED', 'COMPLETED'] } },
           select: { slots: true },
         }),
       ]);
@@ -179,6 +183,7 @@ export async function POST(request: NextRequest) {
           userName: userName.trim(),
           userPhone: userPhone.trim(),
           date,
+          courtNumber,
           slots: JSON.stringify(sortedSlots),
           totalAmount: calculatedTotalAmount,
           status: 'CONFIRMED',
@@ -191,6 +196,7 @@ export async function POST(request: NextRequest) {
         data: sortedSlots.map((h) => ({
           bookingId: newBooking.id,
           turfId,
+          courtNumber,
           date,
           hour: h,
         })),
@@ -224,14 +230,14 @@ export async function POST(request: NextRequest) {
 
     await invalidateBookingCache(turfId, date);
 
-    // Fetch updated booked hours for date to broadcast to viewers
+    // Fetch updated booked hours for date & court to broadcast to viewers
     const [allBooked, allBlocked] = await Promise.all([
       prisma.bookedSlot.findMany({
-        where: { turfId, date },
+        where: { turfId, courtNumber, date },
         select: { hour: true },
       }),
       prisma.blockedSlot.findMany({
-        where: { turfId, date },
+        where: { turfId, courtNumber, date },
         select: { hour: true },
       }),
     ]);
@@ -246,6 +252,7 @@ export async function POST(request: NextRequest) {
       emitRealtimeEvent('slot_updated', turfId, turf.ownerId, date, {
         turfId,
         date,
+        courtNumber,
         bookedHours: updatedBookedHours,
       }),
       emitRealtimeEvent('booking_created', undefined, turf.ownerId, date, parsedBooking),
@@ -323,19 +330,38 @@ export async function GET(request: NextRequest) {
         resolvedTurfId = turfRecord.id;
       }
 
+      const rawCourt = searchParams.get('courtNumber');
+      const courtNumber = rawCourt ? Number(rawCourt) : 1;
+
       const [booked, blocked] = await Promise.all([
         prisma.bookedSlot.findMany({
           where: { turfId: resolvedTurfId, date },
-          select: { hour: true },
+          select: { hour: true, courtNumber: true },
         }),
         prisma.blockedSlot.findMany({
           where: { turfId: resolvedTurfId, date },
-          select: { hour: true },
+          select: { hour: true, courtNumber: true },
         }),
       ]);
 
+      const bookedHoursByCourt: Record<number, number[]> = {};
+      for (const b of booked) {
+        const cn = b.courtNumber ?? 1;
+        if (!bookedHoursByCourt[cn]) bookedHoursByCourt[cn] = [];
+        bookedHoursByCourt[cn].push(b.hour);
+      }
+      for (const b of blocked) {
+        const cn = b.courtNumber ?? 1;
+        if (!bookedHoursByCourt[cn]) bookedHoursByCourt[cn] = [];
+        bookedHoursByCourt[cn].push(b.hour);
+      }
+      for (const cn of Object.keys(bookedHoursByCourt)) {
+        bookedHoursByCourt[Number(cn)] = [...new Set(bookedHoursByCourt[Number(cn)])];
+      }
+
       return NextResponse.json({
-        bookedHours: [...new Set([...booked.map((b) => b.hour), ...blocked.map((b) => b.hour)])],
+        bookedHours: bookedHoursByCourt[courtNumber] ?? [],
+        bookedHoursByCourt,
       });
     }
 

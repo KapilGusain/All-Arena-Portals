@@ -32,6 +32,7 @@ interface TurfFromDB {
   rating: number;
   reviewCount: number;
   pricePerHour: number;
+  courtCount?: number;
   surface: string;
   size: string;
   dimensions?: string | null;
@@ -54,6 +55,7 @@ interface SiblingTurf {
   location: string;
   city: string;
   pricePerHour: number;
+  courtCount?: number;
   surface: string;
   size: string;
   sports: string[];
@@ -98,6 +100,7 @@ function TurfDetailContent({ id }: { id: string }) {
   const days = getNext14Days();
   const paramDate = searchParams.get('date');
   const paramSlots = searchParams.get('slots');
+  const paramCourt = Number(searchParams.get('court') || '1');
   const paramTab = searchParams.get('tab');
   const paramBook = searchParams.get('book');
 
@@ -106,14 +109,17 @@ function TurfDetailContent({ id }: { id: string }) {
         .filter((n) => Number.isInteger(n) && n >= 0 && n <= 23)
         .sort((a, b) => a - b)
     : [];
+  const initialCourt = Number.isInteger(paramCourt) && paramCourt >= 1 ? paramCourt : 1;
 
   const [selectedDate, setSelectedDate] = useState(initialDate);
+  const [selectedCourt, setSelectedCourt] = useState(initialCourt);
   const [selectedSlots, setSelectedSlots] = useState<number[]>(initialSlots);
   const [showModal, setShowModal] = useState(paramBook === '1' && initialSlots.length > 0);
   const [tab, setTab] = useState<'overview' | 'book'>(
     paramTab === 'book' || (paramBook === '1' && initialSlots.length > 0) ? 'book' : 'overview'
   );
   const [bookedHoursByDate, setBookedHoursByDate] = useState<Record<string, number[]>>({});
+  const [bookedHoursByCourtDate, setBookedHoursByCourtDate] = useState<Record<string, Record<number, number[]>>>({});
   const [realtimeNotice, setRealtimeNotice] = useState<string | null>(null);
   const [shareToast, setShareToast] = useState<string | null>(null);
 
@@ -154,6 +160,8 @@ function TurfDetailContent({ id }: { id: string }) {
     setTurf(null);
     setSiblingTurfs([]);
     setBookedHoursByDate({});
+    setBookedHoursByCourtDate({});
+    setSelectedCourt(1);
     setSelectedSlots([]);
     setShowModal(false);
 
@@ -186,15 +194,20 @@ function TurfDetailContent({ id }: { id: string }) {
       const targetId = turf?.id || id;
       if (!targetId) return;
       try {
-        const res = await fetch(`/api/bookings?turfId=${encodeURIComponent(targetId)}&date=${date}`);
+        const res = await fetch(
+          `/api/bookings?turfId=${encodeURIComponent(targetId)}&date=${date}&courtNumber=${selectedCourt}`
+        );
         if (!res.ok) return;
         const data = await res.json();
         setBookedHoursByDate((prev) => ({ ...prev, [date]: data.bookedHours ?? [] }));
+        if (data.bookedHoursByCourt) {
+          setBookedHoursByCourtDate((prev) => ({ ...prev, [date]: data.bookedHoursByCourt }));
+        }
       } catch {
         // Silent fallback
       }
     },
-    [turf?.id, id]
+    [turf?.id, id, selectedCourt]
   );
 
   useEffect(() => {
@@ -209,8 +222,13 @@ function TurfDetailContent({ id }: { id: string }) {
     })
       .then((r) => r.json())
       .then((data) => {
-        if (!controller.signal.aborted && data.availability) {
-          setBookedHoursByDate((prev) => ({ ...prev, ...data.availability }));
+        if (!controller.signal.aborted) {
+          if (data.availability) {
+            setBookedHoursByDate((prev) => ({ ...prev, ...data.availability }));
+          }
+          if (data.availabilityByCourt) {
+            setBookedHoursByCourtDate((prev) => ({ ...prev, ...data.availabilityByCourt }));
+          }
         }
       })
       .catch(() => {});
@@ -221,18 +239,21 @@ function TurfDetailContent({ id }: { id: string }) {
     const targetId = turf?.id || id;
     if (!targetId) return;
     let cancelled = false;
-    fetch(`/api/bookings?turfId=${encodeURIComponent(targetId)}&date=${selectedDate}`)
+    fetch(`/api/bookings?turfId=${encodeURIComponent(targetId)}&date=${selectedDate}&courtNumber=${selectedCourt}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!cancelled && data) {
           setBookedHoursByDate((prev) => ({ ...prev, [selectedDate]: data.bookedHours ?? [] }));
+          if (data.bookedHoursByCourt) {
+            setBookedHoursByCourtDate((prev) => ({ ...prev, [selectedDate]: data.bookedHoursByCourt }));
+          }
         }
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [turf?.id, id, selectedDate]);
+  }, [turf?.id, id, selectedDate, selectedCourt]);
 
   // Realtime Socket Listener for slot updates
   useEffect(() => {
@@ -244,16 +265,27 @@ function TurfDetailContent({ id }: { id: string }) {
     const handleSlotUpdated = (data: {
       turfId: string;
       date: string;
+      courtNumber?: number;
       bookedHours?: number[];
-      payload?: { bookedHours?: number[] } | unknown;
+      payload?: { bookedHours?: number[]; courtNumber?: number } | unknown;
     }) => {
       if (data.turfId === targetId) {
         const updatedDate = data.date;
-        const payloadObj = data.payload as { bookedHours?: number[] } | undefined;
+        const payloadObj = data.payload as { bookedHours?: number[]; courtNumber?: number } | undefined;
         const updatedHours = payloadObj?.bookedHours ?? data.bookedHours;
+        const eventCourt = payloadObj?.courtNumber ?? data.courtNumber ?? 1;
 
         if (Array.isArray(updatedHours)) {
-          setBookedHoursByDate((prev) => ({ ...prev, [updatedDate]: updatedHours }));
+          setBookedHoursByCourtDate((prev) => ({
+            ...prev,
+            [updatedDate]: {
+              ...(prev[updatedDate] ?? {}),
+              [eventCourt]: updatedHours,
+            },
+          }));
+          if (eventCourt === selectedCourt) {
+            setBookedHoursByDate((prev) => ({ ...prev, [updatedDate]: updatedHours }));
+          }
         } else {
           fetchBookedHours(updatedDate);
         }
@@ -261,7 +293,7 @@ function TurfDetailContent({ id }: { id: string }) {
         setRealtimeNotice('Slot availability updated');
         setTimeout(() => setRealtimeNotice(null), 4000);
 
-        if (updatedDate === selectedDate && Array.isArray(updatedHours)) {
+        if (updatedDate === selectedDate && eventCourt === selectedCourt && Array.isArray(updatedHours)) {
           setSelectedSlots((prevSelected) => {
             const validSlots = prevSelected.filter((h) => !updatedHours.includes(h));
             if (validSlots.length !== prevSelected.length) {
@@ -613,11 +645,18 @@ function TurfDetailContent({ id }: { id: string }) {
             <DateTimePicker
               turfId={turf.id}
               pricePerHour={turf.pricePerHour}
+              courtCount={turf.courtCount ?? 1}
               operatingHours={operatingHours}
               bookedHoursByDate={bookedHoursByDate}
-              onSelectionChange={handleSelectionChange}
+              bookedHoursByCourtDate={bookedHoursByCourtDate}
+              onSelectionChange={(date, slots, courtNum) => {
+                setSelectedDate(date);
+                setSelectedSlots(slots);
+                setSelectedCourt(courtNum);
+              }}
               initialDate={selectedDate}
               initialSlots={selectedSlots}
+              initialCourt={selectedCourt}
             />
 
             {siblingTurfs.length > 0 && (
@@ -678,6 +717,8 @@ function TurfDetailContent({ id }: { id: string }) {
           turf={turf}
           selectedDate={selectedDate}
           selectedSlots={selectedSlots}
+          courtNumber={selectedCourt}
+          courtCount={turf.courtCount ?? 1}
           onClose={() => setShowModal(false)}
         />
       )}

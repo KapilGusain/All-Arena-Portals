@@ -38,12 +38,13 @@ export async function POST(request: NextRequest) {
 
     // ── Parse body ────────────────────────────────────────────────────────────
     const body = await request.json();
-    const { turfId, date, slots, userName, userPhone, userEmail } = body;
+    const { turfId, date, slots, courtNumber: rawCourt, userName, userPhone, userEmail } = body;
+    const courtNumber = rawCourt !== undefined && rawCourt !== null ? Number(rawCourt) : 1;
 
     // ── Validate turf ─────────────────────────────────────────────────────────
     const turf = await prisma.turf.findUnique({
       where: { id: turfId },
-      select: { id: true, name: true, pricePerHour: true, openHour: true, closeHour: true, isActive: true },
+      select: { id: true, name: true, pricePerHour: true, courtCount: true, openHour: true, closeHour: true, isActive: true },
     });
 
     if (!turf || !turf.isActive) {
@@ -58,6 +59,8 @@ export async function POST(request: NextRequest) {
       turfId,
       date,
       slots,
+      courtNumber,
+      courtCount: turf.courtCount ?? 1,
       userName,
       userPhone,
       openHour: turf.openHour,
@@ -76,10 +79,10 @@ export async function POST(request: NextRequest) {
     // ── Check slot availability right now (pre-payment guard) ─────────────────
     const [existingBooked, existingBlocked] = await Promise.all([
       prisma.bookedSlot.findMany({
-        where: { turfId, date, hour: { in: sortedSlots } },
+        where: { turfId, courtNumber, date, hour: { in: sortedSlots } },
       }),
       prisma.blockedSlot.findMany({
-        where: { turfId, date, hour: { in: sortedSlots } },
+        where: { turfId, courtNumber, date, hour: { in: sortedSlots } },
       }),
     ]);
 
@@ -102,6 +105,7 @@ export async function POST(request: NextRequest) {
     const activeCheckouts = await prisma.payment.findMany({
       where: {
         turfId,
+        courtNumber,
         date,
         status: 'PENDING',
         createdAt: { gte: tenMinutesAgo },
@@ -151,6 +155,7 @@ export async function POST(request: NextRequest) {
         turfId,
         turfName: turf.name,
         date,
+        courtNumber: String(courtNumber),
         slots: JSON.stringify(sortedSlots),
         userName,
         userPhone,
@@ -168,6 +173,7 @@ export async function POST(request: NextRequest) {
         turfId,
         turfName: turf.name,
         date,
+        courtNumber,
         slots: JSON.stringify(sortedSlots),
         userName: userName.trim(),
         userPhone: userPhone.trim(),

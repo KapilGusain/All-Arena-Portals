@@ -38,7 +38,8 @@ bookingRouter.post('/', async (req: Request, res: Response, next: NextFunction) 
       return;
     }
 
-    const { turfId, date, slots, userName, userPhone, paymentRecordId } = req.body;
+    const { turfId, date, slots, courtNumber: rawCourt, userName, userPhone, paymentRecordId } = req.body;
+    const courtNumber = rawCourt !== undefined && rawCourt !== null ? Number(rawCourt) : 1;
 
     // ── Require a paid Payment record (admins may bypass for walk-in bookings) ─
     const isAdmin = jwtPayload.role === 'ADMIN';
@@ -83,6 +84,8 @@ bookingRouter.post('/', async (req: Request, res: Response, next: NextFunction) 
       turfId,
       date,
       slots,
+      courtNumber,
+      courtCount: turf.courtCount ?? 1,
       userName,
       userPhone,
       openHour: turf.openHour,
@@ -99,12 +102,12 @@ bookingRouter.post('/', async (req: Request, res: Response, next: NextFunction) 
     // CRITICAL: totalAmount is strictly calculated server-side
     const calculatedTotalAmount = turf.pricePerHour * sortedSlots.length;
 
-    // Atomic transaction backed by BookedSlot @@unique([turfId, date, hour]) constraint
+    // Atomic transaction backed by BookedSlot @@unique([turfId, courtNumber, date, hour]) constraint
     const newBooking = await prisma.$transaction(async (tx) => {
       // 1. Check blocked slots and upsert user in parallel
       const [blocked, user] = await Promise.all([
         tx.blockedSlot.findMany({
-          where: { turfId, date, hour: { in: sortedSlots } },
+          where: { turfId, courtNumber, date, hour: { in: sortedSlots } },
           select: { hour: true },
         }),
         tx.user.upsert({
@@ -129,6 +132,7 @@ bookingRouter.post('/', async (req: Request, res: Response, next: NextFunction) 
           userName: userName.trim(),
           userPhone: userPhone.trim(),
           date,
+          courtNumber,
           slots: JSON.stringify(sortedSlots),
           totalAmount: calculatedTotalAmount,
           status: 'CONFIRMED',
@@ -140,6 +144,7 @@ bookingRouter.post('/', async (req: Request, res: Response, next: NextFunction) 
         data: sortedSlots.map((h) => ({
           bookingId: created.id,
           turfId,
+          courtNumber,
           date,
           hour: h,
         })),

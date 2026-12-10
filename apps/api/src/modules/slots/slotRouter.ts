@@ -73,7 +73,8 @@ slotRouter.post('/block', async (req: Request, res: Response, next: NextFunction
       return;
     }
 
-    const { turfId, date, hour, reason } = req.body;
+    const { turfId, date, hour, courtNumber: rawCourt, reason } = req.body;
+    const courtNumber = rawCourt !== undefined && rawCourt !== null ? Number(rawCourt) : 1;
 
     const turf = await prisma.turf.findFirst({ where: { id: turfId, ownerId } });
     if (!turf) {
@@ -85,6 +86,8 @@ slotRouter.post('/block', async (req: Request, res: Response, next: NextFunction
       turfId,
       date,
       hour,
+      courtNumber,
+      courtCount: turf.courtCount ?? 1,
       openHour: turf.openHour,
       closeHour: turf.closeHour,
     });
@@ -97,8 +100,8 @@ slotRouter.post('/block', async (req: Request, res: Response, next: NextFunction
     const cleanReason = typeof reason === 'string' ? reason.slice(0, 200).trim() : null;
 
     const slot = await prisma.blockedSlot.upsert({
-      where: { turfId_date_hour: { turfId, date, hour: hourNum } },
-      create: { turfId, date, hour: hourNum, reason: cleanReason },
+      where: { turfId_courtNumber_date_hour: { turfId, courtNumber, date, hour: hourNum } },
+      create: { turfId, courtNumber, date, hour: hourNum, reason: cleanReason },
       update: { reason: cleanReason },
     });
 
@@ -119,7 +122,8 @@ slotRouter.delete('/unblock', async (req: Request, res: Response, next: NextFunc
       return;
     }
 
-    const { turfId, date, hour } = req.body;
+    const { turfId, date, hour, courtNumber: rawCourt } = req.body;
+    const courtNumber = rawCourt !== undefined && rawCourt !== null ? Number(rawCourt) : 1;
     if (!turfId || !date || !isValidDateStr(date)) {
       res.status(400).json({ success: false, error: 'Valid turfId and date (YYYY-MM-DD) are required' });
       return;
@@ -132,7 +136,7 @@ slotRouter.delete('/unblock', async (req: Request, res: Response, next: NextFunc
     }
 
     if (hour === null || hour === undefined) {
-      await prisma.blockedSlot.deleteMany({ where: { turfId, date } });
+      await prisma.blockedSlot.deleteMany({ where: { turfId, courtNumber, date } });
     } else {
       const hourNum = Number(hour);
       if (!Number.isInteger(hourNum) || hourNum < 0 || hourNum > 23) {
@@ -146,7 +150,7 @@ slotRouter.delete('/unblock', async (req: Request, res: Response, next: NextFunc
         });
         return;
       }
-      await prisma.blockedSlot.deleteMany({ where: { turfId, date, hour: hourNum } });
+      await prisma.blockedSlot.deleteMany({ where: { turfId, courtNumber, date, hour: hourNum } });
     }
 
     await invalidateSlotCache(turfId, date);

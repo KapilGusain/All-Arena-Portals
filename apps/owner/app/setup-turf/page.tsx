@@ -36,6 +36,7 @@ interface TurfForm {
   dimensions: string;
   capacity: string;
   pricePerHour: string;
+  courtCount: string;
   openHour: string;
   closeHour: string;
   nightChargeNotice: string;
@@ -57,6 +58,7 @@ const INITIAL_FORM: TurfForm = {
   dimensions: '',
   capacity: '',
   pricePerHour: '',
+  courtCount: '1',
   openHour: '6',
   closeHour: '23',
   nightChargeNotice: '',
@@ -127,6 +129,7 @@ export default function SetupTurfPage() {
             dimensions: data.turf.dimensions || '',
             capacity: data.turf.capacity || '',
             pricePerHour: String(data.turf.pricePerHour || ''),
+            courtCount: String(data.turf.courtCount ?? 1),
             openHour: String(data.turf.openHour ?? 6),
             closeHour: String(data.turf.closeHour ?? 23),
             nightChargeNotice: data.turf.nightChargeNotice || '',
@@ -315,6 +318,7 @@ export default function SetupTurfPage() {
         dimensions: form.dimensions.trim() || undefined,
         capacity: form.capacity.trim() || undefined,
         pricePerHour: Number(form.pricePerHour),
+        courtCount: Number(form.courtCount) || 1,
         openHour: Number(form.openHour),
         closeHour: Number(form.closeHour),
         nightChargeNotice: form.nightChargeNotice.trim() || undefined,
@@ -657,6 +661,43 @@ export default function SetupTurfPage() {
                     onChange={(e) => set('capacity', e.target.value)}
                     className="w-full bg-elevated border border-border rounded-lg px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent transition-colors"
                   />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
+                    Number of Courts
+                  </label>
+                  <div className="flex items-center justify-between gap-3 bg-elevated border border-border rounded-lg px-3 py-2">
+                    <div className="text-xs text-text-secondary">
+                      Each court gets separate hourly slot availability
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          set('courtCount', String(Math.max(1, (Number(form.courtCount) || 1) - 1)))
+                        }
+                        disabled={(Number(form.courtCount) || 1) <= 1}
+                        className="w-8 h-8 rounded-md bg-card border border-border text-text-primary font-bold hover:border-accent disabled:opacity-40 cursor-pointer"
+                        aria-label="Decrease courts"
+                      >
+                        −
+                      </button>
+                      <span className="font-mono text-sm font-semibold text-text-primary w-10 text-center tabular-nums">
+                        {Number(form.courtCount) || 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          set('courtCount', String(Math.min(20, (Number(form.courtCount) || 1) + 1)))
+                        }
+                        disabled={(Number(form.courtCount) || 1) >= 20}
+                        className="w-8 h-8 rounded-md bg-card border border-border text-text-primary font-bold hover:border-accent disabled:opacity-40 cursor-pointer"
+                        aria-label="Increase courts"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

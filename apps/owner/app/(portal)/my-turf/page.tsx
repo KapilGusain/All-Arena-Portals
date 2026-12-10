@@ -34,6 +34,7 @@ interface TurfData {
   dimensions: string | null;
   capacity: string | null;
   pricePerHour: number;
+  courtCount: number;
   openHour: number;
   closeHour: number;
   nightChargeNotice: string | null;
@@ -122,6 +123,7 @@ export default function MyTurfPage() {
           dimensions: editTurf.dimensions,
           capacity: editTurf.capacity,
           pricePerHour: Number(editTurf.pricePerHour),
+          courtCount: Number(editTurf.courtCount) || 1,
           openHour: Number(editTurf.openHour),
           closeHour: Number(editTurf.closeHour),
           nightChargeNotice: editTurf.nightChargeNotice,
@@ -537,6 +539,39 @@ export default function MyTurfPage() {
                   />
                 </div>
               ))}
+              <div className="col-span-2">
+                <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
+                  Number of Courts
+                </label>
+                <div className="flex items-center justify-between gap-3 bg-elevated border border-border rounded-lg px-3 py-2">
+                  <span className="text-xs text-text-secondary">
+                    Separate hourly slot availability per court
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={!editMode || (display.courtCount ?? 1) <= 1}
+                      onClick={() => set('courtCount', Math.max(1, (display.courtCount ?? 1) - 1))}
+                      className="w-8 h-8 rounded-md bg-card border border-border text-text-primary font-bold hover:border-accent disabled:opacity-40 cursor-pointer"
+                      aria-label="Decrease courts"
+                    >
+                      −
+                    </button>
+                    <span className="font-mono text-sm font-semibold text-text-primary w-10 text-center tabular-nums">
+                      {display.courtCount ?? 1}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={!editMode || (display.courtCount ?? 1) >= 20}
+                      onClick={() => set('courtCount', Math.min(20, (display.courtCount ?? 1) + 1))}
+                      className="w-8 h-8 rounded-md bg-card border border-border text-text-primary font-bold hover:border-accent disabled:opacity-40 cursor-pointer"
+                      aria-label="Increase courts"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 

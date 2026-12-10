@@ -6,11 +6,14 @@ import { getNext14Days, formatHour, formatHourRange, formatCurrency } from '@/li
 interface DateTimePickerProps {
   turfId: string;
   pricePerHour: number;
+  courtCount?: number;
   operatingHours: { open: string; close: string };
   bookedHoursByDate: Record<string, number[]>;
-  onSelectionChange: (date: string, slots: number[]) => void;
+  bookedHoursByCourtDate?: Record<string, Record<number, number[]>>;
+  onSelectionChange: (date: string, slots: number[], courtNumber: number) => void;
   initialDate?: string;
   initialSlots?: number[];
+  initialCourt?: number;
 }
 
 function parseHour(timeStr: string): number {
@@ -20,17 +23,24 @@ function parseHour(timeStr: string): number {
 
 export default function DateTimePicker({
   pricePerHour,
+  courtCount = 1,
   operatingHours,
   bookedHoursByDate,
+  bookedHoursByCourtDate,
   onSelectionChange,
   initialDate,
   initialSlots,
+  initialCourt = 1,
 }: DateTimePickerProps) {
   const days = getNext14Days();
+  const safeCourtCount = Math.max(1, courtCount);
   const [selectedDate, setSelectedDate] = useState(() =>
     initialDate && days.some((d) => d.dateStr === initialDate)
       ? initialDate
       : days[0].dateStr
+  );
+  const [selectedCourt, setSelectedCourt] = useState(() =>
+    initialCourt >= 1 && initialCourt <= safeCourtCount ? initialCourt : 1
   );
   const [selectedSlots, setSelectedSlots] = useState<number[]>(() =>
     initialSlots && initialSlots.length > 0 ? [...initialSlots].sort((a, b) => a - b) : []
@@ -45,7 +55,14 @@ export default function DateTimePicker({
     allHours.push(h);
   }
 
-  const bookedHours = bookedHoursByDate[selectedDate] ?? [];
+  const getBookedForCourt = (courtNum: number): number[] => {
+    const byCourt = bookedHoursByCourtDate?.[selectedDate]?.[courtNum];
+    if (Array.isArray(byCourt)) return byCourt;
+    if (courtNum === 1) return bookedHoursByDate[selectedDate] ?? [];
+    return [];
+  };
+
+  const bookedHours = getBookedForCourt(selectedCourt);
   const nowHour = new Date().getHours();
   const todayStr = days[0].dateStr;
 
@@ -53,19 +70,36 @@ export default function DateTimePicker({
   const isBooked = (hour: number) => bookedHours.includes(hour);
   const isSelected = (hour: number) => selectedSlots.includes(hour);
 
+  const bookableHours = allHours.filter((h) => !isPast(h));
+  const selectedDayObj = days.find((d) => d.dateStr === selectedDate);
+  const selectedDateLabel = selectedDayObj
+    ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-IN', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      })
+    : selectedDate;
+
   const toggleSlot = (hour: number) => {
     if (isPast(hour) || isBooked(hour)) return;
     const next = selectedSlots.includes(hour)
       ? selectedSlots.filter((h) => h !== hour)
       : [...selectedSlots, hour].sort((a, b) => a - b);
     setSelectedSlots(next);
-    onSelectionChange(selectedDate, next);
+    onSelectionChange(selectedDate, next, selectedCourt);
   };
 
   const handleDateChange = (dateStr: string) => {
     setSelectedDate(dateStr);
     setSelectedSlots([]);
-    onSelectionChange(dateStr, []);
+    onSelectionChange(dateStr, [], selectedCourt);
+  };
+
+  const handleCourtChange = (courtNum: number) => {
+    if (courtNum === selectedCourt) return;
+    setSelectedCourt(courtNum);
+    setSelectedSlots([]);
+    onSelectionChange(selectedDate, [], courtNum);
   };
 
   useEffect(() => {
@@ -131,6 +165,64 @@ export default function DateTimePicker({
         })}
       </div>
 
+      {/* ── Court Selector (when arena has multiple courts) ── */}
+      {safeCourtCount > 1 && (
+        <div className="space-y-3 pt-2 border-t border-border">
+          <div>
+            <h2 className="font-display text-lg font-medium text-text-primary">
+              Pick a court
+            </h2>
+            <p className="text-xs text-text-secondary mt-0.5">
+              {selectedDateLabel} · availability by court
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Select court">
+            {Array.from({ length: safeCourtCount }, (_, idx) => idx + 1).map((courtNum) => {
+              const isActive = selectedCourt === courtNum;
+              const courtBooked = getBookedForCourt(courtNum);
+              const freeCount = bookableHours.filter((h) => !courtBooked.includes(h)).length;
+              return (
+                <button
+                  key={courtNum}
+                  type="button"
+                  role="radio"
+                  aria-checked={isActive}
+                  onClick={() => handleCourtChange(courtNum)}
+                  className={`flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl border text-left transition-[color,background-color,border-color] duration-150 cursor-pointer ${
+                    isActive
+                      ? 'border-accent bg-accent-subtle/40'
+                      : 'border-border bg-surface hover:border-white/20'
+                  }`}
+                >
+                  <div>
+                    <div className="font-display text-sm font-semibold text-text-primary">
+                      Court {String(courtNum).padStart(2, '0')}
+                    </div>
+                    <div
+                      className={`text-xs mt-0.5 tabular-nums ${
+                        isActive ? 'text-accent' : 'text-text-muted'
+                      }`}
+                    >
+                      {freeCount} of {bookableHours.length} slots free
+                    </div>
+                  </div>
+                  <span
+                    className={`w-5 h-5 rounded-full border flex items-center justify-center text-[11px] font-bold shrink-0 ${
+                      isActive
+                        ? 'border-accent text-accent bg-accent/10'
+                        : 'border-border text-transparent'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    ✓
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* ── Legend ── */}
       <div className="flex items-center gap-4 flex-wrap text-xs text-text-secondary">
         <div className="flex items-center gap-1.5">
@@ -154,7 +246,7 @@ export default function DateTimePicker({
       {/* ── Time Slots ── */}
       <div className="space-y-3 pt-2 border-t border-border">
         <h2 className="font-display text-lg font-medium text-text-primary">
-          Time slots
+          Time slots{safeCourtCount > 1 ? ` · Court ${String(selectedCourt).padStart(2, '0')}` : ''}
         </h2>
 
         {allHours.length === 0 ? (
@@ -213,6 +305,7 @@ export default function DateTimePicker({
           <div>
             <div className="text-xs font-medium text-text-primary">
               {selectedSlots.length} {selectedSlots.length === 1 ? 'slot' : 'slots'} selected
+              {safeCourtCount > 1 ? ` · Court ${String(selectedCourt).padStart(2, '0')}` : ''}
             </div>
             <div className="text-xs text-text-secondary mt-1 font-mono tabular-nums">
               {selectedSlots.map(formatHourRange).join(', ')}
