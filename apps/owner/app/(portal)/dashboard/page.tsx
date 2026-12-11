@@ -185,11 +185,11 @@ export default function DashboardPage() {
     (activeTurfId ? turfsList.find((t) => t.id === activeTurfId) : undefined) ||
     turfsList.find((t) => t.approvalStatus === 'APPROVED') ||
     turfsList[0];
-  const turfApprovalStatus = currentTurf?.approvalStatus;
   const isApproved =
     turfsList.some((t) => t.approvalStatus === 'APPROVED') || owner?.status === 'APPROVED';
-  const isPending = turfApprovalStatus === 'PENDING_REVIEW' && !isApproved;
-  const isRejected = turfApprovalStatus === 'REJECTED' && !isApproved;
+  const scopedTurfs = activeTurfId ? turfsList.filter((t) => t.id === activeTurfId) : turfsList;
+  const pendingTurfs = scopedTurfs.filter((t) => t.approvalStatus === 'PENDING_REVIEW');
+  const rejectedTurfs = scopedTurfs.filter((t) => t.approvalStatus === 'REJECTED');
   const noTurf = !loading && turfsList.length === 0;
 
   const webBaseUrl =
@@ -312,10 +312,10 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* STATE: Turf PENDING_REVIEW */}
-      {!loading && isPending && (
-        <div className="bg-card border border-border rounded-xl p-6 flex items-start gap-4">
-          <div className="w-10 h-10 rounded-lg bg-elevated border border-border flex items-center justify-center text-warning shrink-0">
+      {/* STATE: Turf PENDING_REVIEW (shown for first or additional pending arenas) */}
+      {!loading && pendingTurfs.map((pendingTurf) => (
+        <div key={pendingTurf.id} className="bg-card border border-warning/30 rounded-xl p-6 flex items-start gap-4">
+          <div className="w-10 h-10 rounded-lg bg-elevated border border-warning/30 flex items-center justify-center text-warning shrink-0">
             <ClockIcon className="w-5 h-5" />
           </div>
           <div className="flex-1 space-y-2">
@@ -323,16 +323,16 @@ export default function DashboardPage() {
               Arena registration under review
             </h2>
             <p className="text-sm text-text-secondary">
-              Your request to list <span className="font-medium text-text-primary">{currentTurf?.name}</span> is pending verification. This usually takes 1–2 business days.
+              Your request to list <span className="font-medium text-text-primary">{pendingTurf.name}</span> is pending verification. This usually takes 1–2 business days.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-2">
-              <span className="inline-flex items-center gap-1.5 h-9 px-3 bg-surface border border-border rounded-lg text-text-secondary text-xs font-medium">
+              <span className="inline-flex items-center gap-1.5 h-9 px-3 bg-surface border border-warning/30 rounded-lg text-warning text-xs font-medium">
                 <span className="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true" />
                 Pending verification
               </span>
               <button
                 type="button"
-                onClick={() => router.push(currentTurf?.id ? `/setup-turf?turfId=${currentTurf.id}` : '/setup-turf')}
+                onClick={() => router.push(`/setup-turf?turfId=${pendingTurf.id}`)}
                 className="inline-flex items-center gap-1.5 h-9 px-3 bg-elevated border border-border rounded-lg text-text-primary text-xs font-medium hover:border-white/20 cursor-pointer"
               >
                 Edit request
@@ -340,11 +340,11 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
-      )}
+      ))}
 
-      {/* STATE: Turf REJECTED */}
-      {!loading && isRejected && (
-        <div className="bg-card border border-danger/30 rounded-xl p-6 flex items-start gap-4">
+      {/* STATE: Turf REJECTED (shown for first or additional rejected arenas) */}
+      {!loading && rejectedTurfs.map((rejectedTurf) => (
+        <div key={rejectedTurf.id} className="bg-card border border-danger/30 rounded-xl p-6 flex items-start gap-4">
           <div className="w-10 h-10 rounded-lg bg-danger-subtle border border-danger/30 flex items-center justify-center text-danger shrink-0">
             <AlertIcon className="w-5 h-5" />
           </div>
@@ -353,12 +353,12 @@ export default function DashboardPage() {
               Arena registration rejected
             </h2>
             <p className="text-sm text-text-secondary">
-              Your registration for <span className="font-medium text-text-primary">{currentTurf?.name}</span> was not approved. Update your details and resubmit.
+              Your registration for <span className="font-medium text-text-primary">{rejectedTurf.name}</span> was not approved. Update your details and resubmit.
             </p>
             <div className="pt-2">
               <button
                 type="button"
-                onClick={() => router.push(currentTurf?.id ? `/setup-turf?turfId=${currentTurf.id}` : '/setup-turf')}
+                onClick={() => router.push(`/setup-turf?turfId=${rejectedTurf.id}`)}
                 className="inline-flex items-center gap-2 h-10 px-4 bg-accent text-[#111312] font-display font-semibold text-xs rounded-lg hover:bg-[#FF6E73] cursor-pointer"
               >
                 Edit and resubmit
@@ -366,7 +366,7 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
-      )}
+      ))}
 
       {/* STATE: Turf APPROVED — KPI Strip */}
       {isApproved && (

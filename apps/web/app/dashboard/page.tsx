@@ -258,7 +258,6 @@ function BookingRatingSection({
 }) {
   const [selectedRating, setSelectedRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
-  const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
@@ -303,7 +302,6 @@ function BookingRatingSection({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           rating: selectedRating,
-          comment: comment.trim() || undefined,
         }),
       });
       const data = await res.json();
@@ -368,15 +366,7 @@ function BookingRatingSection({
       </div>
 
       {selectedRating > 0 && (
-        <div className="space-y-2 pt-1 border-t border-border/70">
-          <input
-            type="text"
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            maxLength={500}
-            placeholder="Add a quick note about the arena (optional)"
-            className="w-full h-9 bg-elevated border border-border rounded-md px-2.5 text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/60"
-          />
+        <div className="space-y-2 pt-1.5 border-t border-border/70">
           {submitError && (
             <p className="text-[11px] text-danger flex items-center gap-1.5">
               <AlertIcon className="w-3.5 h-3.5 shrink-0" />
@@ -388,7 +378,6 @@ function BookingRatingSection({
               type="button"
               onClick={() => {
                 setSelectedRating(0);
-                setComment('');
                 setSubmitError('');
               }}
               disabled={submitting}
@@ -407,6 +396,125 @@ function BookingRatingSection({
         </div>
       )}
     </form>
+  );
+}
+
+function PastBookingRow({
+  b,
+  onRated,
+}: {
+  b: BookingFromDB;
+  onRated?: (bookingId: string, review: BookingReview) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const sortedSlots = [...b.slots].sort((a, b2) => a - b2);
+  const firstSlot = sortedSlots[0] ?? 0;
+  const lastSlot = sortedSlots[sortedSlots.length - 1] ?? firstSlot;
+  const turfName = b.turf?.name ?? 'Sports Turf';
+  const turfSlug = b.turf?.slug || (b.turf ? slugify(b.turf.name) : '') || b.turfId;
+  const initial = turfName.trim()[0]?.toUpperCase() || 'A';
+
+  return (
+    <div className="bg-card border border-border rounded-xl overflow-hidden transition-colors hover:border-white/15">
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        aria-expanded={expanded}
+        className="w-full px-4 py-3.5 flex items-center justify-between gap-4 text-left bg-transparent border-none cursor-pointer"
+      >
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-elevated border border-border text-text-secondary font-display font-medium text-xs flex items-center justify-center shrink-0">
+            {initial}
+          </div>
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-display text-sm font-medium text-text-primary truncate">
+                {turfName}
+              </span>
+              <StatusBadge status={b.status} />
+            </div>
+            <div className="flex items-center gap-3 flex-wrap text-xs text-text-muted font-mono tabular-nums">
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>{formatDate(b.date)}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <ClockIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {formatHour(firstSlot)} – {formatHour(lastSlot + 1)}
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="font-mono text-sm font-medium text-text-primary tabular-nums">
+            {formatCurrency(b.totalAmount)}
+          </span>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={`w-4 h-4 text-text-muted transition-transform duration-150 ${
+              expanded ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </div>
+      </button>
+
+      {expanded && (
+        <div className="px-4 pb-4 pt-3 border-t border-border/70 space-y-3 bg-surface/40">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-secondary">
+            <span>
+              Ref: <span className="font-mono text-text-primary">{b.bookingRef}</span>
+            </span>
+            {b.turf?.location && (
+              <span className="inline-flex items-center gap-1 text-text-muted truncate">
+                <MapPinIcon className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{b.turf.location}</span>
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {sortedSlots.map((slot) => (
+              <span
+                key={slot}
+                className="font-mono text-[11px] bg-elevated border border-border text-text-secondary px-2 py-0.5 rounded-md tabular-nums"
+              >
+                {formatHourRange(slot)}
+              </span>
+            ))}
+          </div>
+
+          {b.status === 'COMPLETED' && onRated && (
+            <BookingRatingSection
+              bookingId={b.id}
+              turfName={turfName}
+              review={b.review}
+              onRated={onRated}
+            />
+          )}
+
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <Link
+              href={`/turfs/${turfSlug}?tab=book`}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-elevated border border-border text-xs font-medium text-text-primary hover:border-white/20 no-underline"
+            >
+              <span>Book again</span>
+              <ArrowRightIcon className="w-3 h-3" />
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -1197,39 +1305,71 @@ export default function DashboardPage() {
                 </Link>
               </div>
             ) : (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between text-xs text-text-secondary">
-                  <span className="font-mono tabular-nums">
-                    {bookings.length} {bookings.length === 1 ? 'booking' : 'bookings'} · {completed} completed
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => fetchBookings(user.phone)}
-                    className="inline-flex items-center gap-1.5 text-text-secondary hover:text-text-primary cursor-pointer bg-transparent border-none p-0"
-                  >
-                    <RefreshIcon className="w-3.5 h-3.5" />
-                    <span>Refresh</span>
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {bookings.map((b) => (
-                    <BookingCard
-                      key={b.id}
-                      b={b}
-                      onCancel={b.status === 'CONFIRMED' ? setCancelTarget : undefined}
-                      onRated={(bookingId, review) =>
-                        setBookings((prev) =>
-                          prev.map((item) =>
-                            item.id === bookingId
-                              ? { ...item, status: 'COMPLETED', review }
-                              : item
-                          )
-                        )
-                      }
-                    />
-                  ))}
-                </div>
-              </div>
+              (() => {
+                const upcomingBookings = bookings.filter((b) => b.status === 'CONFIRMED');
+                const pastBookings = bookings.filter(
+                  (b) => b.status === 'COMPLETED' || b.status === 'CANCELLED'
+                );
+                const handleRated = (bookingId: string, review: BookingReview) =>
+                  setBookings((prev) =>
+                    prev.map((item) =>
+                      item.id === bookingId
+                        ? { ...item, status: 'COMPLETED', review }
+                        : item
+                    )
+                  );
+
+                return (
+                  <div className="space-y-6">
+                    <div className="flex items-center justify-between text-xs text-text-secondary">
+                      <span className="font-mono tabular-nums">
+                        {bookings.length} {bookings.length === 1 ? 'booking' : 'bookings'} · {completed} completed
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => fetchBookings(user.phone)}
+                        className="inline-flex items-center gap-1.5 text-text-secondary hover:text-text-primary cursor-pointer bg-transparent border-none p-0"
+                      >
+                        <RefreshIcon className="w-3.5 h-3.5" />
+                        <span>Refresh</span>
+                      </button>
+                    </div>
+
+                    {/* Upcoming / Future Bookings */}
+                    {upcomingBookings.length > 0 && (
+                      <div className="space-y-3">
+                        <h3 className="font-display font-medium text-sm text-text-primary">
+                          Upcoming bookings
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {upcomingBookings.map((b) => (
+                            <BookingCard
+                              key={b.id}
+                              b={b}
+                              onCancel={setCancelTarget}
+                              onRated={handleRated}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Completed & Cancelled Bookings List */}
+                    {pastBookings.length > 0 && (
+                      <div className="space-y-3">
+                        <h3 className="font-display font-medium text-sm text-text-secondary">
+                          Completed &amp; cancelled
+                        </h3>
+                        <div className="space-y-2.5">
+                          {pastBookings.map((b) => (
+                            <PastBookingRow key={b.id} b={b} onRated={handleRated} />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()
             )}
           </div>
         )}

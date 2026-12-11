@@ -176,7 +176,7 @@ export default function DateTimePicker({
               {selectedDateLabel} · availability by court
             </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Select court">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3" role="radiogroup" aria-label="Select court">
             {Array.from({ length: safeCourtCount }, (_, idx) => idx + 1).map((courtNum) => {
               const isActive = selectedCourt === courtNum;
               const courtBooked = getBookedForCourt(courtNum);
