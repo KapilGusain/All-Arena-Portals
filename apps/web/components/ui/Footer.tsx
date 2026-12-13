@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { FaObjectGroup } from 'react-icons/fa';
 import { InstagramIcon, MailIcon, MapPinIcon, PhoneIcon } from '@/components/ui/Icons';
 import { SITE_CONTACT } from '@/lib/site-config';
+import Image from 'next/image';
 
 export default function Footer() {
   return (
@@ -11,9 +11,15 @@ export default function Footer() {
           {/* Brand */}
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-lg bg-elevated border border-border text-purple flex items-center justify-center shrink-0">
-                <FaObjectGroup size='30' />
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <Image
+                src="/allArena-logo.png"
+                alt="AllArena"
+                width={32}
+                height={32}
+                className="w-8 h-8 object-contain shrink-0"
+                priority
+              />
               <div>
                 <div className="font-display font-semibold text-text-primary leading-none">
                   {SITE_CONTACT.brandName}

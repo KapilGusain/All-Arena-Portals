@@ -4,8 +4,8 @@ import { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import { FaObjectGroup } from 'react-icons/fa';
 import Navbar from '@/components/ui/Navbar';
+import Image from 'next/image';
 
 // Password strength
 
@@ -438,9 +438,15 @@ export default function RegisterPage() {
     <>
       <header className="sticky top-0 z-40 bg-[#120B0Ed9] backdrop-blur-lg border-b border-border py-3 px-4 flex items-center justify-between">
         <Link href="/" className="font-display font-black text-lg text-white flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-[8px] bg-linear-to-br from-accent to-[#FFB86B] flex items-center justify-center text-[16px] font-black text-black shrink-0">
-            <FaObjectGroup />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <Image
+            src="/allArena-logo.png"
+            alt="AllArena"
+            width={32}
+            height={32}
+            className="w-8 h-8 object-contain shrink-0"
+            priority
+          />
           <span>AllArena</span>
         </Link>
         <Link href="/login" className="text-xs text-text-secondary hover:text-white">

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useOwnerAuth } from '@/lib/auth-context';
-import { FaObjectGroup } from 'react-icons/fa';
+import Image from 'next/image';
 
 const SURFACE_OPTIONS = ['Natural Grass', 'Artificial Turf', 'Synthetic'];
 const SIZE_OPTIONS = ['5-a-side', '6-a-side', '7-a-side', '8-a-side', '11-a-side', 'Full Size'];
@@ -429,9 +429,15 @@ export default function SetupTurfPage() {
       {/* Top Bar */}
       <div className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-[rgba(255,255,255,0.06)] px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center text-white font-display font-black shadow-[0_0_16px_rgba(255,90,95,0.3)]">
-            <FaObjectGroup size={14} />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <Image
+            src="/allArena-logo.png"
+            alt="AllArena"
+            width={32}
+            height={32}
+            className="w-8 h-8 object-contain shrink-0"
+            priority
+          />
           <div>
             <div className="font-display font-bold text-text-primary text-sm leading-none">AllArena</div>
             <div className="text-[10px] text-text-secondary mt-0.5">
@@ -458,13 +464,12 @@ export default function SetupTurfPage() {
           {STEPS.map((s, i) => (
             <div key={s.num} className="flex items-center gap-2 flex-1">
               <div className="flex items-center gap-2 flex-1">
-                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 border-2 transition-all duration-300 ${
-                  step > s.num
-                    ? 'bg-accent border-accent text-white'
-                    : step === s.num
+                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 border-2 transition-all duration-300 ${step > s.num
+                  ? 'bg-accent border-accent text-white'
+                  : step === s.num
                     ? 'border-accent text-accent bg-accent/10'
                     : 'border-border text-text-muted bg-elevated'
-                }`}>
+                  }`}>
                   {step > s.num ? '✓' : s.num}
                 </div>
                 <span className={`text-xs font-semibold hidden sm:block ${step === s.num ? 'text-text-primary' : 'text-text-muted'}`}>
@@ -783,11 +788,10 @@ export default function SetupTurfPage() {
                       key={sport}
                       type="button"
                       onClick={() => toggleSport(sport)}
-                      className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-all duration-200 cursor-pointer ${
-                        isSelected
-                          ? 'bg-accent-subtle text-accent border-border-accent'
-                          : 'bg-elevated text-text-secondary border-border hover:border-accent'
-                      }`}
+                      className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-all duration-200 cursor-pointer ${isSelected
+                        ? 'bg-accent-subtle text-accent border-border-accent'
+                        : 'bg-elevated text-text-secondary border-border hover:border-accent'
+                        }`}
                     >
                       {isSelected ? '✓ ' : ''}{sport}
                     </button>
@@ -849,11 +853,10 @@ export default function SetupTurfPage() {
             <div className="bg-card border border-border rounded-xl p-5">
               <div className="flex items-center justify-between mb-3">
                 <div className="text-sm font-bold text-text-primary">📷 Arena Media</div>
-                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                  form.images.length >= 8
-                    ? 'bg-danger/10 text-danger border border-danger/30'
-                    : 'bg-elevated text-text-secondary border border-border'
-                }`}>
+                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${form.images.length >= 8
+                  ? 'bg-danger/10 text-danger border border-danger/30'
+                  : 'bg-elevated text-text-secondary border border-border'
+                  }`}>
                   {form.images.length} / 8 uploaded
                 </span>
               </div>
@@ -966,11 +969,10 @@ export default function SetupTurfPage() {
                       key={label}
                       type="button"
                       onClick={() => toggleAmenity(label, icon)}
-                      className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all duration-200 cursor-pointer ${
-                        isSelected
-                          ? 'bg-accent-subtle border-border-accent text-accent'
-                          : 'bg-elevated border-border text-text-secondary hover:border-accent'
-                      }`}
+                      className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all duration-200 cursor-pointer ${isSelected
+                        ? 'bg-accent-subtle border-border-accent text-accent'
+                        : 'bg-elevated border-border text-text-secondary hover:border-accent'
+                        }`}
                     >
                       <span className="text-lg shrink-0">{icon}</span>
                       <span className="text-sm font-medium">{label}</span>
@@ -1181,8 +1183,8 @@ export default function SetupTurfPage() {
             {submitting
               ? 'Submitting request...'
               : step === 4
-              ? isEditing ? '✅ Confirm & Update Request' : '🚀 Confirm & Send Request to Admin'
-              : 'Next →'}
+                ? isEditing ? '✅ Confirm & Update Request' : '🚀 Confirm & Send Request to Admin'
+                : 'Next →'}
           </button>
         </div>
       </div>

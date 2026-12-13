@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ComponentType, type SVGProps } from 'react';
-import { FaObjectGroup } from 'react-icons/fa';
 import { useOwnerAuth } from '@/lib/auth-context';
 import HelpSupportButton from './HelpSupportButton';
+import Image from 'next/image';
 import {
   CalendarIcon,
   CloseIcon,
@@ -60,9 +60,15 @@ export default function Sidebar() {
     <>
       {/* Logo */}
       <div className="flex items-center gap-2.5 px-4 py-4 border-b border-border">
-        <div className="w-8 h-8 rounded-lg bg-elevated border border-border text-purple flex items-center justify-center shrink-0">
-          <FaObjectGroup />
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <Image
+          src="/allArena-logo.png"
+          alt="AllArena"
+          width={32}
+          height={32}
+          className="w-8 h-8 object-contain shrink-0"
+          priority
+        />
         <div>
           <div className="font-display font-semibold text-text-primary text-sm leading-none">
             AllArena
@@ -132,8 +138,8 @@ export default function Sidebar() {
               href={item.href}
               onClick={() => setMobileOpen(false)}
               className={`flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13px] font-medium transition-[color,background-color,border-color] duration-150 no-underline ${isActive
-                  ? 'bg-elevated text-text-primary border border-border'
-                  : 'text-text-secondary hover:bg-elevated/50 hover:text-text-primary border border-transparent'
+                ? 'bg-elevated text-text-primary border border-border'
+                : 'text-text-secondary hover:bg-elevated/50 hover:text-text-primary border border-transparent'
                 }`}
               aria-current={isActive ? 'page' : undefined}
             >
@@ -217,9 +223,15 @@ export default function Sidebar() {
       {/* Mobile Top Bar */}
       <div className="md:hidden sticky top-0 z-50 h-14 flex items-center justify-between px-4 bg-base/95 backdrop-blur-md border-b border-border">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-elevated border border-border text-accent flex items-center justify-center text-base">
-            <FaObjectGroup />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <Image
+            src="/allArena-logo.png"
+            alt="AllArena"
+            width={32}
+            height={32}
+            className="w-8 h-8 object-contain shrink-0"
+            priority
+          />
           <div>
             <div className="font-display font-semibold text-text-primary text-sm leading-none">
               AllArena

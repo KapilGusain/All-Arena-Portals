@@ -2,12 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { FaObjectGroup } from 'react-icons/fa';
-import {
-  ArrowRightIcon,
-  LogOutIcon,
-  SearchIcon,
-} from '@/components/ui/Icons';
+import { SearchIcon } from '@/components/ui/Icons';
 import Navbar from '@/components/ui/Navbar';
 import TurfCard from '@/components/ui/TurfCard';
 import AnimatedArenaHero from '@/components/ui/AnimatedArenaHero';
@@ -16,6 +11,7 @@ import AuthModal from '@/components/ui/AuthModal';
 import HelpSupportButton from '@/components/ui/HelpSupportButton';
 import SignOutButton from '@/components/ui/SignOutButton';
 import Footer from '@/components/ui/Footer';
+import Image from 'next/image';
 
 const ALL = 'All';
 const SURFACES = [ALL, 'Artificial Turf', 'Natural Grass', 'Hybrid', 'Synthetic'];
@@ -129,10 +125,16 @@ export default function HomePage() {
       <header className="sticky top-0 z-40 h-16 bg-base/95 backdrop-blur-md border-b border-border">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-6">
           <Link href="/" className="flex items-center gap-2.5 no-underline shrink-0">
-            <div className="w-10 h-10 rounded-lg bg-elevated border border-border text-purple flex items-center justify-center shrink-0">
-              <FaObjectGroup size='30' />
-            </div>
-            <span className="font-display font-semibold  tracking-[-0.01em] text-text-primary leading-none">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <Image
+              src="/allArena-logo.png"
+              alt="AllArena"
+              width={32}
+              height={32}
+              className="w-8 h-8 object-contain shrink-0"
+              priority
+            />
+            <span className="font-display font-semibold tracking-[-0.01em] text-text-primary leading-none">
               AllArena
             </span>
           </Link>

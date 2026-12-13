@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
-import { FaObjectGroup } from 'react-icons/fa';
 import AuthModal from './AuthModal';
 import HelpSupportButton from './HelpSupportButton';
 import SignOutButton from './SignOutButton';
+import Image from 'next/image';
 
 export default function Header() {
   const { user, logout } = useAuth();
@@ -15,9 +15,15 @@ export default function Header() {
     <>
       <header className="sticky top-0 z-40 bg-[#0d1117]/90 backdrop-blur-md border-b border-border/80 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-[10px] bg-linear-to-br from-accent to-[#FFB86B] flex items-center justify-center text-[20px] font-black text-black shrink-0">
-            <FaObjectGroup />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <Image
+            src="/allArena-logo.png"
+            alt="AllArena"
+            width={32}
+            height={32}
+            className="w-8 h-8 object-contain shrink-0"
+            priority
+          />
           <span className="font-display font-extrabold text-white text-lg tracking-wider">
             AllArena
           </span>
