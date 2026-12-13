@@ -111,6 +111,8 @@ export interface BookingEmailData {
   turfLocation: string;
   turfCity: string;
   date: string;
+  courtNumber?: number;
+  courtCount?: number;
   slots: number[];          // e.g. [18, 19, 20]
   totalAmount: number;
   paidOnline?: number;
@@ -169,6 +171,7 @@ function buildBookingHtml(data: BookingEmailData, recipient: 'user' | 'owner'): 
       <div style="background:#21141A;border:1px solid #30363d;border-radius:12px;overflow:hidden;margin-bottom:20px;">
         ${[
           { icon: '🏟️', label: 'Venue', value: data.turfName },
+          ...((data.courtCount ?? 1) > 1 ? [{ icon: '🏸', label: 'Court', value: `Court ${data.courtNumber ?? 1}` }] : []),
           { icon: '📍', label: 'Location', value: `${data.turfLocation}, ${data.turfCity}` },
           { icon: '📅', label: 'Date', value: formattedDate },
           { icon: '⏰', label: 'Time', value: `${startTime} – ${endTime} (${duration} hour${duration > 1 ? 's' : ''})` },
@@ -215,8 +218,9 @@ export async function sendBookingConfirmationEmail(
     return;
   }
 
-  const subjectUser = `✅ Booking Confirmed — ${data.bookingRef} | ${data.turfName}`;
-  const subjectOwner = `📋 New Booking — ${data.bookingRef} at ${data.turfName}`;
+  const courtSuffix = (data.courtCount ?? 1) > 1 ? ` · Court ${data.courtNumber ?? 1}` : '';
+  const subjectUser = `✅ Booking Confirmed — ${data.bookingRef} | ${data.turfName}${courtSuffix}`;
+  const subjectOwner = `📋 New Booking — ${data.bookingRef} at ${data.turfName}${courtSuffix}`;
 
   const emailJobs: Promise<any>[] = [];
 

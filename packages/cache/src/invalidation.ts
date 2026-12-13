@@ -15,6 +15,7 @@ export async function invalidateBookingCache(turfId: string, date: string): Prom
   await Promise.all([
     cacheDel(cacheKeys.slots(turfId, date)),
     cacheDel(cacheKeys.adminStats()),
+    bumpCacheVersion(CACHE_NAMESPACES.OWNER_BOOKINGS),
   ]);
 }
 

@@ -2,12 +2,14 @@ export const CACHE_TTL = {
   TURF_LIST: 600, // 10 minutes
   TURF_DETAIL: 600, // 10 minutes
   SLOTS: 60, // 1 minute ( invalidated immediately on writes)
+  OWNER_BOOKINGS: 60, // 1 minute (invalidated immediately on booking mutations)
   ADMIN_STATS: 60, // 1 minute
   SESSION: 300, // 5 minutes
 } as const;
 
 export const CACHE_NAMESPACES = {
   TURFS_LIST: 'turfs_list',
+  OWNER_BOOKINGS: 'owner_bookings',
 } as const;
 
 export const cacheKeys = {
@@ -40,6 +42,14 @@ export const cacheKeys = {
 
   slots(turfId: string, date: string): string {
     return `slots:${turfId}:${date}`;
+  },
+
+  ownerBookings(
+    ownerId: string,
+    version: string,
+    params: { turfId?: string | null; status?: string | null }
+  ): string {
+    return `owner:bookings:v${version}:owner=${ownerId}:turf=${params.turfId || '*'}:status=${params.status || 'all'}`;
   },
 
   adminStats(): string {

@@ -18,11 +18,12 @@ interface BookingFromAPI {
   userName: string;
   userPhone: string;
   date: string;
+  courtNumber?: number;
   slots: number[];
   totalAmount: number;
   status: 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
   createdAt: string;
-  turf: { name: string; location: string; pricePerHour: number };
+  turf: { name: string; location: string; pricePerHour: number; courtCount?: number };
 }
 
 type FilterStatus = 'all' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
@@ -274,6 +275,11 @@ export default function BookingsPage() {
                         <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} aria-hidden="true" />
                         {cfg.label}
                       </span>
+                      {(booking.turf?.courtCount ?? 1) > 1 && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium font-mono bg-elevated text-text-secondary border border-border">
+                          Court {booking.courtNumber ?? 1}
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs text-text-muted mt-1 flex flex-wrap items-center gap-3 font-mono tabular-nums">
                       <span className="inline-flex items-center gap-1">
@@ -311,6 +317,9 @@ export default function BookingsPage() {
                         { label: 'Paid online', value: '₹100', mono: true },
                         { label: 'Collect at venue', value: formatCurrency(Math.max(0, booking.totalAmount - 100)), mono: true },
                         { label: 'Turf', value: booking.turf?.name ?? '—', mono: false },
+                        ...((booking.turf?.courtCount ?? 1) > 1
+                          ? [{ label: 'Court', value: `Court ${booking.courtNumber ?? 1}`, mono: true }]
+                          : []),
                       ].map(({ label, value, mono }) => (
                         <div key={label}>
                           <div className="text-[11px] text-text-muted mb-0.5">{label}</div>

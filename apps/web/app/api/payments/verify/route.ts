@@ -281,6 +281,7 @@ export async function POST(request: NextRequest) {
             name: true,
             location: true,
             city: true,
+            courtCount: true,
             owner: { select: { name: true, email: true } },
           },
         });
@@ -297,6 +298,8 @@ export async function POST(request: NextRequest) {
           turfLocation: turfFull.location,
           turfCity: turfFull.city,
           date: parsedBooking.date,
+          courtNumber,
+          courtCount: turfFull.courtCount ?? 1,
           slots: parsedBooking.slots,
           totalAmount: parsedBooking.totalAmount,
           paidOnline: 100,

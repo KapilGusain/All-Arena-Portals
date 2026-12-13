@@ -1,8 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { authenticateOwner } from '@/lib/auth-guard';
+import {
+  CACHE_NAMESPACES,
+  CACHE_TTL,
+  cacheGet,
+  cacheKeys,
+  cacheSet,
+  getCacheVersion,
+} from '@turf/cache';
 
-// GET /api/bookings?status=&turfId= — bookings for authenticated owner's turfs
+// GET /api/bookings?status=&turfId= — bookings for authenticated owner's turfs (latest date first, cached)
 export async function GET(request: NextRequest) {
   const auth = await authenticateOwner(request);
   if (!auth.success) return auth.response;
@@ -13,6 +21,13 @@ export async function GET(request: NextRequest) {
   const status = searchParams.get('status');
 
   try {
+    const version = await getCacheVersion(CACHE_NAMESPACES.OWNER_BOOKINGS);
+    const cacheKey = cacheKeys.ownerBookings(ownerId, version, { turfId, status });
+    const cached = await cacheGet<unknown[]>(cacheKey);
+    if (cached) {
+      return NextResponse.json({ bookings: cached });
+    }
+
     // Get all turfs belonging to this authenticated owner
     const ownerTurfs = await prisma.turf.findMany({
       where: { ownerId },
@@ -37,41 +52,32 @@ export async function GET(request: NextRequest) {
 
     const bookings = await prisma.booking.findMany({
       where: whereClause,
-      include: {
+      select: {
+        id: true,
+        bookingRef: true,
+        turfId: true,
+        userName: true,
+        userPhone: true,
+        date: true,
+        courtNumber: true,
+        slots: true,
+        totalAmount: true,
+        status: true,
+        createdAt: true,
         turf: {
-          select: { name: true, location: true, pricePerHour: true },
+          select: { name: true, location: true, pricePerHour: true, courtCount: true },
         },
       },
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
       take: 200,
     });
 
-    const nowMs = Date.now();
-    const getTimes = (dateStr: string, slots: number[]) => {
-      const [year, month, day] = dateStr.split('-').map(Number);
-      const startHour = slots.length > 0 ? Math.min(...slots) : 0;
-      const endHour = slots.length > 0 ? Math.max(...slots) + 1 : 0;
-      const startMs = new Date(year, month - 1, day, startHour, 0, 0).getTime();
-      const endMs = new Date(year, month - 1, day, endHour, 0, 0).getTime();
-      return { startMs, endMs };
-    };
+    const parsed = bookings.map((b) => ({
+      ...b,
+      slots: (JSON.parse(b.slots) as number[]).sort((a, c) => a - c),
+    }));
 
-    const parsed = bookings
-      .map((b) => ({
-        ...b,
-        slots: (JSON.parse(b.slots) as number[]).sort((a, c) => a - c),
-      }))
-      .sort((a, b) => {
-        const aTime = getTimes(a.date, a.slots);
-        const bTime = getTimes(b.date, b.slots);
-        const aUpcoming = aTime.endMs > nowMs && a.status !== 'CANCELLED';
-        const bUpcoming = bTime.endMs > nowMs && b.status !== 'CANCELLED';
-
-        if (aUpcoming && !bUpcoming) return -1;
-        if (!aUpcoming && bUpcoming) return 1;
-        if (aUpcoming && bUpcoming) return aTime.startMs - bTime.startMs;
-        return bTime.startMs - aTime.startMs;
-      });
+    await cacheSet(cacheKey, parsed, CACHE_TTL.OWNER_BOOKINGS);
 
     return NextResponse.json({ bookings: parsed });
   } catch (err) {

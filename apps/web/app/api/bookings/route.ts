@@ -265,6 +265,8 @@ export async function POST(request: NextRequest) {
       turfLocation: turf.location,
       turfCity: turf.city,
       date: parsedBooking.date,
+      courtNumber,
+      courtCount: turf.courtCount ?? 1,
       slots: parsedBooking.slots,
       totalAmount: parsedBooking.totalAmount,
       userName: parsedBooking.userName,

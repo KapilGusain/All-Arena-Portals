@@ -104,12 +104,12 @@ export default function DashboardPage() {
       const turfData = await turfRes.json();
       const fetchedTurfs: TurfData[] = Array.isArray(turfData.turfs)
         ? turfData.turfs.map((t: TurfData) => ({
-            id: t.id,
-            name: t.name,
-            slug: t.slug,
-            approvalStatus: t.approvalStatus,
-            isActive: t.isActive,
-          }))
+          id: t.id,
+          name: t.name,
+          slug: t.slug,
+          approvalStatus: t.approvalStatus,
+          isActive: t.isActive,
+        }))
         : [];
       setAllTurfs(fetchedTurfs);
 
@@ -192,18 +192,37 @@ export default function DashboardPage() {
   const rejectedTurfs = scopedTurfs.filter((t) => t.approvalStatus === 'REJECTED');
   const noTurf = !loading && turfsList.length === 0;
 
-  const webBaseUrl =
-    process.env.NEXT_PUBLIC_WEB_URL ||
-    (typeof window !== 'undefined' && window.location.hostname === 'localhost'
-      ? 'http://localhost:3000'
-      : typeof window !== 'undefined'
-      ? `${window.location.protocol}//${window.location.hostname}:3000`
-      : 'http://localhost:3000');
+  const webBaseUrl = (() => {
+    const rawEnv = process.env.NEXT_PUBLIC_WEB_URL?.trim().replace(/^['"]|['"]$/g, '').trim();
+    const isBrowser = typeof window !== 'undefined';
+    const isEnvLocalhost = rawEnv ? /localhost|127\.0\.0\.1/i.test(rawEnv) : false;
+
+    if (rawEnv && !(isBrowser && isEnvLocalhost && !/localhost|127\.0\.0\.1/i.test(window.location.hostname))) {
+      const cleaned = rawEnv.replace(/^\/+/, '');
+      const withProto = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+      try {
+        return new URL(withProto).origin;
+      } catch {
+        return withProto.replace(/\/+$/, '');
+      }
+    }
+
+    if (isBrowser) {
+      const { protocol, hostname } = window.location;
+      if (hostname === 'localhost' || hostname === '127.0.0.1') {
+        return 'http://localhost:3000';
+      }
+      if (hostname.startsWith('owner.')) {
+        return `${protocol}//${hostname.slice('owner.'.length)}`;
+      }
+      return `${protocol}//${hostname}`;
+    }
+
+    return 'http://localhost:3000';
+  })();
 
   const turfSlugOrId = currentTurf?.slug || currentTurf?.id;
-  const bookingPageUrl = turfSlugOrId
-    ? `${webBaseUrl}/turfs/${encodeURIComponent(turfSlugOrId)}`
-    : '#';
+  const bookingPageUrl = turfSlugOrId ? `${webBaseUrl}/turfs/${encodeURIComponent(turfSlugOrId)}` : '#';
 
   const confirmed = bookings.filter((b) => b.status === 'CONFIRMED');
   const completed = bookings.filter((b) => b.status === 'COMPLETED');
