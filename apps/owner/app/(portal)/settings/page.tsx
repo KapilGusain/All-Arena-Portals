@@ -136,6 +136,28 @@ export default function OwnerSettingsPage() {
         </span>
       </div>
 
+      {/* Read-only info */}
+      <div className="bg-card border border-border rounded-xl p-5 space-y-3">
+        <h4 className="text-xs font-medium text-text-secondary">
+          Account information
+        </h4>
+        <div className="divide-y divide-border text-xs">
+          {[
+            { label: 'Email address', value: owner.email },
+            { label: 'Phone number', value: `+91 ${owner.phone}` },
+            { label: 'Account status', value: owner.status },
+          ].map(({ label, value }) => (
+            <div key={label} className="flex items-center justify-between py-2.5 gap-4">
+              <span className="text-text-secondary">{label}</span>
+              <span className="text-text-primary font-medium font-mono">{value}</span>
+            </div>
+          ))}
+        </div>
+        {/* <p className="text-[11px] text-text-muted">
+          To update your registered email or mobile number, contact support.
+        </p> */}
+      </div>
+
       {/* Form */}
       <form onSubmit={handleSave} className="bg-card border border-border rounded-xl p-5 space-y-4">
         <h3 className="font-display font-medium text-text-primary text-base">Edit profile</h3>
@@ -277,28 +299,6 @@ export default function OwnerSettingsPage() {
           {loading ? 'Saving…' : 'Save changes'}
         </button>
       </form>
-
-      {/* Read-only info */}
-      <div className="bg-card border border-border rounded-xl p-5 space-y-3">
-        <h4 className="text-xs font-medium text-text-secondary">
-          Account information
-        </h4>
-        <div className="divide-y divide-border text-xs">
-          {[
-            { label: 'Email address', value: owner.email },
-            { label: 'Phone number', value: `+91 ${owner.phone}` },
-            { label: 'Account status', value: owner.status },
-          ].map(({ label, value }) => (
-            <div key={label} className="flex items-center justify-between py-2.5 gap-4">
-              <span className="text-text-secondary">{label}</span>
-              <span className="text-text-primary font-medium font-mono">{value}</span>
-            </div>
-          ))}
-        </div>
-        <p className="text-[11px] text-text-muted">
-          To update your registered email or mobile number, contact support.
-        </p>
-      </div>
     </div>
   );
 }

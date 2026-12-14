@@ -8,37 +8,10 @@ function resolveFreshEmailConfig(): { user: string; pass: string } {
   let user = process.env.GMAIL_USER || '';
   let pass = process.env.GMAIL_APP_PASSWORD || '';
 
-  // If user is empty or stale kapilgusain24 address, read authentic .env file directly
-  if (!user || user.includes('kapilgusain24') || !pass) {
-    const candidateDirs = [
-      process.cwd(),
-      path.resolve(process.cwd(), '../..'),
-      path.resolve(__dirname, '../../..'),
-    ];
-
-    for (const dir of candidateDirs) {
-      const envPath = path.join(dir, '.env');
-      if (fs.existsSync(envPath)) {
-        try {
-          const parsed = dotenv.parse(fs.readFileSync(envPath, 'utf-8'));
-          if (parsed.GMAIL_USER && !parsed.GMAIL_USER.includes('kapilgusain24')) {
-            user = parsed.GMAIL_USER;
-            pass = parsed.GMAIL_APP_PASSWORD || pass;
-            process.env.GMAIL_USER = user;
-            process.env.GMAIL_APP_PASSWORD = pass;
-            break;
-          }
-        } catch {
-          // ignore read errors
-        }
-      }
-    }
-  }
-
   return { user, pass };
 }
 
-// Immediately ensure process.env.GMAIL_USER and GMAIL_APP_PASSWORD are fresh and not stale
+// process.env.GMAIL_USER and GMAIL_APP_PASSWORD are fresh and not stale
 const emailConfig = resolveFreshEmailConfig();
 process.env.GMAIL_USER = emailConfig.user;
 process.env.GMAIL_APP_PASSWORD = emailConfig.pass;
@@ -157,8 +130,8 @@ function buildBookingHtml(data: BookingEmailData, recipient: 'user' | 'owner'): 
       <h2 style="color:#fff;font-size:18px;font-weight:800;margin:0 0 6px;">${title}</h2>
       <p style="color:#9ca3af;font-size:13px;margin:0 0 24px;">
         ${recipient === 'user'
-          ? `Hi ${data.userName}, your slot is locked in. See you on the turf!`
-          : `Hi ${data.ownerName}, a new booking has been placed at your venue.`}
+      ? `Hi ${data.userName}, your slot is locked in. See you on the turf!`
+      : `Hi ${data.ownerName}, a new booking has been placed at your venue.`}
       </p>
 
       <!-- Booking Ref -->
@@ -170,18 +143,18 @@ function buildBookingHtml(data: BookingEmailData, recipient: 'user' | 'owner'): 
       <!-- Details Grid -->
       <div style="background:#21141A;border:1px solid #30363d;border-radius:12px;overflow:hidden;margin-bottom:20px;">
         ${[
-          { icon: '🏟️', label: 'Venue', value: data.turfName },
-          ...((data.courtCount ?? 1) > 1 ? [{ icon: '🏸', label: 'Court', value: `Court ${data.courtNumber ?? 1}` }] : []),
-          { icon: '📍', label: 'Location', value: `${data.turfLocation}, ${data.turfCity}` },
-          { icon: '📅', label: 'Date', value: formattedDate },
-          { icon: '⏰', label: 'Time', value: `${startTime} – ${endTime} (${duration} hour${duration > 1 ? 's' : ''})` },
-          { icon: '👤', label: 'Player', value: `${data.userName} · +91 ${data.userPhone}` },
-          { icon: '💰', label: 'Total Amount', value: `₹${data.totalAmount.toLocaleString('en-IN')}` },
-          ...(data.paidOnline !== undefined && data.paidOnline > 0 ? [
-            { icon: '✅', label: 'Paid Online (Booking Fee)', value: `₹${data.paidOnline.toLocaleString('en-IN')}` },
-            { icon: '🏟️', label: 'Due at Venue (To Owner)', value: `₹${(data.dueAtVenue ?? (data.totalAmount - data.paidOnline)).toLocaleString('en-IN')}` },
-          ] : []),
-        ].map(({ icon, label, value }, i) => `
+      { icon: '🏟️', label: 'Venue', value: data.turfName },
+      ...((data.courtCount ?? 1) > 1 ? [{ icon: '🏸', label: 'Court', value: `Court ${data.courtNumber ?? 1}` }] : []),
+      { icon: '📍', label: 'Location', value: `${data.turfLocation}, ${data.turfCity}` },
+      { icon: '📅', label: 'Date', value: formattedDate },
+      { icon: '⏰', label: 'Time', value: `${startTime} – ${endTime} (${duration} hour${duration > 1 ? 's' : ''})` },
+      { icon: '👤', label: 'Player', value: `${data.userName} · +91 ${data.userPhone}` },
+      { icon: '💰', label: 'Total Amount', value: `₹${data.totalAmount.toLocaleString('en-IN')}` },
+      ...(data.paidOnline !== undefined && data.paidOnline > 0 ? [
+        { icon: '✅', label: 'Paid Online (Booking Fee)', value: `₹${data.paidOnline.toLocaleString('en-IN')}` },
+        { icon: '🏟️', label: 'Due at Venue (To Owner)', value: `₹${(data.dueAtVenue ?? (data.totalAmount - data.paidOnline)).toLocaleString('en-IN')}` },
+      ] : []),
+    ].map(({ icon, label, value }, i) => `
           <div style="display:flex;align-items:center;gap:14px;padding:14px 20px;${i > 0 ? 'border-top:1px solid rgba(255,255,255,0.06);' : ''}">
             <span style="font-size:18px;width:24px;text-align:center;flex-shrink:0;">${icon}</span>
             <div style="flex:1;min-width:0;">
@@ -313,19 +286,19 @@ function buildCancellationHtml(data: BookingCancellationEmailData): string {
       <!-- Details Grid -->
       <div style="background:#21141A;border:1px solid #30363d;border-radius:12px;overflow:hidden;margin-bottom:20px;">
         ${[
-          { icon: '🏟️', label: 'Venue', value: data.turfName },
-          { icon: '📍', label: 'Location', value: `${data.turfLocation}${data.turfCity ? `, ${data.turfCity}` : ''}` },
-          { icon: '📅', label: 'Date', value: formattedDate },
-          { icon: '⏰', label: 'Time', value: `${startTime} – ${endTime} (${duration} hour${duration > 1 ? 's' : ''})` },
-          { icon: '👤', label: 'Player', value: `${data.userName} · +91 ${data.userPhone}` },
-          { icon: '💰', label: 'Booking Amount', value: `₹${data.totalAmount.toLocaleString('en-IN')}` },
-          ...(data.paidOnline !== undefined && data.paidOnline > 0
-            ? [{ icon: '💳', label: 'Paid Online', value: `₹${data.paidOnline.toLocaleString('en-IN')}` }]
-            : []),
-          { icon: '🕒', label: 'Cancelled On', value: cancelledAtFormatted },
-        ]
-          .map(
-            ({ icon, label, value }, i) => `
+      { icon: '🏟️', label: 'Venue', value: data.turfName },
+      { icon: '📍', label: 'Location', value: `${data.turfLocation}${data.turfCity ? `, ${data.turfCity}` : ''}` },
+      { icon: '📅', label: 'Date', value: formattedDate },
+      { icon: '⏰', label: 'Time', value: `${startTime} – ${endTime} (${duration} hour${duration > 1 ? 's' : ''})` },
+      { icon: '👤', label: 'Player', value: `${data.userName} · +91 ${data.userPhone}` },
+      { icon: '💰', label: 'Booking Amount', value: `₹${data.totalAmount.toLocaleString('en-IN')}` },
+      ...(data.paidOnline !== undefined && data.paidOnline > 0
+        ? [{ icon: '💳', label: 'Paid Online', value: `₹${data.paidOnline.toLocaleString('en-IN')}` }]
+        : []),
+      { icon: '🕒', label: 'Cancelled On', value: cancelledAtFormatted },
+    ]
+      .map(
+        ({ icon, label, value }, i) => `
           <div style="display:flex;align-items:center;gap:14px;padding:14px 20px;${i > 0 ? 'border-top:1px solid rgba(255,255,255,0.06);' : ''}">
             <span style="font-size:18px;width:24px;text-align:center;flex-shrink:0;">${icon}</span>
             <div style="flex:1;min-width:0;">
@@ -334,8 +307,8 @@ function buildCancellationHtml(data: BookingCancellationEmailData): string {
             </div>
           </div>
         `
-          )
-          .join('')}
+      )
+      .join('')}
       </div>
 
       <!-- Support Box -->

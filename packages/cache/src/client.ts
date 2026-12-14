@@ -9,7 +9,7 @@ const globalForValkey = globalThis as unknown as {
 };
 
 const CIRCUIT_FAILURE_THRESHOLD = 2;
-const CIRCUIT_COOLDOWN_MS = 15_000;
+const CIRCUIT_COOLDOWN_MS = 10_000;
 
 export function recordValkeySuccess(): void {
   globalForValkey.__turfValkeyFailures = 0;
@@ -28,7 +28,7 @@ export function recordValkeyFailure(reason?: string): void {
     if (!wasOpen && process.env.NODE_ENV !== 'test') {
       console.warn(
         `[VALKEY] Circuit opened for ${CIRCUIT_COOLDOWN_MS / 1000}s after ${failures} failures` +
-          (reason ? ` (${reason})` : '')
+        (reason ? ` (${reason})` : '')
       );
     }
   }
@@ -46,15 +46,15 @@ function buildRedisOptions(url: string): RedisOptions {
     enableReadyCheck: true,
     keepAlive: 10000,
     retryStrategy(times) {
-      return Math.min(times * 500, 15000);
+      return Math.min(times * 500, 10000);
     },
     ...(isTls
       ? {
-          tls: {
-            rejectUnauthorized: process.env.VALKEY_TLS_REJECT_UNAUTHORIZED !== 'false',
-            ...(caCert ? { ca: caCert.replace(/\\n/g, '\n') } : {}),
-          },
-        }
+        tls: {
+          rejectUnauthorized: process.env.VALKEY_TLS_REJECT_UNAUTHORIZED !== 'false',
+          ...(caCert ? { ca: caCert.replace(/\\n/g, '\n') } : {}),
+        },
+      }
       : {}),
   };
 }

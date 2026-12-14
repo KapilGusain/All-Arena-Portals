@@ -21,6 +21,9 @@ function ConfirmContent() {
   const locationLink = mapUrl || (location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${turfName} ${location}`)}` : '');
   const paid = Number(params.get('paid') ?? 0);        // booking fee paid via Razorpay
   const paymentId = params.get('paymentId') ?? '';      // Razorpay payment ID
+  const courtNumber = Number(params.get('court') ?? params.get('courtNumber') ?? '0');
+  const courtCount = Number(params.get('courtCount') ?? '1');
+  const showCourt = courtNumber > 0 && courtCount > 1;
 
   const dueAtVenue = paid > 0 ? amount - paid : 0;
   const wasOnlinePayment = paid > 0;
@@ -39,6 +42,7 @@ function ConfirmContent() {
     `⚽ *Booking Confirmed!*`,
     `━━━━━━━━━━━━━━━━━━━━━━━━━`,
     `🏟️ *Venue:* ${turfName}`,
+    showCourt ? `🏸 *Court:* Court ${courtNumber}` : '',
     location ? (locationLink ? `📍 *Location:* ${location}\n🗺️ *Location Link:* ${locationLink}` : `📍 *Location:* ${location}`) : '',
     `📅 *Date:* ${date ? formatDate(date) : '—'}`,
     `⏰ *Time Slot:* ${timeDisplay}`,

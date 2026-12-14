@@ -49,10 +49,12 @@ interface BookingFromDB {
     city: string;
     slug?: string | null;
     mapUrl?: string | null;
+    courtCount?: number;
   } | null;
   userName: string;
   userPhone: string;
   date: string;
+  courtNumber?: number;
   slots: number[];
   totalAmount: number;
   status: 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
@@ -225,6 +227,7 @@ function buildShareMessage(b: BookingFromDB, displayStatus: string): string {
   return [
     `AllArena Booking Summary`,
     `Venue: ${turfName}`,
+    (b.turf?.courtCount ?? 1) > 1 ? `Court: Court ${b.courtNumber ?? 1}` : '',
     location ? (locationLink ? `Location: ${location}\nMap: ${locationLink}` : `Location: ${location}`) : '',
     `Date: ${b.date ? formatDate(b.date) : '—'}`,
     `Time: ${timeDisplay}`,

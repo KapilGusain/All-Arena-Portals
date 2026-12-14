@@ -114,6 +114,7 @@ export default function BookingModal({
         slug: turfSlug,
         date: selectedDate,
         court: String(courtNumber),
+        courtCount: String(courtCount),
         slots: sortedSlots.join(','),
         amount: String(totalAmount),
         name: user.name,

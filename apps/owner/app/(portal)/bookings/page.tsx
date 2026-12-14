@@ -316,7 +316,7 @@ export default function BookingsPage() {
                         { label: 'Total amount', value: formatCurrency(booking.totalAmount), mono: true },
                         { label: 'Paid online', value: '₹100', mono: true },
                         { label: 'Collect at venue', value: formatCurrency(Math.max(0, booking.totalAmount - 100)), mono: true },
-                        { label: 'Turf', value: booking.turf?.name ?? '—', mono: false },
+                        { label: 'Arena', value: booking.turf?.name ?? '—', mono: false },
                         ...((booking.turf?.courtCount ?? 1) > 1
                           ? [{ label: 'Court', value: `Court ${booking.courtNumber ?? 1}`, mono: true }]
                           : []),

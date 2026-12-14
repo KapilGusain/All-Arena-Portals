@@ -402,7 +402,7 @@ export async function GET(request: NextRequest) {
         where: { userPhone: cleanPhone },
         include: {
           turf: {
-            select: { id: true, name: true, location: true, images: true, city: true, slug: true, mapUrl: true },
+            select: { id: true, name: true, location: true, images: true, city: true, slug: true, mapUrl: true, courtCount: true },
           },
           review: {
             select: { id: true, rating: true, comment: true, createdAt: true },
