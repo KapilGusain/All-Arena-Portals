@@ -170,17 +170,25 @@ export async function GET(
       sports: JSON.parse(turf.sports) as string[],
     };
 
-    await cacheSet(cacheKey, parsedTurf, CACHE_TTL.TURF_DETAIL);
+    // Fire-and-forget cache warm so Valkey write RTT never blocks the HTTP response
+    cacheSet(cacheKey, parsedTurf, CACHE_TTL.TURF_DETAIL).catch(() => {});
     if (turf.id !== rawParam) {
-      await cacheSet(cacheKeys.turfDetail(turf.id), parsedTurf, CACHE_TTL.TURF_DETAIL);
+      cacheSet(cacheKeys.turfDetail(turf.id), parsedTurf, CACHE_TTL.TURF_DETAIL).catch(() => {});
     }
 
     const siblingTurfs = await getSameVenuePitches(turf);
 
-    return NextResponse.json({
-      turf: parsedTurf,
-      siblingTurfs,
-    });
+    return NextResponse.json(
+      {
+        turf: parsedTurf,
+        siblingTurfs,
+      },
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120',
+        },
+      }
+    );
   } catch (err) {
     console.error('[GET /api/turfs/[id]]', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

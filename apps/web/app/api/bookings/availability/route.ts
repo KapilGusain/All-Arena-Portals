@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Turf not found' }, { status: 404 });
     }
     resolvedTurfId = turf.id;
-    await cacheSet(slugCacheKey, resolvedTurfId, CACHE_TTL.TURF_DETAIL);
+    cacheSet(slugCacheKey, resolvedTurfId, CACHE_TTL.TURF_DETAIL).catch(() => {});
   }
 
   const keys = dates.map((d) => cacheKeys.slots(resolvedTurfId, d));
@@ -116,7 +116,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    await cacheMSet(toCache);
+    cacheMSet(toCache).catch(() => {});
   }
 
   return NextResponse.json({ availability, availabilityByCourt, turfId: resolvedTurfId });

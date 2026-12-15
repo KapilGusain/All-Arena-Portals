@@ -1,6 +1,18 @@
 import { getValkeyClient, recordValkeyFailure, recordValkeySuccess } from './client';
 import type Redis from 'ioredis';
 
+const VERSION_L1_TTL_MS = 5_000;
+const globalForCacheL1 = globalThis as unknown as {
+  __turfVersionL1?: Map<string, { value: string; expiresAt: number }>;
+};
+
+function getVersionL1Map(): Map<string, { value: string; expiresAt: number }> {
+  if (!globalForCacheL1.__turfVersionL1) {
+    globalForCacheL1.__turfVersionL1 = new Map();
+  }
+  return globalForCacheL1.__turfVersionL1;
+}
+
 function getReadyClient(): Redis | null {
   const client = getValkeyClient();
   if (!client) return null;
@@ -136,20 +148,29 @@ export async function cacheDel(...keys: string[]): Promise<void> {
 
 /**
  * Returns the current version token for a list namespace (defaults to "1").
+ * Uses a short 5s L1 in-process cache to avoid a redundant Valkey RTT on every list request.
  */
 export async function getCacheVersion(namespace: string): Promise<string> {
+  const l1 = getVersionL1Map();
+  const hit = l1.get(namespace);
+  const now = Date.now();
+  if (hit && hit.expiresAt > now) {
+    return hit.value;
+  }
+
   const client = getReadyClient();
-  if (!client) return '1';
+  if (!client) return hit?.value || '1';
 
   try {
-    const ver = await client.get(`ver:${namespace}`);
+    const ver = (await client.get(`ver:${namespace}`)) || '1';
     recordValkeySuccess();
-    return ver || '1';
+    l1.set(namespace, { value: ver, expiresAt: now + VERSION_L1_TTL_MS });
+    return ver;
   } catch (err) {
     const msg = (err as Error).message;
     recordValkeyFailure(msg);
     console.warn(`[VALKEY] getCacheVersion(${namespace}) failed:`, msg);
-    return '1';
+    return hit?.value || '1';
   }
 }
 
@@ -157,12 +178,17 @@ export async function getCacheVersion(namespace: string): Promise<string> {
  * Increments the version token for a list namespace so stale list entries are bypassed.
  */
 export async function bumpCacheVersion(namespace: string): Promise<void> {
+  getVersionL1Map().delete(namespace);
   const client = getReadyClient();
   if (!client) return;
 
   try {
-    await client.incr(`ver:${namespace}`);
+    const nextVer = await client.incr(`ver:${namespace}`);
     recordValkeySuccess();
+    getVersionL1Map().set(namespace, {
+      value: String(nextVer),
+      expiresAt: Date.now() + VERSION_L1_TTL_MS,
+    });
     logCache('BUMP', namespace);
   } catch (err) {
     const msg = (err as Error).message;

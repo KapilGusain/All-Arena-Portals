@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
           rating: true, reviewCount: true, pricePerHour: true,
           surface: true, size: true, dimensions: true, capacity: true,
           images: true, amenities: true, sports: true,
-          description: true, featured: true, badge: true,
+          featured: true, badge: true,
           openHour: true, closeHour: true,
         },
       });
@@ -69,7 +69,8 @@ export async function GET(request: NextRequest) {
       }));
 
       cached = { turfs: parsed, nextCursor, hasMore };
-      await cacheSet(cacheKey, cached, CACHE_TTL.TURF_LIST);
+      // Fire-and-forget cache warm so Valkey write RTT never blocks the HTTP response
+      cacheSet(cacheKey, cached, CACHE_TTL.TURF_LIST).catch(() => {});
     }
 
     // sport client-side filter (JSON text, no DB index)
@@ -77,11 +78,18 @@ export async function GET(request: NextRequest) {
       ? cached.turfs.filter((t) => t.sports.some((s: string) => s.toLowerCase() === sport.toLowerCase()))
       : cached.turfs;
 
-    return NextResponse.json({
-      turfs: filtered,
-      nextCursor: cached.nextCursor,
-      hasMore: cached.hasMore,
-    });
+    return NextResponse.json(
+      {
+        turfs: filtered,
+        nextCursor: cached.nextCursor,
+        hasMore: cached.hasMore,
+      },
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120',
+        },
+      }
+    );
   } catch (err) {
     console.error('[GET /api/turfs]', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
