@@ -6,13 +6,14 @@ WORKDIR /repo
 
 # Copy workspace manifests only (no source yet) for better layer caching
 COPY package.json package-lock.json ./
+COPY packages/cache/package.json      ./packages/cache/package.json
 COPY packages/db/package.json        ./packages/db/package.json
 COPY packages/types/package.json     ./packages/types/package.json
 COPY packages/validation/package.json ./packages/validation/package.json
 COPY apps/web/package.json           ./apps/web/package.json
 
 # Install all workspace deps (including devDependencies needed for the build)
-RUN npm ci --include=optional
+RUN npm ci --include=optional && mkdir -p apps/web/node_modules
 
 # ─── Stage 2: Build ───────────────────────────────────────────────────────────
 FROM node:22-bookworm-slim AS builder
@@ -26,7 +27,8 @@ COPY --from=deps /repo/apps/web/node_modules   ./apps/web/node_modules
 # Copy full source
 COPY . .
 
-# Dummy DATABASE_URL so prisma generate succeeds at build-time without leaking secrets
+# Dummy DB_URL so prisma generate succeeds at build-time without leaking secrets
+ENV DB_URL="mysql://build-dummy:build-dummy@localhost:3306/build-dummy"
 ENV DATABASE_URL="mysql://build-dummy:build-dummy@localhost:3306/build-dummy"
 
 # Generate Prisma Client for the target Linux/ARM64 environment, then build
