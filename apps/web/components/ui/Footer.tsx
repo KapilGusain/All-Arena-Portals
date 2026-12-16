@@ -3,7 +3,24 @@ import { InstagramIcon, MailIcon, MapPinIcon, PhoneIcon } from '@/components/ui/
 import { SITE_CONTACT } from '@/lib/site-config';
 import Image from 'next/image';
 
+function resolveOwnerPortalUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_OWNER_URL?.trim().replace(/^['"]|['"]$/g, '').trim();
+  if (raw) {
+    const cleaned = raw.replace(/^\/+/, '');
+    const withProto = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+    try {
+      return new URL(withProto).origin;
+    } catch {
+      return withProto.replace(/\/+$/, '');
+    }
+  }
+  return process.env.NODE_ENV === 'production'
+    ? 'https://all-arena-owner-portal.vercel.app'
+    : 'http://localhost:3001';
+}
+
 export default function Footer() {
+  const ownerPortalUrl = resolveOwnerPortalUrl();
   return (
     <footer className="mt-16 border-t border-border bg-surface/50 text-text-secondary">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8">
@@ -30,6 +47,19 @@ export default function Footer() {
             <p className="text-xs text-text-muted leading-relaxed max-w-xs">
               Discover and book verified sports arenas near you with real-time slot availability and instant confirmation.
             </p>
+            <div className="pt-1">
+              <p className="text-xs text-text-secondary">
+                Own a sports arena?{' '}
+                <a
+                  href={ownerPortalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-accent text-lg font-medium hover:underline no-underline"
+                >
+                  Be our partner →
+                </a>
+              </p>
+            </div>
           </div>
 
           {/* Legal & Policies */}
