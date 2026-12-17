@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { FaEnvelope, FaHeadset, FaPhoneAlt, FaTimes } from 'react-icons/fa';
 
 const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'allarena.team@gmail.com';
-const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE || '+91 98765 43210';
+const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE || '+91 73027 12607';
 
 interface HelpSupportButtonProps {
   className?: string;

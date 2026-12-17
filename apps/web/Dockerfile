@@ -1,5 +1,4 @@
-# ─── Stage 1: Install dependencies ───────────────────────────────────────────
-# Use the LTS Node image on Debian Bookworm (ARM64-compatible via multi-arch manifest)
+# Install dependencies 
 FROM node:22-bookworm-slim AS deps
 
 WORKDIR /repo

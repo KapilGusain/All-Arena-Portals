@@ -209,6 +209,29 @@ export default function Sidebar() {
             Sign in as owner
           </Link>
         )}
+
+        {/* Legal & Policies */}
+        <div className="pt-2 border-t border-border/60 space-y-1">
+          <div className="px-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+            Legal &amp; Policies
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[11px]">
+            <Link
+              href="/partner-policies"
+              onClick={() => setMobileOpen(false)}
+              className="text-text-secondary hover:text-text-primary no-underline"
+            >
+              Partner Terms
+            </Link>
+            <Link
+              href="/partner-policies#payouts"
+              onClick={() => setMobileOpen(false)}
+              className="text-text-secondary hover:text-text-primary no-underline"
+            >
+              Payouts &amp; 80/20
+            </Link>
+          </div>
+        </div>
       </div>
     </>
   );
