@@ -231,6 +231,10 @@ export default function Sidebar() {
               Payouts &amp; 80/20
             </Link>
           </div>
+          <div className="mt-2 pt-2 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-text-muted">
+          <span>© {new Date().getFullYear()} AllArena. All rights reserved.</span>
+          {/* <span>Payments secured by Razorpay</span> */}
+        </div>
         </div>
       </div>
     </>
