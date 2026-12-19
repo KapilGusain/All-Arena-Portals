@@ -7,6 +7,7 @@ exports.slotRouter = void 0;
 const express_1 = require("express");
 const db_1 = __importDefault(require("@turf/db"));
 const validation_1 = require("@turf/validation");
+const cache_1 = require("@turf/cache");
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 exports.slotRouter = (0, express_1.Router)();
 function verifyOwner(req) {
@@ -33,18 +34,26 @@ exports.slotRouter.get('/', async (req, res, next) => {
             res.status(400).json({ success: false, error: 'Valid turfId and date (YYYY-MM-DD) query parameters are required' });
             return;
         }
-        const [booked, blocked] = await Promise.all([
-            db_1.default.bookedSlot.findMany({
-                where: { turfId, date },
-                select: { hour: true },
-            }),
-            db_1.default.blockedSlot.findMany({
-                where: { turfId, date },
-                select: { hour: true },
-            }),
-        ]);
-        const bookedHours = booked.map((b) => b.hour);
-        const blockedHours = blocked.map((b) => b.hour);
+        const cacheKey = cache_1.cacheKeys.slots(turfId, date);
+        let slotData = await (0, cache_1.cacheGet)(cacheKey);
+        if (!slotData) {
+            const [booked, blocked] = await Promise.all([
+                db_1.default.bookedSlot.findMany({
+                    where: { turfId, date },
+                    select: { hour: true },
+                }),
+                db_1.default.blockedSlot.findMany({
+                    where: { turfId, date },
+                    select: { hour: true },
+                }),
+            ]);
+            slotData = {
+                bookedHours: booked.map((b) => b.hour),
+                blockedHours: blocked.map((b) => b.hour),
+            };
+            await (0, cache_1.cacheSet)(cacheKey, slotData, cache_1.CACHE_TTL.SLOTS);
+        }
+        const { bookedHours, blockedHours } = slotData;
         res.json({
             success: true,
             bookedHours,
@@ -64,7 +73,8 @@ exports.slotRouter.post('/block', async (req, res, next) => {
             res.status(401).json({ success: false, error: 'Unauthorized: Owner authentication required' });
             return;
         }
-        const { turfId, date, hour, reason } = req.body;
+        const { turfId, date, hour, courtNumber: rawCourt, reason } = req.body;
+        const courtNumber = rawCourt !== undefined && rawCourt !== null ? Number(rawCourt) : 1;
         const turf = await db_1.default.turf.findFirst({ where: { id: turfId, ownerId } });
         if (!turf) {
             res.status(403).json({ success: false, error: 'Forbidden: You do not own this turf' });
@@ -74,6 +84,8 @@ exports.slotRouter.post('/block', async (req, res, next) => {
             turfId,
             date,
             hour,
+            courtNumber,
+            courtCount: turf.courtCount ?? 1,
             openHour: turf.openHour,
             closeHour: turf.closeHour,
         });
@@ -84,10 +96,11 @@ exports.slotRouter.post('/block', async (req, res, next) => {
         const hourNum = Number(hour);
         const cleanReason = typeof reason === 'string' ? reason.slice(0, 200).trim() : null;
         const slot = await db_1.default.blockedSlot.upsert({
-            where: { turfId_date_hour: { turfId, date, hour: hourNum } },
-            create: { turfId, date, hour: hourNum, reason: cleanReason },
+            where: { turfId_courtNumber_date_hour: { turfId, courtNumber, date, hour: hourNum } },
+            create: { turfId, courtNumber, date, hour: hourNum, reason: cleanReason },
             update: { reason: cleanReason },
         });
+        await (0, cache_1.invalidateSlotCache)(turfId, date);
         res.json({ success: true, slot });
     }
     catch (err) {
@@ -102,7 +115,8 @@ exports.slotRouter.delete('/unblock', async (req, res, next) => {
             res.status(401).json({ success: false, error: 'Unauthorized: Owner authentication required' });
             return;
         }
-        const { turfId, date, hour } = req.body;
+        const { turfId, date, hour, courtNumber: rawCourt } = req.body;
+        const courtNumber = rawCourt !== undefined && rawCourt !== null ? Number(rawCourt) : 1;
         if (!turfId || !date || !(0, validation_1.isValidDateStr)(date)) {
             res.status(400).json({ success: false, error: 'Valid turfId and date (YYYY-MM-DD) are required' });
             return;
@@ -113,7 +127,7 @@ exports.slotRouter.delete('/unblock', async (req, res, next) => {
             return;
         }
         if (hour === null || hour === undefined) {
-            await db_1.default.blockedSlot.deleteMany({ where: { turfId, date } });
+            await db_1.default.blockedSlot.deleteMany({ where: { turfId, courtNumber, date } });
         }
         else {
             const hourNum = Number(hour);
@@ -128,8 +142,9 @@ exports.slotRouter.delete('/unblock', async (req, res, next) => {
                 });
                 return;
             }
-            await db_1.default.blockedSlot.deleteMany({ where: { turfId, date, hour: hourNum } });
+            await db_1.default.blockedSlot.deleteMany({ where: { turfId, courtNumber, date, hour: hourNum } });
         }
+        await (0, cache_1.invalidateSlotCache)(turfId, date);
         res.json({ success: true, message: 'Slot unblocked successfully' });
     }
     catch (err) {

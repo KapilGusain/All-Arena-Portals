@@ -7,6 +7,7 @@ exports.bookingRouter = void 0;
 const express_1 = require("express");
 const db_1 = __importDefault(require("@turf/db"));
 const validation_1 = require("@turf/validation");
+const cache_1 = require("@turf/cache");
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 exports.bookingRouter = (0, express_1.Router)();
 function generateRef() {
@@ -37,7 +38,8 @@ exports.bookingRouter.post('/', async (req, res, next) => {
             res.status(401).json({ success: false, error: 'Unauthorized: Invalid or expired token.' });
             return;
         }
-        const { turfId, date, slots, userName, userPhone, paymentRecordId } = req.body;
+        const { turfId, date, slots, courtNumber: rawCourt, userName, userPhone, paymentRecordId } = req.body;
+        const courtNumber = rawCourt !== undefined && rawCourt !== null ? Number(rawCourt) : 1;
         // ── Require a paid Payment record (admins may bypass for walk-in bookings) ─
         const isAdmin = jwtPayload.role === 'ADMIN';
         if (!paymentRecordId && !isAdmin) {
@@ -78,6 +80,8 @@ exports.bookingRouter.post('/', async (req, res, next) => {
             turfId,
             date,
             slots,
+            courtNumber,
+            courtCount: turf.courtCount ?? 1,
             userName,
             userPhone,
             openHour: turf.openHour,
@@ -90,33 +94,26 @@ exports.bookingRouter.post('/', async (req, res, next) => {
         const sortedSlots = [...slots].sort((a, b) => a - b);
         // CRITICAL: totalAmount is strictly calculated server-side
         const calculatedTotalAmount = turf.pricePerHour * sortedSlots.length;
-        // Atomic transaction backed by BookedSlot unique constraint
+        // Atomic transaction backed by BookedSlot @@unique([turfId, courtNumber, date, hour]) constraint
         const newBooking = await db_1.default.$transaction(async (tx) => {
-            // 1. Check existing booked slot constraints
-            const existingBooked = await tx.bookedSlot.findMany({
-                where: { turfId, date, hour: { in: sortedSlots } },
-            });
-            if (existingBooked.length > 0) {
-                const err = new Error('SLOT_ALREADY_BOOKED');
-                err.statusCode = 409;
-                throw err;
-            }
-            // 2. Check blocked slots by owner
-            const blocked = await tx.blockedSlot.findMany({
-                where: { turfId, date, hour: { in: sortedSlots } },
-            });
+            // 1. Check blocked slots and upsert user in parallel
+            const [blocked, user] = await Promise.all([
+                tx.blockedSlot.findMany({
+                    where: { turfId, courtNumber, date, hour: { in: sortedSlots } },
+                    select: { hour: true },
+                }),
+                tx.user.upsert({
+                    where: { phone: userPhone.trim() },
+                    update: { name: userName.trim() },
+                    create: { phone: userPhone.trim(), name: userName.trim() },
+                }),
+            ]);
             if (blocked.length > 0) {
                 const err = new Error('SLOT_BLOCKED_BY_OWNER');
                 err.statusCode = 409;
                 throw err;
             }
-            // 3. Upsert user
-            const user = await tx.user.upsert({
-                where: { phone: userPhone.trim() },
-                update: { name: userName.trim() },
-                create: { phone: userPhone.trim(), name: userName.trim() },
-            });
-            // 4. Create booking
+            // 2. Create booking
             const created = await tx.booking.create({
                 data: {
                     bookingRef: generateRef(),
@@ -125,23 +122,23 @@ exports.bookingRouter.post('/', async (req, res, next) => {
                     userName: userName.trim(),
                     userPhone: userPhone.trim(),
                     date,
+                    courtNumber,
                     slots: JSON.stringify(sortedSlots),
                     totalAmount: calculatedTotalAmount,
                     status: 'CONFIRMED',
                 },
             });
-            // 5. Create unique slot reservation entries
-            for (const h of sortedSlots) {
-                await tx.bookedSlot.create({
-                    data: {
-                        bookingId: created.id,
-                        turfId,
-                        date,
-                        hour: h,
-                    },
-                });
-            }
-            // 6. Link payment record if provided
+            // 3. Create unique slot reservation entries (atomically rejects concurrent races via P2002)
+            await tx.bookedSlot.createMany({
+                data: sortedSlots.map((h) => ({
+                    bookingId: created.id,
+                    turfId,
+                    courtNumber,
+                    date,
+                    hour: h,
+                })),
+            });
+            // 4. Link payment record if provided
             if (paymentRecordId) {
                 await tx.payment.update({
                     where: { id: paymentRecordId },
@@ -149,7 +146,11 @@ exports.bookingRouter.post('/', async (req, res, next) => {
                 });
             }
             return created;
+        }, {
+            maxWait: 10000,
+            timeout: 25000,
         });
+        await (0, cache_1.invalidateBookingCache)(turfId, date);
         res.json({
             success: true,
             bookingRef: newBooking.bookingRef,

@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ownerRouter = void 0;
 const express_1 = require("express");
 const db_1 = __importDefault(require("@turf/db"));
+const cache_1 = require("@turf/cache");
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 exports.ownerRouter = (0, express_1.Router)();
 function verifyOwner(req) {
@@ -110,6 +111,7 @@ exports.ownerRouter.patch('/turf', async (req, res, next) => {
             where: { id },
             data,
         });
+        await (0, cache_1.invalidateTurfCache)(updated);
         res.json({ success: true, turf: updated });
     }
     catch (err) {

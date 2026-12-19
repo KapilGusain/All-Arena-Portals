@@ -28,7 +28,10 @@ ENV DATABASE_URL="mysql://build-dummy:build-dummy@localhost:3306/build-dummy"
 # Generate Prisma Client for the target runtime arch (linux/arm64 on OCI A1)
 RUN npx prisma generate --schema=packages/db/prisma/schema.prisma
 
-# Compile TypeScript → dist/
+# Build shared cache package first
+RUN npm run build --workspace=@turf/cache
+
+# Compile API after cache package is available
 RUN npm run build --workspace=@turf/api
 
 # ─── Stage 3: Production runner ───────────────────────────────────────────────
