@@ -1,6 +1,9 @@
 # ─── Stage 1: Install dependencies ───────────────────────────────────────────
 FROM node:22-bookworm-slim AS deps
 
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /repo
 
 COPY package.json package-lock.json ./
@@ -14,6 +17,9 @@ RUN npm ci --include=optional && mkdir -p apps/api/node_modules
 
 # ─── Stage 2: Generate Prisma client + compile TypeScript ─────────────────────
 FROM node:22-bookworm-slim AS builder
+
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /repo
 
@@ -36,6 +42,9 @@ RUN npm run build --workspace=@turf/api
 
 # ─── Stage 3: Production runner ───────────────────────────────────────────────
 FROM node:22-bookworm-slim AS runner
+
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /repo
 

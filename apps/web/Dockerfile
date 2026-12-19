@@ -17,6 +17,11 @@ RUN npm ci --include=optional && mkdir -p apps/web/node_modules
 # ─── Stage 2: Build ───────────────────────────────────────────────────────────
 FROM node:22-bookworm-slim AS builder
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+
 WORKDIR /repo
 
 # Copy installed node_modules from deps stage
@@ -37,6 +42,11 @@ RUN npm run build --workspace=@turf/web
 FROM node:22-bookworm-slim AS runner
 
 WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1

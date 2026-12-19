@@ -17,6 +17,11 @@ FROM node:22-bookworm-slim AS builder
 
 WORKDIR /repo
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+
 COPY --from=deps /repo/node_modules             ./node_modules
 COPY --from=deps /repo/apps/owner/node_modules  ./apps/owner/node_modules
 
@@ -32,6 +37,11 @@ RUN npm run build --workspace=@turf/owner
 FROM node:22-bookworm-slim AS runner
 
 WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
