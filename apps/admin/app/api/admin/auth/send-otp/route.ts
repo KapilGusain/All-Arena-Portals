@@ -31,7 +31,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Rate limiting: check recent OTP requests for this email (last 10 minutes)
+    // Rate limiting: 60s cooldown + max 5 OTP requests per 10 minutes
+    const cooldownWindow = new Date(Date.now() - 60 * 1000);
+    const recentCooldown = await prisma.otpRateLimit.findFirst({
+      where: {
+        email: trimmedEmail,
+        createdAt: { gte: cooldownWindow },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (recentCooldown) {
+      const elapsed = Math.floor((Date.now() - new Date(recentCooldown.createdAt).getTime()) / 1000);
+      const retryAfter = Math.max(1, 60 - elapsed);
+      return NextResponse.json(
+        { error: `Please wait ${retryAfter} seconds before requesting a new code.`, retryAfter },
+        { status: 429 }
+      );
+    }
+
     const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
     const recentRequests = await prisma.otpRateLimit.count({
       where: {

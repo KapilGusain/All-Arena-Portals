@@ -1,7 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import prisma from '@/lib/prisma';
-import { signAdminToken } from '@/lib/jwt';
+import { getAdminCookieOptions, signAdminToken } from '@/lib/jwt';
 import { ensureAdminUser } from '@/lib/admin-user';
+
+function safeOtpEqual(expected: string, actual: string): boolean {
+  const a = Buffer.from(expected, 'utf8');
+  const b = Buffer.from(actual, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -56,8 +64,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate code
-    if (otpRecord.otp !== cleanOtp) {
+    // Validate code (timing-safe)
+    if (!safeOtpEqual(otpRecord.otp, cleanOtp)) {
       await prisma.emailOtp.update({
         where: { id: otpRecord.id },
         data: { attempts: { increment: 1 } },
@@ -98,6 +106,7 @@ export async function POST(request: NextRequest) {
       email: admin.email || trimmedEmail,
       name: admin.name,
       role: 'ADMIN',
+      tokenVersion: admin.tokenVersion,
     });
 
     const session = {
@@ -109,13 +118,7 @@ export async function POST(request: NextRequest) {
     };
 
     const response = NextResponse.json({ success: true, admin: session });
-    response.cookies.set('admin_auth_token', token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60,
-      path: '/',
-    });
+    response.cookies.set('admin_auth_token', token, getAdminCookieOptions(request, 7 * 24 * 60 * 60));
 
     return response;
   } catch (err) {

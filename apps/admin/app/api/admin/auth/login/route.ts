@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
-import { signAdminToken } from '@/lib/jwt';
+import { getAdminCookieOptions, signAdminToken } from '@/lib/jwt';
 import { ensureAdminUser } from '@/lib/admin-user';
+
+function getClientIp(req: NextRequest): string {
+  const forwarded = req.headers.get('x-forwarded-for');
+  if (forwarded) return forwarded.split(',')[0].trim();
+  return req.headers.get('x-real-ip') || '127.0.0.1';
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -58,7 +64,7 @@ export async function POST(request: NextRequest) {
     if (!isValid) {
       // Log failed attempt
       await prisma.otpRateLimit.create({
-        data: { email: `adminlogin:${trimmedEmail}`, ip: null },
+        data: { email: `adminlogin:${trimmedEmail}`, ip: getClientIp(request) },
       });
       return NextResponse.json(
         { error: 'Invalid password. Please check your credentials.' },
@@ -76,6 +82,7 @@ export async function POST(request: NextRequest) {
       email: admin.email || trimmedEmail,
       name: admin.name,
       role: 'ADMIN',
+      tokenVersion: admin.tokenVersion,
     });
 
     const session = {
@@ -87,13 +94,7 @@ export async function POST(request: NextRequest) {
     };
 
     const response = NextResponse.json({ success: true, admin: session });
-    response.cookies.set('admin_auth_token', token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60,
-      path: '/',
-    });
+    response.cookies.set('admin_auth_token', token, getAdminCookieOptions(request, 7 * 24 * 60 * 60));
 
     return response;
   } catch (err) {

@@ -37,10 +37,10 @@ export async function authenticateAdmin(request: NextRequest): Promise<AuthAdmin
     };
   }
 
-  // Check admin user existence in DB
+  // Check admin user existence and tokenVersion in DB
   const adminUser = await prisma.user.findFirst({
     where: { id: payload.adminId, role: 'ADMIN' },
-    select: { id: true, role: true },
+    select: { id: true, role: true, tokenVersion: true },
   });
 
   if (!adminUser) {
@@ -49,6 +49,16 @@ export async function authenticateAdmin(request: NextRequest): Promise<AuthAdmin
       response: NextResponse.json(
         { error: 'Forbidden: Admin account not found or access revoked' },
         { status: 403 }
+      ),
+    };
+  }
+
+  if (payload.tokenVersion !== undefined && adminUser.tokenVersion !== payload.tokenVersion) {
+    return {
+      success: false,
+      response: NextResponse.json(
+        { error: 'Session expired. Please sign in again.' },
+        { status: 401 }
       ),
     };
   }

@@ -1,3 +1,4 @@
+import type { NextRequest } from 'next/server';
 import jwt from 'jsonwebtoken';
 
 const INSECURE_FALLBACKS = [
@@ -10,7 +11,7 @@ const INSECURE_FALLBACKS = [
 ];
 
 export function getAdminJwtSecret(): string {
-  const secret = process.env.JWT_SECRET;
+  const secret = process.env.ADMIN_JWT_SECRET || process.env.JWT_SECRET;
   const isProduction = process.env.NODE_ENV === 'production';
 
   if (!secret) {
@@ -39,23 +40,64 @@ export interface AdminTokenPayload {
   email: string;
   name: string;
   role: 'ADMIN';
+  tokenVersion?: number;
 }
 
 export function signAdminToken(
   payload: AdminTokenPayload,
   expiresIn: string | number = '7d'
 ): string {
-  return jwt.sign(payload, getAdminJwtSecret(), { expiresIn } as jwt.SignOptions);
+  return jwt.sign(
+    { ...payload, tokenVersion: payload.tokenVersion ?? 0 },
+    getAdminJwtSecret(),
+    { expiresIn, issuer: 'turf-admin', audience: 'turf-admin-client' } as jwt.SignOptions
+  );
 }
 
 export function verifyAdminToken(token: string): AdminTokenPayload | null {
   try {
-    const decoded = jwt.verify(token, getAdminJwtSecret()) as AdminTokenPayload;
+    const decoded = jwt.verify(token, getAdminJwtSecret(), {
+      issuer: 'turf-admin',
+      audience: 'turf-admin-client',
+    }) as AdminTokenPayload;
     if (decoded && decoded.role === 'ADMIN') {
       return decoded;
     }
     return null;
   } catch {
-    return null;
+    try {
+      const decoded = jwt.verify(token, getAdminJwtSecret()) as AdminTokenPayload & { iss?: string };
+      if (decoded && decoded.role === 'ADMIN' && (!decoded.iss || decoded.iss === 'turf-admin')) {
+        return decoded;
+      }
+      return null;
+    } catch {
+      return null;
+    }
   }
+}
+
+/**
+ * Computes cookie options dynamically so cookies work over HTTPS (Vercel/TLS)
+ * as well as direct HTTP + IP access when COOKIE_SECURE is not forced.
+ */
+export function getAdminCookieOptions(request: NextRequest, maxAge: number) {
+  const override = process.env.COOKIE_SECURE?.trim().toLowerCase();
+  let secure: boolean;
+  if (override === 'true') {
+    secure = true;
+  } else if (override === 'false') {
+    secure = false;
+  } else {
+    const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+    secure = forwardedProto ? forwardedProto === 'https' : request.nextUrl.protocol === 'https:';
+  }
+
+  return {
+    httpOnly: true,
+    secure,
+    sameSite: 'lax' as const,
+    maxAge,
+    path: '/',
+  };
 }
