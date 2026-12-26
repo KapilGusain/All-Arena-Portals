@@ -2,18 +2,63 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { config } from "@fortawesome/fontawesome-svg-core";
 import "@fortawesome/fontawesome-svg-core/styles.css";
+import { SITE_URL } from "@/lib/site-config";
 config.autoAddCss = false;
 
-
 export const metadata: Metadata = {
-  title: "AllArena — Book Sports Grounds Near You",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "AllArena — Sports Arena Booking, Football Turf & Sports Grounds Near Me",
+    template: "%s | AllArena",
+  },
   description:
-    "Browse and book premium sports turfs near you. Real-time availability, instant booking, and seamless experience.",
-  keywords: "turf booking, sports ground, football turf, book turf online, allarena",
+    "Instant sports arena booking, football turf booking, box cricket, and sports grounds near me. Check live court availability and book verified venues online on AllArena.",
+  keywords: [
+    "sports arena booking",
+    "football turf booking",
+    "sports grounds near me",
+    "turf booking online",
+    "box cricket turf",
+    "book sports venue",
+    "AllArena",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  icons: {
+    icon: [
+      { url: "/allArena-LOGO.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico" },
+    ],
+    apple: "/allArena-LOGO.svg",
+  },
   openGraph: {
-    title: "AllArena — Book Sports Grounds Near You",
-    description: "Browse and book premium sports turfs near you on AllArena.",
+    title: "AllArena — Sports Arena Booking & Football Turf Near Me",
+    description:
+      "Instant sports arena booking, football turf booking, and verified sports grounds near you with live court availability.",
+    url: SITE_URL,
+    siteName: "AllArena",
     type: "website",
+    locale: "en_IN",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "AllArena — Sports Arena & Football Turf Booking",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "AllArena — Sports Arena Booking & Football Turf Near Me",
+    description:
+      "Book verified sports grounds, football turfs, and box cricket arenas near you with real-time slot availability.",
+    images: ["/opengraph-image"],
+  },
+  robots: {
+    index: true,
+    follow: true,
   },
 };
 

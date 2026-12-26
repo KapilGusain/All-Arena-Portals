@@ -5,7 +5,8 @@ import { createPortal } from 'react-dom';
 import { FaEnvelope, FaHeadset, FaPhoneAlt, FaTimes } from 'react-icons/fa';
 
 const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'allarena.team@gmail.com';
-const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE || '+91 73027 12607';
+const SUPPORT_PHONE1 = process.env.NEXT_PUBLIC_SUPPORT_PHONE1 || '+91 73027 12607';
+const SUPPORT_PHONE2 = process.env.NEXT_PUBLIC_SUPPORT_PHONE2 || '+91 7417502999';
 
 interface HelpSupportButtonProps {
   className?: string;
@@ -68,7 +69,7 @@ export default function HelpSupportButton({ className = '', compact = false }: H
                   <FaHeadset size={18} />
                 </div>
                 <div>
-                  <h2 id="owner-support-modal-title" className="font-display font-bold text-base text-white leading-tight">
+                  <h2 id="owner-support-modal-title" className="font-display font-bold text-white leading-tight">
                     Help &amp; Support
                   </h2>
                   <p className="text-xs text-text-secondary mt-0.5">
@@ -96,7 +97,7 @@ export default function HelpSupportButton({ className = '', compact = false }: H
                 </a>
 
                 <a
-                  href={`tel:${SUPPORT_PHONE.replace(/\s+/g, '')}`}
+                  href={`tel:${SUPPORT_PHONE1.replace(/\s+/g, '')}`}
                   className="flex items-center gap-3 p-3 rounded-xl bg-elevated border border-border hover:border-accent/50 transition-colors no-underline group"
                 >
                   <div className="w-9 h-9 rounded-lg bg-accent/10 text-accent flex items-center justify-center shrink-0">
@@ -107,7 +108,23 @@ export default function HelpSupportButton({ className = '', compact = false }: H
                       Phone Support
                     </div>
                     <div className="text-sm font-semibold text-white group-hover:text-accent transition-colors">
-                      {SUPPORT_PHONE}
+                      {SUPPORT_PHONE1}
+                    </div>
+                  </div>
+                </a>
+                <a
+                  href={`tel:${SUPPORT_PHONE2.replace(/\s+/g, '')}`}
+                  className="flex items-center gap-3 p-3 rounded-xl bg-elevated border border-border hover:border-accent/50 transition-colors no-underline group"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-accent/10 text-accent flex items-center justify-center shrink-0">
+                    <FaPhoneAlt size={14} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider">
+                      Phone Support
+                    </div>
+                    <div className="text-sm font-semibold text-white group-hover:text-accent transition-colors">
+                      {SUPPORT_PHONE2}
                     </div>
                   </div>
                 </a>

@@ -236,6 +236,17 @@ model Owner {
 
   tokenVersion Int      @default(0)
 
+  // ─── Razorpay Route Linked Account (Payout Onboarding) ──────────────────────
+  razorpayAccountId String?  @db.VarChar(64)
+  razorpayProductId String?  @db.VarChar(64)
+  razorpayStatus    String?  @db.VarChar(40)
+  businessName      String?  @db.VarChar(150)
+  panNumber         String?  @db.VarChar(20)
+  gstin             String?  @db.VarChar(20)
+  bankAccountHolder String?  @db.VarChar(120)
+  bankAccountLast4  String?  @db.VarChar(4)
+  bankIfsc          String?  @db.VarChar(20)
+
   turfs     Turf[]
 
   createdAt DateTime @default(now())
@@ -290,6 +301,7 @@ model Payment {
   // Snapshot of booking intent (before booking is created)
   turfId           String        @db.VarChar(36)
   turfName         String        @db.VarChar(120)
+  ownerAccountId   String?       @db.VarChar(64)
   date             String        @db.VarChar(10)
   courtNumber      Int           @default(1)
   slots            String        @db.Text         // JSON array of slot hours
@@ -300,6 +312,15 @@ model Payment {
 
   // Linked booking (set after payment verified and booking created)
   bookingId        String?       @unique @db.VarChar(36)
+
+  // Refund & 80/20 Route transfer tracking
+  refundId         String?       @db.VarChar(100)
+  refundAmount     Int?          // in paise
+  refundStatus     String?       @db.VarChar(40)
+  transferId       String?       @db.VarChar(100)
+  transferAmount   Int?          // in paise (8000 = ₹80)
+  transferStatus   String?       @db.VarChar(40)
+  transferredAt    DateTime?
 
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
@@ -339,4 +360,15 @@ model Review {
 
   @@index([turfId, createdAt(sort: Desc)])
   @@index([userId])
+}
+
+// ─── Platform Config (Admin Razorpay Gateway Settings) ────────────────────────
+
+model PlatformConfig {
+  id                    String   @id @default("default")
+  razorpayKeyId         String?  @db.VarChar(120)
+  razorpayKeySecret     String?  @db.VarChar(255)
+  razorpayWebhookSecret String?  @db.VarChar(255)
+  razorpayWebhookUrl    String?  @db.VarChar(300)
+  updatedAt             DateTime @updatedAt
 }
