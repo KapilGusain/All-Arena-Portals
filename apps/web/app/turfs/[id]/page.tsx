@@ -516,8 +516,7 @@ function TurfDetailContent({ id }: { id: string }) {
                       key={a.label}
                       className="flex items-center gap-2.5 bg-card border border-border rounded-xl py-3 px-3.5 text-xs text-text-secondary"
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-purple shrink-0" aria-hidden="true" />
-                      <span className="text-sm leading-none shrink-0" aria-hidden="true">
+                      <span className="text-lg leading-none shrink-0" aria-hidden="true">
                         {getFacilityEmoji(a.label, a.icon)}
                       </span>
                       <span>{a.label}</span>
@@ -695,7 +694,7 @@ function TurfDetailContent({ id }: { id: string }) {
 
       {/* ── Booking Bar ── */}
       {tab === 'book' && selectedSlots.length > 0 && (
-        <div className="fixed bottom-[64px] left-0 right-0 bg-surface/95 backdrop-blur-md border-t border-border z-40">
+        <div className="fixed bottom-16 left-0 right-0 bg-surface/95 backdrop-blur-md border-t border-border z-40">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
             <div>
               <div className="text-xs text-text-secondary">

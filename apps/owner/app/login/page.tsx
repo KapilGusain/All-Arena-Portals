@@ -343,7 +343,7 @@ export default function OwnerLoginPage() {
                       />
                     ))}
                   </div>
-                  <p className="text-[11px] text-text-secondary mt-2 text-center">⏰ Expires in 5 minutes</p>
+                  <p className="text-[11px] text-text-secondary mt-2 text-center">⏰ Expires in 1 minutes</p>
                 </div>
                 <button type="submit" disabled={loading || otp.join('').length < 6}
                   className="w-full bg-accent hover:bg-[#FF7A7F] text-white font-display font-bold py-3.5 px-4 rounded-xl transition-all duration-200 shadow-[0_4px_20px_rgba(255,90,95,0.25)] disabled:opacity-50 min-h-12 flex items-center justify-center text-sm cursor-pointer">

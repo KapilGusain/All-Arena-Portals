@@ -311,6 +311,23 @@ function PaymentContent() {
         </div>
       </div>
 
+      {/* ── Error banner ── */}
+      {step === 'error' && errorMsg && (
+        <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 mb-4 flex items-start gap-3">
+          <span className="text-red-400 text-lg shrink-0">⚠️</span>
+          <div>
+            <div className="text-red-400 font-semibold text-sm mb-0.5">Payment Failed</div>
+            <p className="text-red-300/80 text-xs leading-relaxed">{errorMsg}</p>
+            <button
+              onClick={() => { setStep('review'); setErrorMsg(''); }}
+              className="mt-2 text-xs text-red-400 underline underline-offset-2 cursor-pointer"
+            >
+              Try again →
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ── Payment breakdown card ── */}
       <div className="bg-card border border-border rounded-2xl overflow-hidden mb-4">
         <div className="px-5 py-4">
@@ -380,25 +397,9 @@ function PaymentContent() {
         ))}
       </div>
 
-      {/* ── Error banner ── */}
-      {step === 'error' && errorMsg && (
-        <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 mb-4 flex items-start gap-3">
-          <span className="text-red-400 text-lg shrink-0">⚠️</span>
-          <div>
-            <div className="text-red-400 font-semibold text-sm mb-0.5">Payment Failed</div>
-            <p className="text-red-300/80 text-xs leading-relaxed">{errorMsg}</p>
-            <button
-              onClick={() => { setStep('review'); setErrorMsg(''); }}
-              className="mt-2 text-xs text-red-400 underline underline-offset-2 cursor-pointer"
-            >
-              Try again →
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* ── CTA ── */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-3 bg-[rgba(13,15,20,0.97)] backdrop-blur-md border-t border-border z-50">
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md px-4 pb-20 pt-3 bg-[rgba(13,15,20,0.97)] backdrop-blur-md border-t border-border z-50">
         <button
           onClick={handlePay}
           disabled={!razorpayReady || paying}

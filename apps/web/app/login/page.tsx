@@ -387,7 +387,7 @@ function LoginForm() {
                   />
                 ))}
               </div>
-              <p className="text-[11px] text-text-secondary mt-2 text-center">⏰ Code expires in 5 minutes</p>
+              <p className="text-[11px] text-text-secondary mt-2 text-center">⏰ Code expires in 1 minutes</p>
             </div>
 
             <button
