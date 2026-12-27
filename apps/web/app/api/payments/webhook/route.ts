@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { sendBookingConfirmationEmail } from '@/lib/email';
-import { getRazorpay } from '@/lib/razorpay';
+import { getRazorpayAsync, resolveRazorpayCredentials } from '@/lib/razorpay';
 
 function generateRef(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -45,7 +45,8 @@ async function emitRealtimeEvent(
  * sent in the `X-Razorpay-Signature` header using `RAZORPAY_WEBHOOK_SECRET`.
  */
 export async function POST(request: NextRequest) {
-  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  const creds = await resolveRazorpayCredentials();
+  const webhookSecret = creds.webhookSecret;
   if (!webhookSecret) {
     console.error('[Webhook] RAZORPAY_WEBHOOK_SECRET is not configured.');
     return NextResponse.json({ error: 'Webhook secret not configured.' }, { status: 500 });
@@ -111,7 +112,7 @@ export async function POST(request: NextRequest) {
       if (!turf || !turf.isActive) {
         // Turf gone — refund automatically
         try {
-          const razorpay = getRazorpay();
+          const { razorpay } = await getRazorpayAsync();
           await razorpay.payments.refund(razorpayPaymentId, { speed: 'optimum' });
           await prisma.payment.update({
             where: { razorpayOrderId },
@@ -251,7 +252,7 @@ export async function POST(request: NextRequest) {
         // Slots taken — auto-refund
         let refundStatus: 'FAILED' | 'REFUNDED' = 'FAILED';
         try {
-          const razorpay = getRazorpay();
+          const { razorpay } = await getRazorpayAsync();
           await razorpay.payments.refund(razorpayPaymentId, { speed: 'optimum' });
           refundStatus = 'REFUNDED';
         } catch (refundErr) {
@@ -289,6 +290,44 @@ export async function POST(request: NextRequest) {
         },
       });
 
+      return NextResponse.json({ received: true });
+    }
+
+    // ── refund.processed ──────────────────────────────────────────────────────
+    if (eventType === 'refund.processed') {
+      const refundEntity = event?.payload?.refund?.entity;
+      const razorpayPaymentId: string | undefined = refundEntity?.payment_id;
+      const refundId: string | undefined = refundEntity?.id;
+      const refundAmount: number | undefined = refundEntity?.amount;
+      if (razorpayPaymentId) {
+        await prisma.payment.updateMany({
+          where: { razorpayPaymentId },
+          data: {
+            status: 'REFUNDED',
+            refundStatus: 'PROCESSED',
+            ...(refundId ? { refundId } : {}),
+            ...(typeof refundAmount === 'number' ? { refundAmount } : {}),
+          },
+        });
+      }
+      return NextResponse.json({ received: true });
+    }
+
+    // ── transfer.processed ────────────────────────────────────────────────────
+    if (eventType === 'transfer.processed') {
+      const transferEntity = event?.payload?.transfer?.entity;
+      const transferId: string | undefined = transferEntity?.id;
+      const razorpayPaymentId: string | undefined = transferEntity?.source;
+      if (transferId || razorpayPaymentId) {
+        await prisma.payment.updateMany({
+          where: razorpayPaymentId ? { razorpayPaymentId } : { transferId },
+          data: {
+            transferStatus: 'PROCESSED',
+            ...(transferId ? { transferId } : {}),
+            transferredAt: new Date(),
+          },
+        });
+      }
       return NextResponse.json({ received: true });
     }
 

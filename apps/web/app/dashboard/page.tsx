@@ -120,7 +120,7 @@ function CancelBookingModal({
       const res = await fetch(`/api/bookings/${booking.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'cancel' }),
+        body: JSON.stringify({ action: 'cancel', confirmNoRefund: !refundEligible }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -956,10 +956,10 @@ function UnauthenticatedView() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="flex flex-row gap-2.5">
             <Link
               href="/login?redirect=/dashboard"
-              className="flex-1 h-10 bg-accent hover:bg-[#FF6E73] text-[#111312] font-display font-semibold text-xs rounded-lg inline-flex items-center justify-center gap-1.5 no-underline"
+              className="flex-2 h-10 bg-accent hover:bg-[#FF6E73] text-[#111312] font-display font-semibold text-xs rounded-lg inline-flex items-center justify-center gap-1.5 no-underline"
             >
               Sign in
               <ArrowRightIcon className="w-3.5 h-3.5" />

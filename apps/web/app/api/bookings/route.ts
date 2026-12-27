@@ -4,6 +4,7 @@ import { sendBookingConfirmationEmail } from '@/lib/email';
 import { validateBookingInput } from '@turf/validation';
 import { invalidateBookingCache } from '@turf/cache';
 import { verifyToken } from '@/lib/jwt';
+import { triggerOwnerTransfer } from '@/lib/razorpay';
 
 function generateRef(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -62,9 +63,6 @@ export async function POST(request: NextRequest) {
     const courtNumber = rawCourt !== undefined && rawCourt !== null ? Number(rawCourt) : 1;
 
     // ── Require a paid Payment record ─────────────────────────────────────────
-    // TEMPORARILY DISABLED: Allows bookings to be confirmed directly without Razorpay credentials.
-    // To re-enable strict payment enforcement once Razorpay credentials are added, uncomment the block below:
-    /*
     const isAdmin = authPayload.role === 'ADMIN';
     if (!paymentRecordId && !isAdmin) {
       return NextResponse.json(
@@ -97,7 +95,6 @@ export async function POST(request: NextRequest) {
         );
       }
     }
-    */
 
     const [turf, user] = await Promise.all([
       prisma.turf.findUnique({
@@ -427,11 +424,20 @@ export async function GET(request: NextRequest) {
       }
 
       if (toComplete.length > 0) {
-        // Perform status update in background so GET response latency and throughput are not blocked by write locks
+        // Perform status update + ₹80 owner payout transfer in background
         prisma.booking.updateMany({
           where: { id: { in: toComplete } },
           data: { status: 'COMPLETED' },
-        }).catch((err) => console.error('[GET /api/bookings background status update]', err));
+        })
+          .then(() => {
+            for (const completedId of toComplete) {
+              const matched = bookings.find((bk) => bk.id === completedId);
+              if (matched) {
+                triggerOwnerTransfer(matched.id, matched.bookingRef, 'COMPLETED').catch(() => {});
+              }
+            }
+          })
+          .catch((err) => console.error('[GET /api/bookings background status update]', err));
       }
 
       const parsed = bookings.map((b: any) => {

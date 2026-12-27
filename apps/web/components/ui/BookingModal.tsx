@@ -58,9 +58,6 @@ export default function BookingModal({
   });
   const returnUrl = `/turfs/${turfSlug}?${returnParams.toString()}`;
 
-  /*
-  // ── To re-enable Razorpay Payment Portal in the future: ─────────────────
-  // 1. Uncomment this function:
   function handleProceedToPayment() {
     if (!user) {
       router.push(`/login?redirect=${encodeURIComponent(returnUrl)}`);
@@ -71,63 +68,15 @@ export default function BookingModal({
       turf: turf.name,
       slug: turfSlug,
       date: selectedDate,
+      court: String(courtNumber),
+      courtCount: String(courtCount),
       slots: sortedSlots.join(','),
       location: turf.location,
       pricePerHour: String(turf.pricePerHour),
+      mapUrl: turf.mapUrl || '',
     });
+    onClose();
     router.push(`/payment?${params.toString()}`);
-  }
-  // 2. Also re-enable the verification block in apps/web/app/api/bookings/route.ts
-  */
-
-  async function handleConfirmBooking() {
-    if (!user) {
-      router.push(`/login?redirect=${encodeURIComponent(returnUrl)}`);
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-      setError(null);
-
-      const res = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          turfId: turf.id,
-          date: selectedDate,
-          courtNumber,
-          slots: sortedSlots,
-          userName: user.name,
-          userPhone: user.phone,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to confirm booking');
-      }
-
-      const params = new URLSearchParams({
-        id: data.booking?.bookingRef || 'TRF-CONFIRMED',
-        turf: turf.name,
-        slug: turfSlug,
-        date: selectedDate,
-        court: String(courtNumber),
-        courtCount: String(courtCount),
-        slots: sortedSlots.join(','),
-        amount: String(totalAmount),
-        name: user.name,
-        location: turf.location,
-        mapUrl: turf.mapUrl || '',
-      });
-
-      router.push(`/booking/confirm?${params.toString()}`);
-    } catch (err: any) {
-      setError(err?.message || 'Something went wrong. Please try again.');
-    } finally {
-      setSubmitting(false);
-    }
   }
 
   return (
@@ -245,17 +194,7 @@ export default function BookingModal({
             </div>
           )}
 
-          {/* Venue Payment Note */}
-          <div className="bg-card border border-border rounded-xl px-4 py-3 mb-5 flex items-center justify-between text-xs">
-            <div>
-              <div className="text-sm font-semibold text-text-primary">Pay at Venue 🏟️</div>
-              <div className="text-[11px] text-text-secondary">Pay total amount directly to arena owner on arrival</div>
-            </div>
-            <span className="text-accent font-display font-black">{formatCurrency(totalAmount)}</span>
-          </div>
-
-          {/*
-          // ── Payment Breakdown (Razorpay flow - uncomment when payment credentials are ready) ──
+          {/* Payment Breakdown (₹100 online advance + balance at venue) */}
           <div className="bg-card border border-border rounded-xl px-4 py-3.5 mb-5 space-y-2.5">
             <div className="text-[11px] font-bold text-text-secondary uppercase tracking-wider mb-1">
               💳 Payment Breakdown
@@ -263,7 +202,7 @@ export default function BookingModal({
             <div className="flex justify-between items-center">
               <div>
                 <div className="text-sm font-semibold text-text-primary">Pay Now (Razorpay)</div>
-                <div className="text-[11px] text-text-secondary">Booking confirmation fee</div>
+                <div className="text-[11px] text-text-secondary">Advance booking fee (refundable 3+ hrs prior)</div>
               </div>
               <span className="text-accent font-display font-black text-lg">{formatCurrency(BOOKING_FEE)}</span>
             </div>
@@ -271,27 +210,19 @@ export default function BookingModal({
             <div className="flex justify-between items-center">
               <div>
                 <div className="text-sm font-semibold text-text-primary">Pay at Venue</div>
-                <div className="text-[11px] text-text-secondary">Cash / UPI directly to owner</div>
+                <div className="text-[11px] text-text-secondary">Cash / UPI directly to arena owner</div>
               </div>
-              <span className="text-text-primary font-display font-bold">{formatCurrency(dueAtVenue)}</span>
+              <span className="text-text-primary font-display font-bold">{formatCurrency(Math.max(0, dueAtVenue))}</span>
             </div>
           </div>
-          */}
 
           {/* CTA */}
           <button
-            onClick={handleConfirmBooking}
+            onClick={handleProceedToPayment}
             disabled={submitting}
             className="w-full flex items-center justify-center gap-2 bg-accent text-white font-display font-bold text-[15px] py-3.5 px-6 rounded-full border-none cursor-pointer transition-all duration-200 ease-in-out shadow-[0_4px_20px_var(--color-accent-glow)] min-h-13 hover:bg-[#FF7A7F] hover:shadow-[0_6px_28px_rgba(255,90,95,0.45)] hover:-translate-y-px disabled:opacity-50"
           >
-            {submitting ? (
-              <span className="flex items-center gap-2">
-                <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />
-                Confirming Booking...
-              </span>
-            ) : (
-              '⚽ Confirm Booking'
-            )}
+            {`💳 Pay ${formatCurrency(BOOKING_FEE)} & Confirm`}
           </button>
 
           <p className="text-[11px] text-text-secondary text-center mt-2.5">

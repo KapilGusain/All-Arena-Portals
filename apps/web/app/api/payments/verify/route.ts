@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { sendBookingConfirmationEmail } from '@/lib/email';
 import { verifyToken } from '@/lib/jwt';
-import { getRazorpay } from '@/lib/razorpay';
+import { getRazorpayAsync, resolveRazorpayCredentials } from '@/lib/razorpay';
 
 function generateRef(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -92,7 +92,8 @@ export async function POST(request: NextRequest) {
     }
 
     // ── Verify HMAC signature ────────────────────────────────────────────────
-    const keySecret = process.env.RAZORPAY_KEY_SECRET ?? '';
+    const creds = await resolveRazorpayCredentials();
+    const keySecret = creds.keySecret;
     const generatedSignature = crypto
       .createHmac('sha256', keySecret)
       .update(`${razorpayOrderId}|${razorpayPaymentId}`)
@@ -199,7 +200,7 @@ export async function POST(request: NextRequest) {
       let refundStatus: 'FAILED' | 'REFUNDED' = 'FAILED';
       let refundError: unknown;
       try {
-        const razorpay = getRazorpay();
+        const { razorpay } = await getRazorpayAsync();
         await razorpay.payments.refund(razorpayPaymentId, { speed: 'optimum' });
         refundStatus = 'REFUNDED';
       } catch (refundErr) {

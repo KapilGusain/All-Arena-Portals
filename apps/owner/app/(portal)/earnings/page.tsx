@@ -51,6 +51,9 @@ const statusConfig: Record<string, { dot: string; badge: string; label: string }
   },
 };
 
+const PLATFORM_FEE_INR = 20;
+const getOwnerNetAmount = (totalAmount: number) => Math.max(0, totalAmount - PLATFORM_FEE_INR);
+
 function groupByMonth(bookings: Booking[]) {
   const map: Record<string, { bookings: number; earned: number }> = {};
   bookings.forEach((b) => {
@@ -60,7 +63,7 @@ function groupByMonth(bookings: Booking[]) {
     });
     if (!map[key]) map[key] = { bookings: 0, earned: 0 };
     map[key].bookings++;
-    if (b.status !== 'CANCELLED') map[key].earned += b.totalAmount;
+    if (b.status !== 'CANCELLED') map[key].earned += getOwnerNetAmount(b.totalAmount);
   });
   return Object.entries(map)
     .map(([month, data]) => ({ month, ...data }))
@@ -119,8 +122,8 @@ export default function EarningsPage() {
   const completed = bookings.filter((b) => b.status === 'COMPLETED');
   const confirmed = bookings.filter((b) => b.status === 'CONFIRMED');
   const cancelled = bookings.filter((b) => b.status === 'CANCELLED');
-  const totalEarned = completed.reduce((s, b) => s + b.totalAmount, 0);
-  const pendingEarnings = confirmed.reduce((s, b) => s + b.totalAmount, 0);
+  const totalEarned = completed.reduce((s, b) => s + getOwnerNetAmount(b.totalAmount), 0);
+  const pendingEarnings = confirmed.reduce((s, b) => s + getOwnerNetAmount(b.totalAmount), 0);
   const totalRevenue = totalEarned + pendingEarnings;
   const avgPerBooking = completed.length ? Math.round(totalEarned / completed.length) : 0;
   const months = groupByMonth(bookings);

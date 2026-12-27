@@ -19,6 +19,7 @@ export const SITE_URL = normalizeSiteUrl(
 export const SITE_CONTACT = {
   brandName: 'AllArena',
   email: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'allarena.team@gmail.com',
+  phone: process.env.NEXT_PUBLIC_SUPPORT_PHONE1 || process.env.NEXT_PUBLIC_SUPPORT_PHONE || '+91 7302712607',
   phone1: process.env.NEXT_PUBLIC_SUPPORT_PHONE1 || '+91 7302712607',
   phone2: process.env.NEXT_PUBLIC_SUPPORT_PHONE2 || '+91 7417502999',
   instagramHandle: process.env.NEXT_PUBLIC_INSTAGRAM_HANDLE || '@allarena.app',

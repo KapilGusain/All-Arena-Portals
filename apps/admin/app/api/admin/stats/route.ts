@@ -29,15 +29,13 @@ export async function GET(request: NextRequest) {
           },
         }),
         prisma.user.count(),
-        prisma.booking.aggregate({
-          _count: { id: true },
-          _sum: { totalAmount: true },
+        prisma.booking.count({
           where: { status: { in: ['CONFIRMED', 'COMPLETED'] } },
         }),
       ]);
 
-    const totalBookings = bookingStats._count.id;
-    const totalRevenue = bookingStats._sum.totalAmount ?? 0;
+    const totalBookings = bookingStats;
+    const totalRevenue = totalBookings * 20;
 
     // Last 7 days bookings
     const sevenDaysAgo = new Date();

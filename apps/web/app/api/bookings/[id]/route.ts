@@ -4,6 +4,7 @@ import { verifyToken } from '@/lib/jwt';
 import { invalidateBookingCache } from '@turf/cache';
 import { sendBookingCancellationEmail } from '@/lib/email';
 import { SITE_CONTACT } from '@/lib/site-config';
+import { BOOKING_FEE_PAISE, getRazorpayAsync, triggerOwnerTransfer } from '@/lib/razorpay';
 
 // PATCH /api/bookings/[id] — cancel a booking
 export async function PATCH(
@@ -13,7 +14,7 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { action } = body;
+    const { action, confirmNoRefund } = body;
 
     if (action !== 'cancel') {
       return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
@@ -58,23 +59,98 @@ export async function PATCH(
 
     // Prevent cancellation of bookings whose last slot has already ended
     const slots = JSON.parse(booking.slots as unknown as string) as number[];
+    const earliestSlot = Math.min(...slots);
     const lastSlot = Math.max(...slots);
     const [year, month, day] = booking.date.split('-').map(Number);
+    const bookingStartTime = new Date(year, month - 1, day, earliestSlot, 0, 0);
     const endTime = new Date(year, month - 1, day, lastSlot + 1, 0, 0);
-    if (endTime <= new Date()) {
+    const now = new Date();
+
+    if (endTime <= now) {
       // Auto-complete it in DB and reject the cancel
       await prisma.booking.update({ where: { id }, data: { status: 'COMPLETED' } });
+      triggerOwnerTransfer(booking.id, booking.bookingRef, 'COMPLETED').catch((e) =>
+        console.warn('[AutoCompleteTransfer]', e)
+      );
       return NextResponse.json({ error: 'This booking has already ended and cannot be cancelled' }, { status: 400 });
     }
 
-    // Cancel the booking
+    // Step B: 3-hour cutoff check (booking_time - 3 hours)
+    const threeHoursBefore = new Date(bookingStartTime.getTime() - 3 * 60 * 60 * 1000);
+    const isRefundEligible = now <= threeHoursBefore;
+
+    if (!isRefundEligible && confirmNoRefund !== true) {
+      return NextResponse.json(
+        {
+          error:
+            'Cancellations within 3 hours of slot start are not eligible for a refund under our No-Refund policy.',
+          noRefundPolicy: true,
+        },
+        { status: 400 }
+      );
+    }
+
+    // Fetch linked payment before cancelling
+    const payment = await prisma.payment.findUnique({
+      where: { bookingId: id },
+      select: {
+        id: true,
+        status: true,
+        amountPaid: true,
+        razorpayPaymentId: true,
+        refundId: true,
+        userEmail: true,
+      },
+    });
+
+    // If > 3 hours before and online payment was captured, issue full ₹100 refund via Razorpay
+    let refundIssued = false;
+    if (
+      isRefundEligible &&
+      payment &&
+      payment.status === 'PAID' &&
+      payment.razorpayPaymentId &&
+      !payment.refundId
+    ) {
+      try {
+        const { razorpay } = await getRazorpayAsync();
+        const refundAmount = payment.amountPaid || BOOKING_FEE_PAISE;
+        const refundRes = (await razorpay.payments.refund(payment.razorpayPaymentId, {
+          amount: refundAmount,
+          speed: 'optimum',
+          notes: { bookingId: booking.id, bookingRef: booking.bookingRef, reason: 'cancelled_3h_prior' },
+        })) as { id?: string };
+
+        await prisma.payment.update({
+          where: { id: payment.id },
+          data: {
+            status: 'REFUNDED',
+            refundId: refundRes?.id ?? null,
+            refundAmount,
+            refundStatus: 'PROCESSED',
+          },
+        });
+        refundIssued = true;
+      } catch (refundErr) {
+        console.error('[PATCH /api/bookings/[id] refund]', refundErr);
+        await prisma.payment.update({
+          where: { id: payment.id },
+          data: { refundStatus: 'FAILED' },
+        }).catch(() => {});
+        return NextResponse.json(
+          { error: 'Unable to process your Razorpay refund right now. Please try again or contact support.' },
+          { status: 502 }
+        );
+      }
+    }
+
+    // Cancel the booking & release booked slots
     await prisma.$transaction(
       async (tx) => {
         await tx.booking.update({
           where: { id },
           data: { status: 'CANCELLED' },
         });
-        // Remove booked slot entries so slots become available again
         await tx.bookedSlot.deleteMany({ where: { bookingId: id } });
       },
       { maxWait: 10000, timeout: 25000 }
@@ -82,11 +158,12 @@ export async function PATCH(
 
     await invalidateBookingCache(booking.turfId, booking.date);
 
-    // Fetch linked payment (if any) for online amount & fallback email
-    const payment = await prisma.payment.findUnique({
-      where: { bookingId: id },
-      select: { amountPaid: true, userEmail: true },
-    });
+    // Late cancellation (< 3h): no refund issued → transfer ₹80 owner payout
+    if (!isRefundEligible && payment?.status === 'PAID') {
+      triggerOwnerTransfer(booking.id, booking.bookingRef, 'LATE_CANCELLATION').catch((e) =>
+        console.warn('[LateCancelTransfer]', e)
+      );
+    }
 
     await sendBookingCancellationEmail({
       bookingRef: booking.bookingRef,
@@ -104,7 +181,15 @@ export async function PATCH(
       supportEmail: SITE_CONTACT.email,
     });
 
-    return NextResponse.json({ success: true, message: 'Booking cancelled successfully' });
+    return NextResponse.json({
+      success: true,
+      refundIssued,
+      message: refundIssued
+        ? 'Booking cancelled and ₹100 refund initiated to your original payment method.'
+        : isRefundEligible
+        ? 'Booking cancelled successfully.'
+        : 'Booking cancelled without refund (within 3-hour cutoff).',
+    });
   } catch (err) {
     console.error('[PATCH /api/bookings/[id]]', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

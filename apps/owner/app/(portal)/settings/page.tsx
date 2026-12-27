@@ -1,8 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useOwnerAuth } from '@/lib/auth-context';
 import { AlertIcon, CheckIcon, EyeIcon, EyeOffIcon } from '@/components/Icons';
+
+interface PayoutAccountSummary {
+  name: string;
+  email: string;
+  phone: string;
+  razorpayAccountId: string | null;
+  razorpayStatus: string | null;
+  businessName: string | null;
+  panNumber: string | null;
+  gstin: string | null;
+  bankAccountHolder: string | null;
+  bankAccountLast4: string | null;
+  bankIfsc: string | null;
+  connected: boolean;
+}
 
 function getPasswordStrength(pw: string): { score: number; label: string; color: string } {
   if (!pw) return { score: 0, label: '', color: '' };
@@ -31,6 +46,76 @@ export default function OwnerSettingsPage() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Payout Setup (Razorpay Linked Account)
+  const [payoutInfo, setPayoutInfo] = useState<PayoutAccountSummary | null>(null);
+  const [contactName, setContactName] = useState('');
+  const [payoutEmail, setPayoutEmail] = useState('');
+  const [payoutPhone, setPayoutPhone] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [panNumber, setPanNumber] = useState('');
+  const [gstin, setGstin] = useState('');
+  const [bankHolder, setBankHolder] = useState('');
+  const [bankAccountNo, setBankAccountNo] = useState('');
+  const [bankIfsc, setBankIfsc] = useState('');
+  const [payoutSaving, setPayoutSaving] = useState(false);
+  const [payoutMsg, setPayoutMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!owner?.id) return;
+    fetch('/api/payout-account')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.payoutAccount) {
+          const p: PayoutAccountSummary = d.payoutAccount;
+          setPayoutInfo(p);
+          setContactName(p.name || '');
+          setPayoutEmail(p.email || '');
+          setPayoutPhone(p.phone || '');
+          setBusinessName(p.businessName || '');
+          setGstin(p.gstin || '');
+          setBankHolder(p.bankAccountHolder || p.name || '');
+          setBankIfsc(p.bankIfsc || '');
+        }
+      })
+      .catch(() => {});
+  }, [owner?.id]);
+
+  const handlePayoutSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPayoutMsg(null);
+    setPayoutSaving(true);
+    try {
+      const res = await fetch('/api/payout-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contactName,
+          email: payoutEmail,
+          phone: payoutPhone,
+          businessName,
+          panNumber,
+          gstin,
+          bankAccountHolder: bankHolder,
+          accountNumber: bankAccountNo,
+          bankIfsc,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPayoutMsg({ type: 'err', text: data.error || 'Failed to connect Razorpay payout account' });
+      } else {
+        setPayoutInfo(data.payoutAccount);
+        setBankAccountNo('');
+        setPanNumber('');
+        setPayoutMsg({ type: 'ok', text: data.message || 'Razorpay payout account connected!' });
+      }
+    } catch {
+      setPayoutMsg({ type: 'err', text: 'Network error. Please try again.' });
+    } finally {
+      setPayoutSaving(false);
+    }
+  };
 
   const pwStrength = getPasswordStrength(newPw);
 
@@ -297,6 +382,189 @@ export default function OwnerSettingsPage() {
           className="w-full h-11 bg-accent hover:bg-[#FF6E73] text-[#111312] font-display font-semibold text-sm rounded-lg disabled:opacity-50 cursor-pointer"
         >
           {loading ? 'Saving…' : 'Save changes'}
+        </button>
+      </form>
+
+      {/* Razorpay Payout Setup (80/20 Split) */}
+      <form onSubmit={handlePayoutSubmit} className="bg-card border border-border rounded-xl p-5 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+          <div>
+            <h2 className="font-display font-medium text-text-primary text-base">
+              Owner Payout Setup (Razorpay Route)
+            </h2>
+            <p className="text-xs text-text-secondary mt-1">
+              Connect your bank account to receive ₹80 per confirmed ₹100 online booking advance (80/20 split).
+            </p>
+          </div>
+          {payoutInfo?.connected ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md border bg-purple-subtle text-purple border-purple/30 shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-purple" aria-hidden="true" />
+              Connected · {payoutInfo.razorpayAccountId}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md border bg-surface text-warning border-border shrink-0">
+              Not connected
+            </span>
+          )}
+        </div>
+
+        {payoutInfo?.connected && (
+          <div className="bg-surface border border-border rounded-lg p-3.5 text-xs text-text-secondary grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <span className="text-text-muted block">Business</span>
+              <span className="text-text-primary font-medium">{payoutInfo.businessName || '—'}</span>
+            </div>
+            <div>
+              <span className="text-text-muted block">PAN</span>
+              <span className="text-text-primary font-mono">{payoutInfo.panNumber || '—'}</span>
+            </div>
+            <div>
+              <span className="text-text-muted block">Settlement Bank</span>
+              <span className="text-text-primary font-mono">
+                {payoutInfo.bankAccountLast4 ? `••••${payoutInfo.bankAccountLast4}` : '—'} ({payoutInfo.bankIfsc || '—'})
+              </span>
+            </div>
+          </div>
+        )}
+
+        {payoutMsg && (
+          <div
+            className={`p-3.5 rounded-xl text-xs border flex items-center gap-2.5 ${
+              payoutMsg.type === 'ok'
+                ? 'bg-purple-subtle border-purple/30 text-purple'
+                : 'bg-danger-subtle border-danger/30 text-danger'
+            }`}
+          >
+            {payoutMsg.type === 'ok' ? <CheckIcon className="w-4 h-4 shrink-0" /> : <AlertIcon className="w-4 h-4 shrink-0" />}
+            <span>{payoutMsg.text}</span>
+          </div>
+        )}
+
+        <div className="space-y-4">
+          <div className="text-xs font-medium text-text-primary">Contact &amp; Business Info</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-text-secondary mb-1.5">Full Name</label>
+              <input
+                type="text"
+                required
+                value={contactName}
+                onChange={(e) => setContactName(e.target.value)}
+                placeholder="Owner full name"
+                className="w-full h-10 bg-surface border border-border rounded-lg px-3 text-sm text-text-primary outline-none focus:border-accent/60"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-text-secondary mb-1.5">Business / Arena Name</label>
+              <input
+                type="text"
+                required
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
+                placeholder="e.g. Skyline Sports Arena"
+                className="w-full h-10 bg-surface border border-border rounded-lg px-3 text-sm text-text-primary outline-none focus:border-accent/60"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-text-secondary mb-1.5">Email</label>
+              <input
+                type="email"
+                required
+                value={payoutEmail}
+                onChange={(e) => setPayoutEmail(e.target.value)}
+                placeholder="owner@arena.com"
+                className="w-full h-10 bg-surface border border-border rounded-lg px-3 text-sm text-text-primary outline-none focus:border-accent/60"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-text-secondary mb-1.5">Phone Number</label>
+              <input
+                type="tel"
+                required
+                value={payoutPhone}
+                onChange={(e) => setPayoutPhone(e.target.value)}
+                placeholder="10-digit mobile number"
+                className="w-full h-10 bg-surface border border-border rounded-lg px-3 text-sm text-text-primary font-mono outline-none focus:border-accent/60"
+              />
+            </div>
+          </div>
+
+          <div className="text-xs font-medium text-text-primary pt-2">Tax &amp; Identity Details</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-text-secondary mb-1.5">PAN Number *</label>
+              <input
+                type="text"
+                required
+                maxLength={10}
+                value={panNumber}
+                onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
+                placeholder="ABCDE1234F"
+                className="w-full h-10 bg-surface border border-border rounded-lg px-3 text-sm text-text-primary font-mono uppercase outline-none focus:border-accent/60"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-text-secondary mb-1.5">GSTIN (Optional)</label>
+              <input
+                type="text"
+                maxLength={15}
+                value={gstin}
+                onChange={(e) => setGstin(e.target.value.toUpperCase())}
+                placeholder="22AAAAA0000A1Z5"
+                className="w-full h-10 bg-surface border border-border rounded-lg px-3 text-sm text-text-primary font-mono uppercase outline-none focus:border-accent/60"
+              />
+            </div>
+          </div>
+
+          <div className="text-xs font-medium text-text-primary pt-2">Bank Account Details</div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs text-text-secondary mb-1.5">Account Holder Name *</label>
+              <input
+                type="text"
+                required
+                value={bankHolder}
+                onChange={(e) => setBankHolder(e.target.value)}
+                placeholder="As per bank passbook"
+                className="w-full h-10 bg-surface border border-border rounded-lg px-3 text-sm text-text-primary outline-none focus:border-accent/60"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-text-secondary mb-1.5">Bank Account Number *</label>
+              <input
+                type="password"
+                required
+                value={bankAccountNo}
+                onChange={(e) => setBankAccountNo(e.target.value.replace(/\D/g, ''))}
+                placeholder="Enter account number"
+                className="w-full h-10 bg-surface border border-border rounded-lg px-3 text-sm text-text-primary font-mono outline-none focus:border-accent/60"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-text-secondary mb-1.5">IFSC Code *</label>
+              <input
+                type="text"
+                required
+                maxLength={11}
+                value={bankIfsc}
+                onChange={(e) => setBankIfsc(e.target.value.toUpperCase())}
+                placeholder="HDFC0001234"
+                className="w-full h-10 bg-surface border border-border rounded-lg px-3 text-sm text-text-primary font-mono uppercase outline-none focus:border-accent/60"
+              />
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={payoutSaving}
+          className="w-full h-11 bg-elevated hover:border-accent border border-border text-text-primary font-display font-semibold text-sm rounded-lg disabled:opacity-50 cursor-pointer"
+        >
+          {payoutSaving
+            ? 'Connecting Razorpay Account…'
+            : payoutInfo?.connected
+            ? 'Update Razorpay Payout Details'
+            : 'Connect Razorpay Payout Account'}
         </button>
       </form>
     </div>

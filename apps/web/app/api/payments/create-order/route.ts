@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getRazorpay, BOOKING_FEE_PAISE, BOOKING_FEE_INR } from '@/lib/razorpay';
+import { getRazorpayAsync, BOOKING_FEE_PAISE, BOOKING_FEE_INR } from '@/lib/razorpay';
 import { validateBookingInput } from '@turf/validation';
 import { verifyToken } from '@/lib/jwt';
 
@@ -44,7 +44,16 @@ export async function POST(request: NextRequest) {
     // ── Validate turf ─────────────────────────────────────────────────────────
     const turf = await prisma.turf.findUnique({
       where: { id: turfId },
-      select: { id: true, name: true, pricePerHour: true, courtCount: true, openHour: true, closeHour: true, isActive: true },
+      select: {
+        id: true,
+        name: true,
+        pricePerHour: true,
+        courtCount: true,
+        openHour: true,
+        closeHour: true,
+        isActive: true,
+        owner: { select: { razorpayAccountId: true } },
+      },
     });
 
     if (!turf || !turf.isActive) {
@@ -143,7 +152,7 @@ export async function POST(request: NextRequest) {
     const totalAmount = turf.pricePerHour * sortedSlots.length;
 
     // ── Create Razorpay order ─────────────────────────────────────────────────
-    const razorpay = getRazorpay();
+    const { razorpay, creds } = await getRazorpayAsync();
 
     const receipt = `TRF-${Date.now()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
 
@@ -154,6 +163,7 @@ export async function POST(request: NextRequest) {
       notes: {
         turfId,
         turfName: turf.name,
+        ownerAccountId: turf.owner?.razorpayAccountId ?? '',
         date,
         courtNumber: String(courtNumber),
         slots: JSON.stringify(sortedSlots),
@@ -172,6 +182,7 @@ export async function POST(request: NextRequest) {
         status: 'PENDING',
         turfId,
         turfName: turf.name,
+        ownerAccountId: turf.owner?.razorpayAccountId ?? null,
         date,
         courtNumber,
         slots: JSON.stringify(sortedSlots),
@@ -191,7 +202,7 @@ export async function POST(request: NextRequest) {
       totalAmount,
       turfName: turf.name,
       paymentRecordId: payment.id,
-      keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || '',
+      keyId: creds.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '',
     });
   } catch (err: any) {
     console.error('[POST /api/payments/create-order]', err);

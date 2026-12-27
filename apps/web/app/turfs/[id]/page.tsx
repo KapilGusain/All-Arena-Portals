@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, use, useState, useEffect, useCallback } from 'react';
+import { Suspense, use, useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { notFound, useSearchParams } from 'next/navigation';
 import Navbar from '@/components/ui/Navbar';
@@ -153,17 +153,24 @@ function TurfDetailContent({ id }: { id: string }) {
     }
   };
 
-  // Fetch turf from DB (reset state & abort stale requests when route id changes)
+  const prevIdRef = useRef(id);
+
+  // Fetch turf from DB (reset selection only when switching to a different arena)
   useEffect(() => {
     const controller = new AbortController();
+    const switchedTurf = prevIdRef.current !== id;
+    prevIdRef.current = id;
+
     setLoading(true);
     setTurf(null);
     setSiblingTurfs([]);
     setBookedHoursByDate({});
     setBookedHoursByCourtDate({});
-    setSelectedCourt(1);
-    setSelectedSlots([]);
-    setShowModal(false);
+    if (switchedTurf) {
+      setSelectedCourt(1);
+      setSelectedSlots([]);
+      setShowModal(false);
+    }
 
     fetch(`/api/turfs/${encodeURIComponent(id)}`, { signal: controller.signal })
       .then((r) => r.json())

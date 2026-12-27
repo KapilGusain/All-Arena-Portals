@@ -226,8 +226,8 @@ export default function DashboardPage() {
 
   const confirmed = bookings.filter((b) => b.status === 'CONFIRMED');
   const completed = bookings.filter((b) => b.status === 'COMPLETED');
-  const totalEarned = completed.reduce((s, b) => s + b.totalAmount, 0);
-  const pendingRevenue = confirmed.reduce((s, b) => s + b.totalAmount, 0);
+  const totalEarned = completed.reduce((s, b) => s + Math.max(0, b.totalAmount - 20), 0);
+  const pendingRevenue = confirmed.reduce((s, b) => s + Math.max(0, b.totalAmount - 20), 0);
   const recent = [...bookings]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 5);

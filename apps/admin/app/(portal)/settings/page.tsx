@@ -42,6 +42,97 @@ export default function AdminSettingsPage() {
   const [systemStatus, setSystemStatus] = useState<SystemStatusData | null>(null);
   const [testingStatus, setTestingStatus] = useState(false);
 
+  // Razorpay Gateway Configuration
+  const [rzpKeyId, setRzpKeyId] = useState('');
+  const [rzpKeySecret, setRzpKeySecret] = useState('');
+  const [rzpWebhookSecret, setRzpWebhookSecret] = useState('');
+  const [rzpWebhookUrl, setRzpWebhookUrl] = useState('');
+  const [rzpMeta, setRzpMeta] = useState<{
+    source?: string;
+    keySecretMasked?: string;
+    webhookSecretMasked?: string;
+  } | null>(null);
+  const [rzpSaving, setRzpSaving] = useState(false);
+  const [rzpTesting, setRzpTesting] = useState(false);
+  const [rzpMsg, setRzpMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const fetchRazorpayConfig = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/razorpay');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.config) {
+          setRzpKeyId(data.config.keyId || '');
+          setRzpWebhookUrl(data.config.webhookUrl || '');
+          setRzpMeta({
+            source: data.config.source,
+            keySecretMasked: data.config.keySecretMasked,
+            webhookSecretMasked: data.config.webhookSecretMasked,
+          });
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleSaveRazorpay = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRzpMsg(null);
+    setRzpSaving(true);
+    try {
+      const res = await fetch('/api/admin/razorpay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'save',
+          keyId: rzpKeyId,
+          keySecret: rzpKeySecret || undefined,
+          webhookSecret: rzpWebhookSecret || undefined,
+          webhookUrl: rzpWebhookUrl,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setRzpMsg({ type: 'err', text: data.error || 'Failed to save Razorpay credentials' });
+      } else {
+        setRzpMsg({ type: 'ok', text: data.message });
+        setRzpKeySecret('');
+        setRzpWebhookSecret('');
+        fetchRazorpayConfig();
+      }
+    } catch {
+      setRzpMsg({ type: 'err', text: 'Network error saving Razorpay config' });
+    } finally {
+      setRzpSaving(false);
+    }
+  };
+
+  const handleTestRazorpay = async () => {
+    setRzpMsg(null);
+    setRzpTesting(true);
+    try {
+      const res = await fetch('/api/admin/razorpay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'test',
+          keyId: rzpKeyId || undefined,
+          keySecret: rzpKeySecret || undefined,
+        }),
+      });
+      const data = await res.json();
+      setRzpMsg({
+        type: res.ok ? 'ok' : 'err',
+        text: res.ok ? data.message : data.error || 'Connection test failed',
+      });
+    } catch {
+      setRzpMsg({ type: 'err', text: 'Network error testing Razorpay connection' });
+    } finally {
+      setRzpTesting(false);
+    }
+  };
+
   // Sync admin name when admin data loads
   useEffect(() => {
     if (admin?.name) {
@@ -67,8 +158,9 @@ export default function AdminSettingsPage() {
   useEffect(() => {
     if (activeTab === 'platform') {
       fetchLiveStatus();
+      fetchRazorpayConfig();
     }
-  }, [activeTab, fetchLiveStatus]);
+  }, [activeTab, fetchLiveStatus, fetchRazorpayConfig]);
 
   function getStrength(pw: string): { score: number; label: string; color: string } {
     if (!pw) return { score: 0, label: '', color: '' };
@@ -409,6 +501,98 @@ export default function AdminSettingsPage() {
               </div>
             </div>
           </div>
+
+          {/* Razorpay Gateway & Route Configuration */}
+          <form onSubmit={handleSaveRazorpay} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4 shadow-lg">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-bold text-white text-base">Razorpay Gateway &amp; Route Connection</h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Configure Admin Merchant API Keys &amp; Webhook Secret for ₹100 advance capture, 3h refunds, and 80/20 owner payouts.
+                </p>
+              </div>
+              <span className="text-[11px] font-mono px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-emerald-400">
+                Source: {rzpMeta?.source || 'checking…'}
+              </span>
+            </div>
+
+            {rzpMsg && (
+              <div
+                className={`p-3 rounded-xl text-xs border ${
+                  rzpMsg.type === 'ok'
+                    ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                    : 'bg-red-500/10 border-red-500/20 text-red-400'
+                }`}
+              >
+                {rzpMsg.text}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Razorpay Key ID</label>
+                <input
+                  type="text"
+                  value={rzpKeyId}
+                  onChange={(e) => setRzpKeyId(e.target.value)}
+                  placeholder="rzp_live_... or rzp_test_..."
+                  className="w-full h-10 bg-slate-950 border border-slate-800 rounded-xl px-3 text-xs text-white font-mono outline-none focus:border-emerald-500/50"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">
+                  Razorpay Key Secret {rzpMeta?.keySecretMasked ? `(${rzpMeta.keySecretMasked})` : ''}
+                </label>
+                <input
+                  type="password"
+                  value={rzpKeySecret}
+                  onChange={(e) => setRzpKeySecret(e.target.value)}
+                  placeholder="Enter Key Secret to update"
+                  className="w-full h-10 bg-slate-950 border border-slate-800 rounded-xl px-3 text-xs text-white font-mono outline-none focus:border-emerald-500/50"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">
+                  Webhook Secret {rzpMeta?.webhookSecretMasked ? `(${rzpMeta.webhookSecretMasked})` : ''}
+                </label>
+                <input
+                  type="password"
+                  value={rzpWebhookSecret}
+                  onChange={(e) => setRzpWebhookSecret(e.target.value)}
+                  placeholder="Enter Webhook Secret to update"
+                  className="w-full h-10 bg-slate-950 border border-slate-800 rounded-xl px-3 text-xs text-white font-mono outline-none focus:border-emerald-500/50"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Webhook Endpoint URL</label>
+                <input
+                  type="url"
+                  value={rzpWebhookUrl}
+                  onChange={(e) => setRzpWebhookUrl(e.target.value)}
+                  placeholder="https://your-web-domain.com/api/payments/webhook"
+                  className="w-full h-10 bg-slate-950 border border-slate-800 rounded-xl px-3 text-xs text-white font-mono outline-none focus:border-emerald-500/50"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <button
+                type="submit"
+                disabled={rzpSaving}
+                className="h-9 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {rzpSaving ? 'Saving…' : 'Save Razorpay Config'}
+              </button>
+              <button
+                type="button"
+                onClick={handleTestRazorpay}
+                disabled={rzpTesting}
+                className="h-9 px-4 rounded-xl bg-slate-950 border border-slate-700 hover:border-slate-500 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {rzpTesting ? 'Testing…' : 'Test Connection'}
+              </button>
+            </div>
+          </form>
 
           {/* Environment Variables Reference */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4 shadow-lg">

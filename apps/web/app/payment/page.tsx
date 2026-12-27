@@ -39,6 +39,9 @@ function PaymentContent() {
   const date = params.get('date') ?? '';
   const slotsStr = params.get('slots') ?? '';
   const location = params.get('location') ?? '';
+  const mapUrl = params.get('mapUrl') ?? '';
+  const courtNumber = Number(params.get('court') ?? '1') || 1;
+  const courtCount = Number(params.get('courtCount') ?? '1') || 1;
   const pricePerHour = Number(params.get('pricePerHour') ?? 0);
 
   const slots = slotsStr
@@ -107,6 +110,7 @@ function PaymentContent() {
         body: JSON.stringify({
           turfId,
           date,
+          courtNumber,
           slots,
           userName: user?.name ?? '',
           userPhone: user?.phone ?? '',
@@ -174,7 +178,7 @@ function PaymentContent() {
               // Navigate to confirm page after short delay
               setTimeout(() => {
                 router.replace(
-                  `/booking/confirm?id=${verifyData.bookingRef}&turf=${encodeURIComponent(turfName)}&date=${date}&slots=${slots.join(',')}&amount=${totalAmount}&name=${encodeURIComponent(user?.name ?? '')}&location=${encodeURIComponent(location)}&paid=${bookingFee}&paymentId=${response.razorpay_payment_id}`
+                  `/booking/confirm?id=${verifyData.bookingRef}&turf=${encodeURIComponent(turfName)}&date=${date}&court=${courtNumber}&courtCount=${courtCount}&slots=${slots.join(',')}&amount=${totalAmount}&name=${encodeURIComponent(user?.name ?? '')}&location=${encodeURIComponent(location)}&mapUrl=${encodeURIComponent(mapUrl)}&paid=${bookingFee}&paymentId=${response.razorpay_payment_id}`
                 );
               }, 2200);
 
